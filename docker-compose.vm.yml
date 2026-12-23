@@ -1,0 +1,142 @@
+services:
+  db:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: mycrm_db
+      POSTGRES_USER: mycrm_user
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    volumes:
+      - mycrm_pgdata:/var/lib/postgresql/data
+    networks:
+      - mycrm_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mycrm_user -d mycrm_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
+    volumes:
+      - mycrm_redisdata:/data
+    networks:
+      - mycrm_net
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a '${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}' ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    command: >
+      daphne -b 0.0.0.0 -p 8000 backend.asgi:application
+    expose:
+      - "8000"
+    environment:
+      - DEBUG=False
+      - DJANGO_SETTINGS_MODULE=backend.settings_production
+      - DATABASE_URL=postgresql://mycrm_user:${DB_PASSWORD:?Set DB_PASSWORD in .env}@db:5432/mycrm_db
+      - REDIS_URL=redis://:${REDIS_PASSWORD}@redis:6379/1
+      - CELERY_BROKER_URL=redis://:${REDIS_PASSWORD}@redis:6379/0
+      - SECRET_KEY=${SECRET_KEY:?Set SECRET_KEY in .env}
+      - ENCRYPTION_KEY=${ENCRYPTION_KEY:?Set ENCRYPTION_KEY in .env}
+      - ALLOWED_HOSTS=${API_DOMAIN:?Set API_DOMAIN in .env},localhost,127.0.0.1
+      - CORS_ALLOWED_ORIGINS=${FRONTEND_URL:?Set FRONTEND_URL in .env}
+      - CSRF_TRUSTED_ORIGINS=${FRONTEND_URL}
+      - FRONTEND_URL=${FRONTEND_URL}
+    volumes:
+      - mycrm_static:/app/staticfiles
+      - mycrm_media:/app/media
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - mycrm_net
+
+  celery:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    command: celery -A backend worker --loglevel=info --concurrency=2
+    environment:
+      - DEBUG=False
+      - DJANGO_SETTINGS_MODULE=backend.settings_production
+      - DATABASE_URL=postgresql://mycrm_user:${DB_PASSWORD:?Set DB_PASSWORD in .env}@db:5432/mycrm_db
+      - REDIS_URL=redis://:${REDIS_PASSWORD}@redis:6379/1
+      - CELERY_BROKER_URL=redis://:${REDIS_PASSWORD}@redis:6379/0
+      - SECRET_KEY=${SECRET_KEY:?Set SECRET_KEY in .env}
+      - ENCRYPTION_KEY=${ENCRYPTION_KEY:?Set ENCRYPTION_KEY in .env}
+    volumes:
+      - mycrm_media:/app/media
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - mycrm_net
+
+  celery-beat:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    command: celery -A backend beat -l info --scheduler django_celery_beat.schedulers:DatabaseScheduler --schedule /tmp/celerybeat-schedule
+    environment:
+      - DEBUG=False
+      - DJANGO_SETTINGS_MODULE=backend.settings_production
+      - DATABASE_URL=postgresql://mycrm_user:${DB_PASSWORD:?Set DB_PASSWORD in .env}@db:5432/mycrm_db
+      - REDIS_URL=redis://:${REDIS_PASSWORD}@redis:6379/1
+      - CELERY_BROKER_URL=redis://:${REDIS_PASSWORD}@redis:6379/0
+      - SECRET_KEY=${SECRET_KEY:?Set SECRET_KEY in .env}
+      - ENCRYPTION_KEY=${ENCRYPTION_KEY:?Set ENCRYPTION_KEY in .env}
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - mycrm_net
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      - API_DOMAIN=${API_DOMAIN:?Set API_DOMAIN in .env}
+      - ACME_EMAIL=${ACME_EMAIL:?Set ACME_EMAIL in .env}
+    volumes:
+      - ./Caddyfile.vm:/etc/caddy/Caddyfile:ro
+      - mycrm_static:/srv/static:ro
+      - mycrm_media:/srv/media:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - mycrm_net
+    depends_on:
+      - backend
+
+volumes:
+  mycrm_pgdata:
+  mycrm_redisdata:
+  mycrm_static:
+  mycrm_media:
+  caddy_data:
+  caddy_config:
+
+networks:
+  mycrm_net:
+    driver: bridge

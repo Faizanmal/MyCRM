@@ -19,7 +19,7 @@ interface RealtimeContextType {
 
 const RealtimeContext = createContext<RealtimeContextType | null>(null);
 
-const WS_URL = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8000/ws/crm/';
+const WS_URL = `${(process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8000').replace(/\/$/, '')}/ws/notifications/`;
 
 export function RealtimeNotificationProvider({ children }: { children: ReactNode }) {
     const [isConnected, setIsConnected] = useState(false);

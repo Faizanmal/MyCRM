@@ -83,6 +83,8 @@ SAFE_PLACEHOLDERS = [
     'SuperSecretPassword123!',
     'my-private-token',
     'shhh-secret-value',
+    # Explicit placeholder used in the checked-in production env template.
+    'SECURE_DATABASE_PASSWORD_HERE',
 ]
 
 

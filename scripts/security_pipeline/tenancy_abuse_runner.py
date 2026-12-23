@@ -7,8 +7,15 @@ import sys
 import uuid
 from typing import Dict, List, Tuple
 
-# Setup Django environment
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..', 'backend'))
+# Setup Django environment. The pipeline entry point already adds the repository
+# root; normalize paths here so Django does not discover the backend apps twice
+# through equivalent absolute and relative sys.path entries.
+backend_path = os.path.realpath(os.path.join(os.path.dirname(__file__), '..', '..', 'backend'))
+sys.path[:] = [
+    path for path in sys.path
+    if os.path.realpath(path or os.curdir) != backend_path
+]
+sys.path.insert(0, backend_path)
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'backend.settings')
 
 try:

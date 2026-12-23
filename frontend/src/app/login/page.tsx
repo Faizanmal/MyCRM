@@ -260,21 +260,26 @@ export default function LoginPage() {
               </Button>
             </form>
 
-            <div className="mt-8 pt-6 border-t border-white/10 text-center">
-              <p className="text-sm text-gray-500">
-                Demo credentials:{' '}
-                <span className="text-gray-400 font-mono bg-white/5 px-2 py-1 rounded">admin / admin123</span>
-              </p>
-            </div>
+            {process.env.NODE_ENV === 'development' && (
+              <div className="mt-8 pt-6 border-t border-white/10 text-center">
+                <p className="text-sm text-gray-500">
+                  Demo credentials:{' '}
+                  <span className="text-gray-400 font-mono bg-white/5 px-2 py-1 rounded">admin / admin123</span>
+                </p>
+              </div>
+            )}
           </div>
 
           {/* Bottom Links */}
           <div className="mt-6 text-center space-y-2">
             <p className="text-sm text-gray-500">
               Don&apos;t have an account?{' '}
-              <button className="text-blue-400 hover:text-blue-300 font-medium transition-colors">
+              <a
+                href="mailto:contact@faizanmalik.me"
+                className="text-blue-400 hover:text-blue-300 font-medium transition-colors inline-block"
+              >
                 Contact Sales
-              </button>
+              </a>
             </p>
           </div>
         </motion.div>

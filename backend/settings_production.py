@@ -228,7 +228,7 @@ ALLOWED_HOSTS = [
     h.strip()
     for h in os.getenv(
         'ALLOWED_HOSTS',
-        'mycrm.faizanmalik.me,localhost,127.0.0.1',
+        'crm.faizanmalik.me,localhost,127.0.0.1',
     ).split(',')
     if h.strip()
 ]
@@ -238,7 +238,7 @@ CORS_ALLOWED_ORIGINS = [
     o.strip()
     for o in os.getenv(
         'CORS_ALLOWED_ORIGINS',
-        'https://mycrm.faizanmalik.me',
+        'https://crm.faizanmalik.me',
     ).split(',')
     if o.strip()
 ]
@@ -247,7 +247,7 @@ CSRF_TRUSTED_ORIGINS = [
     o.strip()
     for o in os.getenv(
         'CSRF_TRUSTED_ORIGINS',
-        'https://mycrm.faizanmalik.me',
+        'https://crm.faizanmalik.me',
     ).split(',')
     if o.strip()
 ]

@@ -163,8 +163,8 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    const wsUrl = `${process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8000'
-      }/ws/realtime?token=${token}`;
+    const wsBaseUrl = (process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8000').replace(/\/$/, '');
+    const wsUrl = `${wsBaseUrl}/ws/realtime/?token=${encodeURIComponent(token)}`;
 
     // Defer setting connection state so calling connect from an effect doesn't synchronously set state
     Promise.resolve().then(() => setConnectionState('connecting'));

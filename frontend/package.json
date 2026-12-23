@@ -16,7 +16,14 @@
     "test:e2e:headed": "playwright test --headed",
     "type-check": "tsc --noEmit"
   },
-  "overrides": {},
+  "overrides": {
+    "parse5": "^8.1.1",
+    "@tailwindcss/typography": {
+      "postcss-selector-parser": "^6.1.6"
+    },
+    "minimatch":"^11.0.22",
+    "glob":"^15.0.10"
+  },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
@@ -57,9 +64,10 @@
     "d3": "^7.8.5",
     "date-fns": "^4.1.0",
     "embla-carousel-react": "^8.6.0",
-    "fabric": "^7.2.0",
+    "fabric": "^7.4.0",
     "framer-motion": "^12.23.24",
     "input-otp": "^1.4.2",
+    "jsdom": "^31.3.0",
     "lodash": "^4.17.23",
     "lucide-react": "^1.7.0",
     "moment": "^2.30.1",
@@ -108,8 +116,8 @@
     "eslint-formatter-compact": "^9.0.1",
     "eslint-formatter-unix": "^9.0.1",
     "identity-obj-proxy": "^3.0.0",
-    "jest": "^30.2.0",
-    "jest-environment-jsdom": "^30.3.0",
+    "jest": "30.5.2",
+    "jest-environment-jsdom": "^30.5.2",
     "stylelint": "^17.6.0",
     "stylelint-config-standard": "^40.0.0",
     "stylelint-config-tailwindcss": "^1.0.1",
@@ -117,7 +125,7 @@
     "tailwind-scrollbar-hide": "^4.0.0",
     "tailwindcss": "^4",
     "tailwindcss-animate": "^1.0.7",
-    "ts-jest": "^29.4.6",
+    "ts-jest": "^29.4.15",
     "ts-node": "^10.9.2",
     "typescript": "^6.0.2"
   }
