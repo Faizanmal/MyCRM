@@ -13,26 +13,26 @@ class ReportTemplate(models.Model):
     """User-created report templates"""
 
     REPORT_TYPES = [
-        ('table', 'Table Report'),
-        ('chart', 'Chart Report'),
-        ('dashboard', 'Dashboard'),
-        ('pivot', 'Pivot Table'),
-        ('summary', 'Summary Report'),
-        ('detail', 'Detail Report'),
+        ("table", "Table Report"),
+        ("chart", "Chart Report"),
+        ("dashboard", "Dashboard"),
+        ("pivot", "Pivot Table"),
+        ("summary", "Summary Report"),
+        ("detail", "Detail Report"),
     ]
 
     VISIBILITY_CHOICES = [
-        ('private', 'Private'),
-        ('team', 'Team'),
-        ('organization', 'Organization'),
-        ('public', 'Public'),
+        ("private", "Private"),
+        ("team", "Team"),
+        ("organization", "Organization"),
+        ("public", "Public"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='report_templates'
+        related_name="report_templates",
     )
     name = models.CharField(max_length=255)
     description = models.TextField(blank=True)
@@ -60,7 +60,7 @@ class ReportTemplate(models.Model):
 
     # Visibility and sharing
     visibility = models.CharField(
-        max_length=20, choices=VISIBILITY_CHOICES, default='private'
+        max_length=20, choices=VISIBILITY_CHOICES, default="private"
     )
     shared_with = models.JSONField(default=list)  # User/team IDs
 
@@ -77,8 +77,8 @@ class ReportTemplate(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'report_templates'
-        ordering = ['-updated_at']
+        db_table = "report_templates"
+        ordering = ["-updated_at"]
 
     def __str__(self):
         return self.name
@@ -88,27 +88,25 @@ class ReportWidget(models.Model):
     """Individual widgets for dashboard reports"""
 
     WIDGET_TYPES = [
-        ('metric', 'Single Metric'),
-        ('chart_bar', 'Bar Chart'),
-        ('chart_line', 'Line Chart'),
-        ('chart_pie', 'Pie Chart'),
-        ('chart_donut', 'Donut Chart'),
-        ('chart_area', 'Area Chart'),
-        ('chart_scatter', 'Scatter Plot'),
-        ('table', 'Data Table'),
-        ('list', 'List'),
-        ('funnel', 'Funnel Chart'),
-        ('gauge', 'Gauge'),
-        ('heatmap', 'Heatmap'),
-        ('map', 'Geographic Map'),
-        ('text', 'Text/Markdown'),
+        ("metric", "Single Metric"),
+        ("chart_bar", "Bar Chart"),
+        ("chart_line", "Line Chart"),
+        ("chart_pie", "Pie Chart"),
+        ("chart_donut", "Donut Chart"),
+        ("chart_area", "Area Chart"),
+        ("chart_scatter", "Scatter Plot"),
+        ("table", "Data Table"),
+        ("list", "List"),
+        ("funnel", "Funnel Chart"),
+        ("gauge", "Gauge"),
+        ("heatmap", "Heatmap"),
+        ("map", "Geographic Map"),
+        ("text", "Text/Markdown"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     report = models.ForeignKey(
-        ReportTemplate,
-        on_delete=models.CASCADE,
-        related_name='widgets'
+        ReportTemplate, on_delete=models.CASCADE, related_name="widgets"
     )
     name = models.CharField(max_length=255)
     widget_type = models.CharField(max_length=50, choices=WIDGET_TYPES)
@@ -141,8 +139,8 @@ class ReportWidget(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'report_widgets'
-        ordering = ['position_y', 'position_x']
+        db_table = "report_widgets"
+        ordering = ["position_y", "position_x"]
 
     def __str__(self):
         return f"{self.name} ({self.widget_type})"
@@ -152,19 +150,19 @@ class SavedReport(models.Model):
     """Executed/saved report instances"""
 
     STATUS_CHOICES = [
-        ('pending', 'Pending'),
-        ('running', 'Running'),
-        ('completed', 'Completed'),
-        ('failed', 'Failed'),
-        ('cancelled', 'Cancelled'),
+        ("pending", "Pending"),
+        ("running", "Running"),
+        ("completed", "Completed"),
+        ("failed", "Failed"),
+        ("cancelled", "Cancelled"),
     ]
 
     FORMAT_CHOICES = [
-        ('json', 'JSON'),
-        ('csv', 'CSV'),
-        ('excel', 'Excel'),
-        ('pdf', 'PDF'),
-        ('html', 'HTML'),
+        ("json", "JSON"),
+        ("csv", "CSV"),
+        ("excel", "Excel"),
+        ("pdf", "PDF"),
+        ("html", "HTML"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -172,17 +170,15 @@ class SavedReport(models.Model):
         ReportTemplate,
         on_delete=models.SET_NULL,
         null=True,
-        related_name='saved_reports'
+        related_name="saved_reports",
     )
     user = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name='saved_reports'
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="saved_reports"
     )
     name = models.CharField(max_length=255)
 
     # Execution info
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending")
     started_at = models.DateTimeField(blank=True)
     completed_at = models.DateTimeField(blank=True)
     execution_time_ms = models.IntegerField(blank=True)
@@ -196,7 +192,7 @@ class SavedReport(models.Model):
 
     # Export
     export_format = models.CharField(
-        max_length=20, choices=FORMAT_CHOICES, default='json'
+        max_length=20, choices=FORMAT_CHOICES, default="json"
     )
     file_url = models.URLField(blank=True)  # If exported to file
     file_size = models.IntegerField(blank=True)
@@ -208,8 +204,8 @@ class SavedReport(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'saved_reports'
-        ordering = ['-created_at']
+        db_table = "saved_reports"
+        ordering = ["-created_at"]
 
     def __str__(self):
         return f"{self.name} - {self.status}"
@@ -219,32 +215,30 @@ class ScheduledReport(models.Model):
     """Scheduled report delivery"""
 
     FREQUENCY_CHOICES = [
-        ('once', 'One Time'),
-        ('daily', 'Daily'),
-        ('weekly', 'Weekly'),
-        ('biweekly', 'Bi-Weekly'),
-        ('monthly', 'Monthly'),
-        ('quarterly', 'Quarterly'),
+        ("once", "One Time"),
+        ("daily", "Daily"),
+        ("weekly", "Weekly"),
+        ("biweekly", "Bi-Weekly"),
+        ("monthly", "Monthly"),
+        ("quarterly", "Quarterly"),
     ]
 
     DELIVERY_CHOICES = [
-        ('email', 'Email'),
-        ('slack', 'Slack'),
-        ('teams', 'Microsoft Teams'),
-        ('webhook', 'Webhook'),
-        ('sftp', 'SFTP'),
+        ("email", "Email"),
+        ("slack", "Slack"),
+        ("teams", "Microsoft Teams"),
+        ("webhook", "Webhook"),
+        ("sftp", "SFTP"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     template = models.ForeignKey(
-        ReportTemplate,
-        on_delete=models.CASCADE,
-        related_name='schedules'
+        ReportTemplate, on_delete=models.CASCADE, related_name="schedules"
     )
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='scheduled_reports'
+        related_name="scheduled_reports",
     )
     name = models.CharField(max_length=255)
 
@@ -253,11 +247,11 @@ class ScheduledReport(models.Model):
     schedule_time = models.TimeField()  # Time to run
     day_of_week = models.IntegerField(blank=True)  # 0=Monday, 6=Sunday
     day_of_month = models.IntegerField(blank=True)  # 1-31
-    timezone = models.CharField(max_length=50, default='UTC')
+    timezone = models.CharField(max_length=50, default="UTC")
 
     # Report parameters
     parameters = models.JSONField(default=dict)  # Default filter values
-    export_format = models.CharField(max_length=20, default='pdf')
+    export_format = models.CharField(max_length=20, default="pdf")
 
     # Delivery configuration
     delivery_method = models.CharField(max_length=20, choices=DELIVERY_CHOICES)
@@ -281,8 +275,8 @@ class ScheduledReport(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'scheduled_reports'
-        ordering = ['-created_at']
+        db_table = "scheduled_reports"
+        ordering = ["-created_at"]
 
     def __str__(self):
         return f"{self.name} ({self.frequency})"
@@ -295,22 +289,20 @@ class ReportDashboard(models.Model):
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='report_dashboards'
+        related_name="report_dashboards",
     )
     name = models.CharField(max_length=255)
     description = models.TextField(blank=True)
 
     # Layout
     layout_type = models.CharField(
-        max_length=20,
-        choices=[('grid', 'Grid'), ('free', 'Free Form')],
-        default='grid'
+        max_length=20, choices=[("grid", "Grid"), ("free", "Free Form")], default="grid"
     )
     grid_columns = models.IntegerField(default=12)
     layout_config = models.JSONField(default=dict)
 
     # Theme
-    theme = models.CharField(max_length=50, default='light')
+    theme = models.CharField(max_length=50, default="light")
     custom_css = models.TextField(blank=True)
 
     # Global filters
@@ -336,8 +328,8 @@ class ReportDashboard(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'report_dashboards'
-        ordering = ['-updated_at']
+        db_table = "report_dashboards"
+        ordering = ["-updated_at"]
 
     def __str__(self):
         return self.name
@@ -348,16 +340,14 @@ class DashboardWidget(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     dashboard = models.ForeignKey(
-        ReportDashboard,
-        on_delete=models.CASCADE,
-        related_name='dashboard_widgets'
+        ReportDashboard, on_delete=models.CASCADE, related_name="dashboard_widgets"
     )
     widget = models.ForeignKey(
         ReportWidget,
         on_delete=models.CASCADE,
         null=True,
         blank=True,
-        related_name='dashboard_placements'
+        related_name="dashboard_placements",
     )
 
     # Allow standalone widget config for quick widgets
@@ -377,22 +367,22 @@ class DashboardWidget(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    class Meta:
+        db_table = "dashboard_widgets"
+        ordering = ["position_y", "position_x"]
+
     def __str__(self):
         return f"Widget {self.id} on {self.dashboard}"
-
-    class Meta:
-        db_table = 'dashboard_widgets'
-        ordering = ['position_y', 'position_x']
 
 
 class DataSource(models.Model):
     """Available data sources for reports"""
 
     SOURCE_TYPES = [
-        ('model', 'Database Model'),
-        ('query', 'Custom Query'),
-        ('api', 'External API'),
-        ('file', 'File Upload'),
+        ("model", "Database Model"),
+        ("query", "Custom Query"),
+        ("api", "External API"),
+        ("file", "File Upload"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -421,8 +411,8 @@ class DataSource(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'report_data_sources'
-        ordering = ['display_name']
+        db_table = "report_data_sources"
+        ordering = ["display_name"]
 
     def __str__(self):
         return self.display_name
@@ -435,15 +425,11 @@ class ReportFolder(models.Model):
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='report_folders'
+        related_name="report_folders",
     )
     name = models.CharField(max_length=255)
     parent = models.ForeignKey(
-        'self',
-        on_delete=models.CASCADE,
-        null=True,
-        blank=True,
-        related_name='children'
+        "self", on_delete=models.CASCADE, null=True, blank=True, related_name="children"
     )
     color = models.CharField(max_length=20, blank=True)
     icon = models.CharField(max_length=50, blank=True)
@@ -456,8 +442,8 @@ class ReportFolder(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'report_folders'
-        ordering = ['name']
+        db_table = "report_folders"
+        ordering = ["name"]
 
     def __str__(self):
         return self.name
@@ -470,16 +456,14 @@ class ReportSubscription(models.Model):
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='report_subscriptions'
+        related_name="report_subscriptions",
     )
     scheduled_report = models.ForeignKey(
-        ScheduledReport,
-        on_delete=models.CASCADE,
-        related_name='subscriptions'
+        ScheduledReport, on_delete=models.CASCADE, related_name="subscriptions"
     )
 
     # Delivery preferences
-    delivery_method = models.CharField(max_length=20, default='email')
+    delivery_method = models.CharField(max_length=20, default="email")
     delivery_address = models.CharField(max_length=255)  # Email, Slack channel, etc.
 
     # Options
@@ -491,8 +475,8 @@ class ReportSubscription(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'report_subscriptions'
-        unique_together = ['user', 'scheduled_report']
+        db_table = "report_subscriptions"
+        unique_together = ["user", "scheduled_report"]
 
     def __str__(self):
         return f"{self.user.email} -> {self.scheduled_report.name}"

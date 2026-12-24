@@ -46,7 +46,7 @@ class PushSubscriptionViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         return PushSubscription.objects.filter(user=self.request.user)
 
-    @action(detail=False, methods=['post'])
+    @action(detail=False, methods=["post"])
     def subscribe(self, request):
         """Subscribe to push notifications"""
         serializer = SubscribePushSerializer(data=request.data)
@@ -57,15 +57,14 @@ class PushSubscriptionViewSet(viewsets.ModelViewSet):
 
         return Response(result, status=status.HTTP_201_CREATED)
 
-    @action(detail=False, methods=['post'])
+    @action(detail=False, methods=["post"])
     def unsubscribe(self, request):
         """Unsubscribe from push notifications"""
-        endpoint = request.data.get('endpoint')
+        endpoint = request.data.get("endpoint")
 
         if not endpoint:
             return Response(
-                {'error': 'endpoint required'},
-                status=status.HTTP_400_BAD_REQUEST
+                {"error": "endpoint required"}, status=status.HTTP_400_BAD_REQUEST
             )
 
         service = PushNotificationService(request.user)
@@ -73,7 +72,7 @@ class PushSubscriptionViewSet(viewsets.ModelViewSet):
 
         return Response(result)
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def update_preferences(self, request, pk=None):
         """Update notification preferences"""
         serializer = UpdatePreferencesSerializer(data=request.data)
@@ -81,8 +80,7 @@ class PushSubscriptionViewSet(viewsets.ModelViewSet):
 
         service = PushNotificationService(request.user)
         result = service.update_preferences(
-            subscription_id=pk,
-            preferences=serializer.validated_data
+            subscription_id=pk, preferences=serializer.validated_data
         )
 
         return Response(result)
@@ -94,25 +92,24 @@ class PushNotificationViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
-        return PushNotification.objects.filter(
-            subscription__user=self.request.user
-        )
+        return PushNotification.objects.filter(subscription__user=self.request.user)
 
     def get_serializer_class(self):
-        if self.action == 'list':
+        if self.action == "list":
             return PushNotificationListSerializer
         return PushNotificationSerializer
 
-    @action(detail=False, methods=['post'])
+    @action(detail=False, methods=["post"])
     def send(self, request):
         """Send a push notification"""
         serializer = SendNotificationSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
         # Get target user (self or specified)
-        target_user_id = request.data.get('user_id')
+        target_user_id = request.data.get("user_id")
         if target_user_id:
             from django.contrib.auth import get_user_model
+
             User = get_user_model()
             target_user = User.objects.get(id=target_user_id)
         else:
@@ -120,13 +117,12 @@ class PushNotificationViewSet(viewsets.ModelViewSet):
 
         service = PushNotificationService()
         result = service.send_notification(
-            user=target_user,
-            **serializer.validated_data
+            user=target_user, **serializer.validated_data
         )
 
         return Response(result)
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def delivered(self, request, pk=None):
         """Mark notification as delivered"""
         service = PushNotificationService()
@@ -134,7 +130,7 @@ class PushNotificationViewSet(viewsets.ModelViewSet):
 
         return Response(result)
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def clicked(self, request, pk=None):
         """Mark notification as clicked"""
         service = PushNotificationService()
@@ -142,10 +138,10 @@ class PushNotificationViewSet(viewsets.ModelViewSet):
 
         return Response(result)
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def history(self, request):
         """Get notification history"""
-        queryset = self.get_queryset().order_by('-created_at')[:100]
+        queryset = self.get_queryset().order_by("-created_at")[:100]
         serializer = PushNotificationListSerializer(queryset, many=True)
         return Response(serializer.data)
 
@@ -159,7 +155,7 @@ class BackgroundSyncViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         return BackgroundSyncJob.objects.filter(user=self.request.user)
 
-    @action(detail=False, methods=['post'])
+    @action(detail=False, methods=["post"])
     def request_sync(self, request):
         """Request a background sync"""
         serializer = RequestSyncSerializer(data=request.data)
@@ -170,7 +166,7 @@ class BackgroundSyncViewSet(viewsets.ModelViewSet):
 
         return Response(result, status=status.HTTP_201_CREATED)
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def process(self, request, pk=None):
         """Process a sync job"""
         service = BackgroundSyncService(request.user)
@@ -178,7 +174,7 @@ class BackgroundSyncViewSet(viewsets.ModelViewSet):
 
         return Response(result)
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def pending(self, request):
         """Get pending sync jobs"""
         service = BackgroundSyncService(request.user)
@@ -186,7 +182,7 @@ class BackgroundSyncViewSet(viewsets.ModelViewSet):
 
         return Response(jobs)
 
-    @action(detail=False, methods=['post'])
+    @action(detail=False, methods=["post"])
     def process_all(self, request):
         """Process all pending sync jobs"""
         service = BackgroundSyncService(request.user)
@@ -194,13 +190,10 @@ class BackgroundSyncViewSet(viewsets.ModelViewSet):
 
         results = []
         for job in pending:
-            result = service.process_sync_job(job['job_id'])
+            result = service.process_sync_job(job["job_id"])
             results.append(result)
 
-        return Response({
-            'processed': len(results),
-            'results': results
-        })
+        return Response({"processed": len(results), "results": results})
 
 
 class OfflineActionViewSet(viewsets.ModelViewSet):
@@ -212,7 +205,7 @@ class OfflineActionViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         return OfflineAction.objects.filter(user=self.request.user)
 
-    @action(detail=False, methods=['post'])
+    @action(detail=False, methods=["post"])
     def queue(self, request):
         """Queue an offline action"""
         serializer = QueueOfflineActionSerializer(data=request.data)
@@ -223,10 +216,10 @@ class OfflineActionViewSet(viewsets.ModelViewSet):
 
         return Response(result, status=status.HTTP_201_CREATED)
 
-    @action(detail=False, methods=['post'])
+    @action(detail=False, methods=["post"])
     def queue_batch(self, request):
         """Queue multiple offline actions"""
-        actions = request.data.get('actions', [])
+        actions = request.data.get("actions", [])
 
         service = OfflineActionService(request.user)
         results = []
@@ -237,12 +230,11 @@ class OfflineActionViewSet(viewsets.ModelViewSet):
             result = service.queue_action(**serializer.validated_data)
             results.append(result)
 
-        return Response({
-            'queued': len(results),
-            'results': results
-        }, status=status.HTTP_201_CREATED)
+        return Response(
+            {"queued": len(results), "results": results}, status=status.HTTP_201_CREATED
+        )
 
-    @action(detail=False, methods=['post'])
+    @action(detail=False, methods=["post"])
     def process(self, request):
         """Process all queued actions"""
         service = OfflineActionService(request.user)
@@ -250,7 +242,7 @@ class OfflineActionViewSet(viewsets.ModelViewSet):
 
         return Response(result)
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def pending(self, request):
         """Get pending actions"""
         service = OfflineActionService(request.user)
@@ -258,10 +250,10 @@ class OfflineActionViewSet(viewsets.ModelViewSet):
 
         return Response(actions)
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def conflicts(self, request):
         """Get actions with conflicts"""
-        queryset = self.get_queryset().filter(status='conflict')
+        queryset = self.get_queryset().filter(status="conflict")
         serializer = OfflineActionSerializer(queryset, many=True)
 
         return Response(serializer.data)
@@ -272,7 +264,7 @@ class PWAAnalyticsViewSet(viewsets.ViewSet):
 
     permission_classes = [AllowAny]  # Some endpoints need to work without auth
 
-    @action(detail=False, methods=['post'])
+    @action(detail=False, methods=["post"])
     def track(self, request):
         """Track PWA installation events"""
         serializer = TrackInstallationSerializer(data=request.data)
@@ -282,40 +274,36 @@ class PWAAnalyticsViewSet(viewsets.ViewSet):
         user = request.user if request.user.is_authenticated else None
 
         service = PWAAnalyticsService()
-        event = data['event']
+        event = data["event"]
 
-        if event == 'prompt_shown':
+        if event == "prompt_shown":
             result = service.track_prompt_shown(
-                platform=data['platform'],
-                browser=data['browser'],
-                user=user
+                platform=data["platform"], browser=data["browser"], user=user
             )
-        elif event in ['prompt_accepted', 'prompt_dismissed']:
+        elif event in ["prompt_accepted", "prompt_dismissed"]:
             result = service.track_prompt_response(
-                platform=data['platform'],
-                browser=data['browser'],
-                accepted=(event == 'prompt_accepted'),
-                user=user
+                platform=data["platform"],
+                browser=data["browser"],
+                accepted=(event == "prompt_accepted"),
+                user=user,
             )
-        elif event == 'installed':
+        elif event == "installed":
             result = service.track_installation(
-                platform=data['platform'],
-                browser=data['browser'],
-                install_source=data.get('install_source', 'browser_prompt'),
-                user=user
+                platform=data["platform"],
+                browser=data["browser"],
+                install_source=data.get("install_source", "browser_prompt"),
+                user=user,
             )
-        elif event == 'standalone_launch':
+        elif event == "standalone_launch":
             result = service.track_standalone_launch(
-                platform=data['platform'],
-                browser=data['browser'],
-                user=user
+                platform=data["platform"], browser=data["browser"], user=user
             )
         else:
-            result = {'tracked': False}
+            result = {"tracked": False}
 
         return Response(result)
 
-    @action(detail=False, methods=['get'], permission_classes=[IsAuthenticated])
+    @action(detail=False, methods=["get"], permission_classes=[IsAuthenticated])
     def stats(self, request):
         """Get installation statistics"""
         service = PWAAnalyticsService()
@@ -331,7 +319,7 @@ class CacheManifestViewSet(viewsets.ModelViewSet):
     serializer_class = CacheManifestSerializer
     queryset = CacheManifest.objects.all()
 
-    @action(detail=False, methods=['get'], permission_classes=[AllowAny])
+    @action(detail=False, methods=["get"], permission_classes=[AllowAny])
     def manifest(self, request):
         """Get cache manifest for service worker"""
         service = CacheManagementService()
@@ -339,15 +327,14 @@ class CacheManifestViewSet(viewsets.ModelViewSet):
 
         return Response(manifest)
 
-    @action(detail=False, methods=['post'])
+    @action(detail=False, methods=["post"])
     def update_version(self, request):
         """Update cache version"""
-        version = request.data.get('version')
+        version = request.data.get("version")
 
         if not version:
             return Response(
-                {'error': 'version required'},
-                status=status.HTTP_400_BAD_REQUEST
+                {"error": "version required"}, status=status.HTTP_400_BAD_REQUEST
             )
 
         service = CacheManagementService()
@@ -361,29 +348,29 @@ class ServiceWorkerConfigView(viewsets.ViewSet):
 
     permission_classes = [AllowAny]
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def config(self, request):
         """Get service worker configuration"""
         from django.conf import settings
 
         config = {
-            'vapid_public_key': getattr(settings, 'VAPID_PUBLIC_KEY', ''),
-            'cache_version': self._get_cache_version(),
-            'api_base_url': '/api/',
-            'offline_page': '/offline',
-            'precache_urls': [
-                '/',
-                '/dashboard',
-                '/contacts',
-                '/leads',
-                '/opportunities',
-                '/tasks',
+            "vapid_public_key": getattr(settings, "VAPID_PUBLIC_KEY", ""),
+            "cache_version": self._get_cache_version(),
+            "api_base_url": "/api/",
+            "offline_page": "/offline",
+            "precache_urls": [
+                "/",
+                "/dashboard",
+                "/contacts",
+                "/leads",
+                "/opportunities",
+                "/tasks",
             ],
-            'cache_strategies': {
-                '/api/': 'network-first',
-                '/static/': 'cache-first',
-                '/media/': 'stale-while-revalidate',
-            }
+            "cache_strategies": {
+                "/api/": "network-first",
+                "/static/": "cache-first",
+                "/media/": "stale-while-revalidate",
+            },
         }
 
         return Response(config)
@@ -392,4 +379,4 @@ class ServiceWorkerConfigView(viewsets.ViewSet):
         """Get current cache version"""
         service = CacheManagementService()
         manifest = service.get_cache_manifest()
-        return manifest.get('version', '1.0.0')
+        return manifest.get("version", "1.0.0")

@@ -116,7 +116,12 @@ apiClient.interceptors.response.use(
           localStorage.removeItem('access_token');
           localStorage.removeItem('refresh_token');
           localStorage.setItem('auth_logout_event', Date.now().toString());
-          window.location.href = '/login';
+          // Auth initialization also runs on the login page. Redirecting to
+          // the same URL there causes another full load and another failed
+          // refresh attempt, creating a reload loop.
+          if (window.location.pathname !== '/login' && window.location.pathname !== '/login/') {
+            window.location.replace('/login');
+          }
         }
         return Promise.reject(refreshError);
       } finally {

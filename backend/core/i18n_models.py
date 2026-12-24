@@ -31,7 +31,7 @@ class Language(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        ordering = ['name']
+        ordering = ["name"]
 
     def __str__(self):
         return f"{self.name} ({self.code})"
@@ -42,7 +42,9 @@ class TranslationKey(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     key = models.CharField(max_length=255, unique=True)  # e.g., 'dashboard.title'
-    namespace = models.CharField(max_length=100, db_index=True)  # e.g., 'dashboard', 'common'
+    namespace = models.CharField(
+        max_length=100, db_index=True
+    )  # e.g., 'dashboard', 'common'
     description = models.TextField(blank=True)  # Context for translators
 
     # Default value (usually English)
@@ -60,7 +62,7 @@ class TranslationKey(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        ordering = ['namespace', 'key']
+        ordering = ["namespace", "key"]
 
     def __str__(self):
         return self.key
@@ -70,20 +72,24 @@ class Translation(models.Model):
     """Actual translations"""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    key = models.ForeignKey(TranslationKey, on_delete=models.CASCADE, related_name='translations')
-    language = models.ForeignKey(Language, on_delete=models.CASCADE, related_name='translations')
+    key = models.ForeignKey(
+        TranslationKey, on_delete=models.CASCADE, related_name="translations"
+    )
+    language = models.ForeignKey(
+        Language, on_delete=models.CASCADE, related_name="translations"
+    )
 
     # Translation
     value = models.TextField()
 
     # Status
     STATUS_CHOICES = [
-        ('draft', 'Draft'),
-        ('needs_review', 'Needs Review'),
-        ('approved', 'Approved'),
-        ('published', 'Published'),
+        ("draft", "Draft"),
+        ("needs_review", "Needs Review"),
+        ("approved", "Approved"),
+        ("published", "Published"),
     ]
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='draft')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="draft")
 
     # Quality
     is_machine_translated = models.BooleanField(default=False)
@@ -94,13 +100,13 @@ class Translation(models.Model):
         get_user_model(),
         on_delete=models.SET_NULL,
         null=True,
-        related_name='translations'
+        related_name="translations",
     )
     reviewed_by = models.ForeignKey(
         get_user_model(),
         on_delete=models.SET_NULL,
         null=True,
-        related_name='reviewed_translations'
+        related_name="reviewed_translations",
     )
     reviewed_at = models.DateTimeField(null=True, blank=True)
 
@@ -108,8 +114,8 @@ class Translation(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        unique_together = ['key', 'language']
-        ordering = ['key__key']
+        unique_together = ["key", "language"]
+        ordering = ["key__key"]
 
     def __str__(self):
         return f"{self.key.key} - {self.language.code}"
@@ -125,12 +131,12 @@ class Currency(models.Model):
 
     # Display format
     decimal_places = models.IntegerField(default=2)
-    decimal_separator = models.CharField(max_length=5, default='.')
-    thousands_separator = models.CharField(max_length=5, default=',')
+    decimal_separator = models.CharField(max_length=5, default=".")
+    thousands_separator = models.CharField(max_length=5, default=",")
     symbol_position = models.CharField(
         max_length=10,
-        choices=[('before', 'Before'), ('after', 'After')],
-        default='before'
+        choices=[("before", "Before"), ("after", "After")],
+        default="before",
     )
 
     # Exchange rate (relative to base currency)
@@ -145,8 +151,8 @@ class Currency(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        verbose_name_plural = 'currencies'
-        ordering = ['code']
+        verbose_name_plural = "currencies"
+        ordering = ["code"]
 
     def __str__(self):
         return f"{self.code} ({self.symbol})"
@@ -156,14 +162,16 @@ class ExchangeRateHistory(models.Model):
     """Historical exchange rates"""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    currency = models.ForeignKey(Currency, on_delete=models.CASCADE, related_name='rate_history')
+    currency = models.ForeignKey(
+        Currency, on_delete=models.CASCADE, related_name="rate_history"
+    )
     rate = models.DecimalField(max_digits=20, decimal_places=10)
     source = models.CharField(max_length=100)  # API provider
 
     recorded_at = models.DateTimeField()
 
     class Meta:
-        ordering = ['-recorded_at']
+        ordering = ["-recorded_at"]
 
 
 class Timezone(models.Model):
@@ -182,7 +190,7 @@ class Timezone(models.Model):
     is_active = models.BooleanField(default=True)
 
     class Meta:
-        ordering = ['offset_minutes', 'name']
+        ordering = ["offset_minutes", "name"]
 
     def __str__(self):
         return f"{self.display_name} ({self.offset})"
@@ -201,13 +209,13 @@ class Locale(models.Model):
     timezone = models.ForeignKey(Timezone, on_delete=models.CASCADE)
 
     # Date/Time formats
-    date_format = models.CharField(max_length=50, default='MM/DD/YYYY')
-    time_format = models.CharField(max_length=50, default='HH:mm:ss')
-    datetime_format = models.CharField(max_length=100, default='MM/DD/YYYY HH:mm:ss')
+    date_format = models.CharField(max_length=50, default="MM/DD/YYYY")
+    time_format = models.CharField(max_length=50, default="HH:mm:ss")
+    datetime_format = models.CharField(max_length=100, default="MM/DD/YYYY HH:mm:ss")
     first_day_of_week = models.IntegerField(default=0)  # 0=Sunday, 1=Monday
 
     # Number formats
-    number_format = models.CharField(max_length=50, default='#,##0.##')
+    number_format = models.CharField(max_length=50, default="#,##0.##")
 
     # Regional
     country_code = models.CharField(max_length=2)  # ISO 3166-1 alpha-2
@@ -218,7 +226,7 @@ class Locale(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        ordering = ['name']
+        ordering = ["name"]
 
     def __str__(self):
         return self.name
@@ -229,36 +237,20 @@ class UserLocalePreference(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user = models.OneToOneField(
-        get_user_model(),
-        on_delete=models.CASCADE,
-        related_name='locale_preference'
+        get_user_model(), on_delete=models.CASCADE, related_name="locale_preference"
     )
 
     # Preferences
     language = models.ForeignKey(
-        Language,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True
+        Language, on_delete=models.SET_NULL, null=True, blank=True
     )
     currency = models.ForeignKey(
-        Currency,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True
+        Currency, on_delete=models.SET_NULL, null=True, blank=True
     )
     timezone = models.ForeignKey(
-        Timezone,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True
+        Timezone, on_delete=models.SET_NULL, null=True, blank=True
     )
-    locale = models.ForeignKey(
-        Locale,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True
-    )
+    locale = models.ForeignKey(Locale, on_delete=models.SET_NULL, null=True, blank=True)
 
     # Overrides
     date_format_override = models.CharField(max_length=50, blank=True)
@@ -297,7 +289,7 @@ class ContentLocalization(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        unique_together = ['content_type', 'content_id', 'field_name', 'language']
+        unique_together = ["content_type", "content_id", "field_name", "language"]
 
     def __str__(self):
         return f"{self.content_type}:{self.content_id}:{self.field_name} - {self.language.code}"
@@ -309,10 +301,10 @@ class LocalizationExport(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     FORMAT_CHOICES = [
-        ('json', 'JSON'),
-        ('xliff', 'XLIFF'),
-        ('csv', 'CSV'),
-        ('po', 'Gettext PO'),
+        ("json", "JSON"),
+        ("xliff", "XLIFF"),
+        ("csv", "CSV"),
+        ("po", "Gettext PO"),
     ]
     format = models.CharField(max_length=20, choices=FORMAT_CHOICES)
 
@@ -326,9 +318,7 @@ class LocalizationExport(models.Model):
 
     # Audit
     exported_by = models.ForeignKey(
-        get_user_model(),
-        on_delete=models.SET_NULL,
-        null=True
+        get_user_model(), on_delete=models.SET_NULL, null=True
     )
     exported_at = models.DateTimeField(auto_now_add=True)
 

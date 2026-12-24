@@ -40,9 +40,7 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "logo",
-                    models.ImageField(
-                        blank=True, upload_to="organization_logos/"
-                    ),
+                    models.ImageField(blank=True, upload_to="organization_logos/"),
                 ),
                 ("website", models.URLField(blank=True, max_length=500)),
                 ("email", models.EmailField(max_length=254)),

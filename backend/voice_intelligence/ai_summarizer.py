@@ -22,8 +22,8 @@ class ConversationSummarizer:
     def generate_summary(
         self,
         transcript: str,
-        summary_type: str = 'executive',
-        context: dict | None = None
+        summary_type: str = "executive",
+        context: dict | None = None,
     ) -> dict[str, Any]:
         """Generate a summary of the conversation"""
         try:
@@ -36,50 +36,47 @@ class ConversationSummarizer:
                         "role": "system",
                         "content": """You are an expert at summarizing business conversations.
 Your summaries are concise, actionable, and capture all important details.
-Focus on business outcomes, decisions, and next steps."""
+Focus on business outcomes, decisions, and next steps.""",
                     },
-                    {"role": "user", "content": prompt}
+                    {"role": "user", "content": prompt},
                 ],
-                response_format={"type": "json_object"}
+                response_format={"type": "json_object"},
             )
 
             result = json.loads(response.choices[0].message.content)
 
             return {
-                'success': True,
-                'summary_text': result.get('summary', ''),
-                'key_points': result.get('key_points', []),
-                'topics': result.get('topics', []),
-                'decisions': result.get('decisions', []),
-                'questions_asked': result.get('questions_asked', []),
-                'questions_unanswered': result.get('questions_unanswered', []),
-                'next_steps': result.get('next_steps', []),
-                'keywords': result.get('keywords', []),
-                'entities_mentioned': result.get('entities', {})
+                "success": True,
+                "summary_text": result.get("summary", ""),
+                "key_points": result.get("key_points", []),
+                "topics": result.get("topics", []),
+                "decisions": result.get("decisions", []),
+                "questions_asked": result.get("questions_asked", []),
+                "questions_unanswered": result.get("questions_unanswered", []),
+                "next_steps": result.get("next_steps", []),
+                "keywords": result.get("keywords", []),
+                "entities_mentioned": result.get("entities", {}),
             }
 
         except Exception as e:
             logger.error(f"Summary generation error: {str(e)}")
-            return {'success': False, 'error': str(e)}
+            return {"success": False, "error": str(e)}
 
     def _build_summary_prompt(
-        self,
-        transcript: str,
-        summary_type: str,
-        context: dict | None
+        self, transcript: str, summary_type: str, context: dict | None
     ) -> str:
         """Build the appropriate prompt based on summary type"""
 
         context_str = ""
         if context:
-            if context.get('contact_name'):
+            if context.get("contact_name"):
                 context_str += f"\nContact: {context['contact_name']}"
-            if context.get('company'):
+            if context.get("company"):
                 context_str += f"\nCompany: {context['company']}"
-            if context.get('opportunity'):
+            if context.get("opportunity"):
                 context_str += f"\nOpportunity: {context['opportunity']}"
 
-        if summary_type == 'executive':
+        if summary_type == "executive":
             return f"""Create an executive summary of this business conversation.
 {context_str}
 
@@ -104,7 +101,7 @@ Return JSON with:
     }}
 }}"""
 
-        elif summary_type == 'bullet_points':
+        elif summary_type == "bullet_points":
             return f"""Summarize this conversation as bullet points.
 {context_str}
 
@@ -124,7 +121,7 @@ Return JSON with:
     "entities": {{"people": [], "companies": [], "products": [], "dates": []}}
 }}"""
 
-        elif summary_type == 'action_items':
+        elif summary_type == "action_items":
             return f"""Extract all action items from this conversation.
 {context_str}
 
@@ -177,9 +174,7 @@ class ActionItemExtractor:
         self.openai_client = openai.OpenAI(api_key=settings.OPENAI_API_KEY)
 
     def extract_action_items(
-        self,
-        transcript: str,
-        speaker_labels: dict | None = None
+        self, transcript: str, speaker_labels: dict | None = None
     ) -> list[dict[str, Any]]:
         """Extract action items from transcript"""
         try:
@@ -218,15 +213,15 @@ Return JSON:
                         "role": "system",
                         "content": """You are an expert at identifying action items in business conversations.
 Look for explicit commitments, tasks, and follow-ups.
-Distinguish between suggestions and firm commitments."""
+Distinguish between suggestions and firm commitments.""",
                     },
-                    {"role": "user", "content": prompt}
+                    {"role": "user", "content": prompt},
                 ],
-                response_format={"type": "json_object"}
+                response_format={"type": "json_object"},
             )
 
             result = json.loads(response.choices[0].message.content)
-            return result.get('action_items', [])
+            return result.get("action_items", [])
 
         except Exception as e:
             logger.error(f"Action item extraction error: {str(e)}")
@@ -240,9 +235,7 @@ class SentimentAnalyzer:
         self.openai_client = openai.OpenAI(api_key=settings.OPENAI_API_KEY)
 
     def analyze_sentiment(
-        self,
-        transcript: str,
-        segments: list[dict] | None = None
+        self, transcript: str, segments: list[dict] | None = None
     ) -> dict[str, Any]:
         """Analyze overall and segment-level sentiment"""
         try:
@@ -253,10 +246,9 @@ class SentimentAnalyzer:
                 step = max(1, len(segments) // sample_size)
                 sampled = segments[::step][:sample_size]
 
-                segment_texts = "\n".join([
-                    f"[{s.get('start', 0):.1f}s] {s.get('text', '')}"
-                    for s in sampled
-                ])
+                segment_texts = "\n".join(
+                    [f"[{s.get('start', 0):.1f}s] {s.get('text', '')}" for s in sampled]
+                )
             else:
                 segment_texts = transcript[:5000]
 
@@ -308,11 +300,11 @@ Return JSON:
                     {
                         "role": "system",
                         "content": """You are an expert at analyzing emotions and sentiment in business conversations.
-Focus on business-relevant emotional cues and engagement signals."""
+Focus on business-relevant emotional cues and engagement signals.""",
                     },
-                    {"role": "user", "content": prompt}
+                    {"role": "user", "content": prompt},
                 ],
-                response_format={"type": "json_object"}
+                response_format={"type": "json_object"},
             )
 
             return json.loads(response.choices[0].message.content)
@@ -320,9 +312,9 @@ Focus on business-relevant emotional cues and engagement signals."""
         except Exception as e:
             logger.error(f"Sentiment analysis error: {str(e)}")
             return {
-                'overall_sentiment': 'neutral',
-                'overall_score': 0.0,
-                'error': str(e)
+                "overall_sentiment": "neutral",
+                "overall_score": 0.0,
+                "error": str(e),
             }
 
 
@@ -330,25 +322,33 @@ class KeyMomentDetector:
     """Detect key moments in conversations"""
 
     MOMENT_TYPES = [
-        'objection', 'agreement', 'question', 'commitment',
-        'concern', 'interest', 'pricing', 'competitor', 'next_step', 'highlight'
+        "objection",
+        "agreement",
+        "question",
+        "commitment",
+        "concern",
+        "interest",
+        "pricing",
+        "competitor",
+        "next_step",
+        "highlight",
     ]
 
     def __init__(self):
         self.openai_client = openai.OpenAI(api_key=settings.OPENAI_API_KEY)
 
     def detect_key_moments(
-        self,
-        transcript: str,
-        segments: list[dict]
+        self, transcript: str, segments: list[dict]
     ) -> list[dict[str, Any]]:
         """Detect key moments in the conversation"""
         try:
             # Build transcript with timestamps
-            timestamped_transcript = "\n".join([
-                f"[{s.get('start', 0):.1f}s - {s.get('end', 0):.1f}s] {s.get('speaker', 'Speaker')}: {s.get('text', '')}"
-                for s in segments
-            ])
+            timestamped_transcript = "\n".join(
+                [
+                    f"[{s.get('start', 0):.1f}s - {s.get('end', 0):.1f}s] {s.get('speaker', 'Speaker')}: {s.get('text', '')}"
+                    for s in segments
+                ]
+            )
 
             prompt = f"""Identify key moments in this sales/business conversation.
 
@@ -388,15 +388,15 @@ Return JSON:
                     {
                         "role": "system",
                         "content": """You are an expert sales coach analyzing conversations.
-Identify moments that are significant for sales outcomes and coaching."""
+Identify moments that are significant for sales outcomes and coaching.""",
                     },
-                    {"role": "user", "content": prompt}
+                    {"role": "user", "content": prompt},
                 ],
-                response_format={"type": "json_object"}
+                response_format={"type": "json_object"},
             )
 
             result = json.loads(response.choices[0].message.content)
-            return result.get('key_moments', [])
+            return result.get("key_moments", [])
 
         except Exception as e:
             logger.error(f"Key moment detection error: {str(e)}")
@@ -409,11 +409,7 @@ class CallScorer:
     def __init__(self):
         self.openai_client = openai.OpenAI(api_key=settings.OPENAI_API_KEY)
 
-    def score_call(
-        self,
-        transcript: str,
-        call_type: str = 'sales'
-    ) -> dict[str, Any]:
+    def score_call(self, transcript: str, call_type: str = "sales") -> dict[str, Any]:
         """Score a sales call"""
         try:
             prompt = f"""Score this {call_type} call based on best practices.
@@ -470,21 +466,18 @@ Return JSON:
                     {
                         "role": "system",
                         "content": """You are an expert sales coach with years of experience training top performers.
-Score calls fairly but constructively, providing actionable feedback."""
+Score calls fairly but constructively, providing actionable feedback.""",
                     },
-                    {"role": "user", "content": prompt}
+                    {"role": "user", "content": prompt},
                 ],
-                response_format={"type": "json_object"}
+                response_format={"type": "json_object"},
             )
 
             return json.loads(response.choices[0].message.content)
 
         except Exception as e:
             logger.error(f"Call scoring error: {str(e)}")
-            return {
-                'overall_score': 0,
-                'error': str(e)
-            }
+            return {"overall_score": 0, "error": str(e)}
 
 
 class TopicExtractor:
@@ -493,17 +486,12 @@ class TopicExtractor:
     def __init__(self):
         self.openai_client = openai.OpenAI(api_key=settings.OPENAI_API_KEY)
 
-    def extract_topics(
-        self,
-        transcript: str,
-        segments: list[dict]
-    ) -> dict[str, Any]:
+    def extract_topics(self, transcript: str, segments: list[dict]) -> dict[str, Any]:
         """Extract topics with time ranges"""
         try:
-            timestamped_transcript = "\n".join([
-                f"[{s.get('start', 0):.1f}s] {s.get('text', '')}"
-                for s in segments
-            ])
+            timestamped_transcript = "\n".join(
+                [f"[{s.get('start', 0):.1f}s] {s.get('text', '')}" for s in segments]
+            )
 
             prompt = f"""Identify distinct topics discussed in this conversation with their time ranges.
 
@@ -529,14 +517,14 @@ Return JSON:
             response = self.openai_client.chat.completions.create(
                 model="gpt-4o",
                 messages=[{"role": "user", "content": prompt}],
-                response_format={"type": "json_object"}
+                response_format={"type": "json_object"},
             )
 
             return json.loads(response.choices[0].message.content)
 
         except Exception as e:
             logger.error(f"Topic extraction error: {str(e)}")
-            return {'topics': [], 'error': str(e)}
+            return {"topics": [], "error": str(e)}
 
 
 class VoiceNoteProcessor:
@@ -546,9 +534,7 @@ class VoiceNoteProcessor:
         self.openai_client = openai.OpenAI(api_key=settings.OPENAI_API_KEY)
 
     def process_voice_note(
-        self,
-        transcript: str,
-        context: dict | None = None
+        self, transcript: str, context: dict | None = None
     ) -> dict[str, Any]:
         """Process a voice note and extract key information"""
         try:
@@ -578,7 +564,7 @@ Return JSON:
             response = self.openai_client.chat.completions.create(
                 model="gpt-4o",
                 messages=[{"role": "user", "content": prompt}],
-                response_format={"type": "json_object"}
+                response_format={"type": "json_object"},
             )
 
             return json.loads(response.choices[0].message.content)
@@ -586,7 +572,7 @@ Return JSON:
         except Exception as e:
             logger.error(f"Voice note processing error: {str(e)}")
             return {
-                'ai_title': 'Voice Note',
-                'ai_summary': transcript[:200],
-                'error': str(e)
+                "ai_title": "Voice Note",
+                "ai_summary": transcript[:200],
+                "error": str(e),
             }

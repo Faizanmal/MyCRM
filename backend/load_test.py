@@ -14,6 +14,7 @@ import requests
 @dataclass
 class LoadTestResult:
     """Result of a single request"""
+
     success: bool
     response_time: float
     status_code: int
@@ -28,21 +29,27 @@ class LoadTester:
         self.auth_token = auth_token
         self.headers = {}
         if auth_token:
-            self.headers['Authorization'] = f'Bearer {auth_token}'
+            self.headers["Authorization"] = f"Bearer {auth_token}"
 
-    def make_request(self, method: str, endpoint: str, data: dict = None) -> LoadTestResult:
+    def make_request(
+        self, method: str, endpoint: str, data: dict = None
+    ) -> LoadTestResult:
         """Make a single HTTP request"""
         url = f"{self.base_url}{endpoint}"
         start_time = time.time()
 
         try:
-            if method.upper() == 'GET':
+            if method.upper() == "GET":
                 response = requests.get(url, headers=self.headers, timeout=30)
-            elif method.upper() == 'POST':
-                response = requests.post(url, json=data, headers=self.headers, timeout=30)
-            elif method.upper() == 'PUT':
-                response = requests.put(url, json=data, headers=self.headers, timeout=30)
-            elif method.upper() == 'DELETE':
+            elif method.upper() == "POST":
+                response = requests.post(
+                    url, json=data, headers=self.headers, timeout=30
+                )
+            elif method.upper() == "PUT":
+                response = requests.put(
+                    url, json=data, headers=self.headers, timeout=30
+                )
+            elif method.upper() == "DELETE":
                 response = requests.delete(url, headers=self.headers, timeout=30)
             else:
                 raise ValueError(f"Unsupported method: {method}")
@@ -52,15 +59,12 @@ class LoadTester:
             return LoadTestResult(
                 success=response.status_code < 400,
                 response_time=elapsed,
-                status_code=response.status_code
+                status_code=response.status_code,
             )
         except Exception as e:
             elapsed = (time.time() - start_time) * 1000
             return LoadTestResult(
-                success=False,
-                response_time=elapsed,
-                status_code=0,
-                error=str(e)
+                success=False, response_time=elapsed, status_code=0, error=str(e)
             )
 
     def run_load_test(
@@ -69,7 +73,7 @@ class LoadTester:
         endpoint: str,
         num_users: int = 10,
         requests_per_user: int = 10,
-        data: dict = None
+        data: dict = None,
     ) -> dict:
         """Run a load test with concurrent users"""
         print(f"\n{'='*60}")
@@ -108,23 +112,25 @@ class LoadTester:
         response_times = [r.response_time for r in successful]
 
         stats = {
-            'total_requests': len(results),
-            'successful_requests': len(successful),
-            'failed_requests': len(failed),
-            'success_rate': (len(successful) / len(results)) * 100 if results else 0,
-            'total_time': total_time,
-            'requests_per_second': len(results) / total_time if total_time > 0 else 0,
+            "total_requests": len(results),
+            "successful_requests": len(successful),
+            "failed_requests": len(failed),
+            "success_rate": (len(successful) / len(results)) * 100 if results else 0,
+            "total_time": total_time,
+            "requests_per_second": len(results) / total_time if total_time > 0 else 0,
         }
 
         if response_times:
-            stats.update({
-                'avg_response_time': statistics.mean(response_times),
-                'min_response_time': min(response_times),
-                'max_response_time': max(response_times),
-                'median_response_time': statistics.median(response_times),
-                'p95_response_time': self._percentile(response_times, 95),
-                'p99_response_time': self._percentile(response_times, 99),
-            })
+            stats.update(
+                {
+                    "avg_response_time": statistics.mean(response_times),
+                    "min_response_time": min(response_times),
+                    "max_response_time": max(response_times),
+                    "median_response_time": statistics.median(response_times),
+                    "p95_response_time": self._percentile(response_times, 95),
+                    "p99_response_time": self._percentile(response_times, 99),
+                }
+            )
 
         self._print_results(stats)
         return stats
@@ -147,7 +153,7 @@ class LoadTester:
         print(f"Total Time:           {stats['total_time']:.2f}s")
         print(f"Requests/Second:      {stats['requests_per_second']:.2f}")
 
-        if 'avg_response_time' in stats:
+        if "avg_response_time" in stats:
             print("\nResponse Times:")
             print(f"  Average:            {stats['avg_response_time']:.2f}ms")
             print(f"  Minimum:            {stats['min_response_time']:.2f}ms")
@@ -165,19 +171,23 @@ def run_comprehensive_load_tests(base_url: str, auth_token: str = None):
     # Test scenarios with increasing load
     scenarios = [
         # Light load
-        {'name': 'Light Load', 'users': 5, 'requests': 10},
+        {"name": "Light Load", "users": 5, "requests": 10},
         # Medium load
-        {'name': 'Medium Load', 'users': 20, 'requests': 10},
+        {"name": "Medium Load", "users": 20, "requests": 10},
         # Heavy load
-        {'name': 'Heavy Load', 'users': 50, 'requests': 10},
+        {"name": "Heavy Load", "users": 50, "requests": 10},
         # Stress test
-        {'name': 'Stress Test', 'users': 100, 'requests': 5},
+        {"name": "Stress Test", "users": 100, "requests": 5},
     ]
 
     endpoints = [
-        {'method': 'GET', 'endpoint': '/api/contacts/', 'name': 'List Contacts'},
-        {'method': 'GET', 'endpoint': '/api/leads/', 'name': 'List Leads'},
-        {'method': 'GET', 'endpoint': '/api/opportunities/', 'name': 'List Opportunities'},
+        {"method": "GET", "endpoint": "/api/contacts/", "name": "List Contacts"},
+        {"method": "GET", "endpoint": "/api/leads/", "name": "List Leads"},
+        {
+            "method": "GET",
+            "endpoint": "/api/opportunities/",
+            "name": "List Opportunities",
+        },
     ]
 
     results = {}
@@ -192,10 +202,10 @@ def run_comprehensive_load_tests(base_url: str, auth_token: str = None):
             print(f"\nTesting: {test_name}")
 
             result = tester.run_load_test(
-                method=endpoint_config['method'],
-                endpoint=endpoint_config['endpoint'],
-                num_users=scenario['users'],
-                requests_per_user=scenario['requests']
+                method=endpoint_config["method"],
+                endpoint=endpoint_config["endpoint"],
+                num_users=scenario["users"],
+                requests_per_user=scenario["requests"],
             )
 
             results[test_name] = result
@@ -211,15 +221,15 @@ def run_comprehensive_load_tests(base_url: str, auth_token: str = None):
         print(f"\n{test_name}:")
         print(f"  Success Rate: {result['success_rate']:.2f}%")
         print(f"  Req/Sec: {result['requests_per_second']:.2f}")
-        if 'avg_response_time' in result:
+        if "avg_response_time" in result:
             print(f"  Avg Response: {result['avg_response_time']:.2f}ms")
 
     return results
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     # Configuration
-    BASE_URL = 'http://localhost:8000'
+    BASE_URL = "http://localhost:8000"
 
     # You'll need to get an auth token first
     # AUTH_TOKEN = 'your-jwt-token-here'
@@ -236,10 +246,7 @@ if __name__ == '__main__':
     # Example: Test contact list endpoint
     print("\nRunning basic load test on contacts endpoint...")
     tester.run_load_test(
-        method='GET',
-        endpoint='/api/contacts/',
-        num_users=10,
-        requests_per_user=5
+        method="GET", endpoint="/api/contacts/", num_users=10, requests_per_user=5
     )
 
     # Uncomment to run comprehensive tests

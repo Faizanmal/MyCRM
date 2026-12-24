@@ -33,22 +33,21 @@ class TerritoryService:
 
         def build_tree(parent_id=None) -> list[dict]:
             territories = Territory.objects.filter(
-                parent_id=parent_id,
-                is_active=True
-            ).select_related('owner')
+                parent_id=parent_id, is_active=True
+            ).select_related("owner")
 
             return [
                 {
-                    'id': str(t.id),
-                    'name': t.name,
-                    'code': t.code,
-                    'type': t.territory_type,
-                    'owner': t.owner.username if t.owner else None,
-                    'current_accounts': t.current_accounts,
-                    'max_accounts': t.max_accounts,
-                    'total_revenue': float(t.total_revenue),
-                    'total_pipeline': float(t.total_pipeline),
-                    'children': build_tree(t.id)
+                    "id": str(t.id),
+                    "name": t.name,
+                    "code": t.code,
+                    "type": t.territory_type,
+                    "owner": t.owner.username if t.owner else None,
+                    "current_accounts": t.current_accounts,
+                    "max_accounts": t.max_accounts,
+                    "total_revenue": float(t.total_revenue),
+                    "total_pipeline": float(t.total_pipeline),
+                    "children": build_tree(t.id),
                 }
                 for t in territories
             ]
@@ -57,9 +56,7 @@ class TerritoryService:
 
     @transaction.atomic
     def assign_account_to_territory(
-        self,
-        account_data: dict,
-        force_territory_id: str | None = None
+        self, account_data: dict, force_territory_id: str | None = None
     ) -> dict:
         """Assign an account to a territory based on rules"""
 
@@ -69,42 +66,44 @@ class TerritoryService:
             territory = self._match_territory(account_data)
 
         if not territory:
-            return {
-                'assigned': False,
-                'reason': 'No matching territory found'
-            }
+            return {"assigned": False, "reason": "No matching territory found"}
 
         # Check capacity
-        if territory.max_accounts and territory.current_accounts >= territory.max_accounts:
+        if (
+            territory.max_accounts
+            and territory.current_accounts >= territory.max_accounts
+        ):
             return {
-                'assigned': False,
-                'reason': 'Territory at capacity',
-                'territory_id': str(territory.id)
+                "assigned": False,
+                "reason": "Territory at capacity",
+                "territory_id": str(territory.id),
             }
 
         # Update territory counts
         territory.current_accounts += 1
-        territory.save(update_fields=['current_accounts'])
+        territory.save(update_fields=["current_accounts"])
 
         return {
-            'assigned': True,
-            'territory_id': str(territory.id),
-            'territory_name': territory.name,
-            'owner': territory.owner.username if territory.owner else None
+            "assigned": True,
+            "territory_id": str(territory.id),
+            "territory_name": territory.name,
+            "owner": territory.owner.username if territory.owner else None,
         }
 
     def _match_territory(self, account_data: dict) -> Territory | None:
         """Match account to territory using rules"""
 
-        rules = TerritoryAssignmentRule.objects.filter(
-            is_active=True
-        ).select_related('territory').order_by('-priority')
+        rules = (
+            TerritoryAssignmentRule.objects.filter(is_active=True)
+            .select_related("territory")
+            .order_by("-priority")
+        )
 
         for rule in rules:
             if self._evaluate_rule(rule, account_data):
                 rule.matches_count += 1
                 rule.last_matched_at = timezone.now()
-                rule.save(update_fields=['matches_count', 'last_matched_at'])
+                rule.save(update_fields=["matches_count", "last_matched_at"])
                 return rule.territory
 
         return None
@@ -116,28 +115,28 @@ class TerritoryService:
         results = []
 
         for condition in conditions:
-            field = condition.get('field')
-            operator = condition.get('operator')
-            value = condition.get('value')
+            field = condition.get("field")
+            operator = condition.get("operator")
+            value = condition.get("value")
 
             account_value = data.get(field)
 
-            if operator == 'equals':
+            if operator == "equals":
                 results.append(account_value == value)
-            elif operator == 'in':
+            elif operator == "in":
                 results.append(account_value in value)
-            elif operator == 'not_in':
+            elif operator == "not_in":
                 results.append(account_value not in value)
-            elif operator == 'contains':
+            elif operator == "contains":
                 results.append(value in str(account_value))
-            elif operator == 'greater_than':
+            elif operator == "greater_than":
                 results.append(account_value > value)
-            elif operator == 'less_than':
+            elif operator == "less_than":
                 results.append(account_value < value)
-            elif operator == 'between':
+            elif operator == "between":
                 results.append(value[0] <= account_value <= value[1])
 
-        if rule.match_type == 'all':
+        if rule.match_type == "all":
             return all(results)
         else:  # any
             return any(results)
@@ -152,7 +151,7 @@ class TerritoryService:
         territories = list(queryset)
 
         if not territories:
-            return {'territories': [], 'analysis': {}}
+            return {"territories": [], "analysis": {}}
 
         # Calculate metrics
         metrics = []
@@ -162,39 +161,53 @@ class TerritoryService:
         avg_pipeline = total_pipeline / len(territories) if territories else 0
 
         for territory in territories:
-            accounts_variance = (territory.current_accounts - avg_accounts) / avg_accounts * 100 if avg_accounts else 0
-            pipeline_variance = (float(territory.total_pipeline) - avg_pipeline) / avg_pipeline * 100 if avg_pipeline else 0
+            accounts_variance = (
+                (territory.current_accounts - avg_accounts) / avg_accounts * 100
+                if avg_accounts
+                else 0
+            )
+            pipeline_variance = (
+                (float(territory.total_pipeline) - avg_pipeline) / avg_pipeline * 100
+                if avg_pipeline
+                else 0
+            )
 
             # Calculate capacity utilization
-            capacity_util = territory.current_accounts / territory.max_accounts * 100 if territory.max_accounts else 0
+            capacity_util = (
+                territory.current_accounts / territory.max_accounts * 100
+                if territory.max_accounts
+                else 0
+            )
 
-            metrics.append({
-                'territory_id': str(territory.id),
-                'territory_name': territory.name,
-                'current_accounts': territory.current_accounts,
-                'accounts_variance': round(accounts_variance, 1),
-                'pipeline': float(territory.total_pipeline),
-                'pipeline_variance': round(pipeline_variance, 1),
-                'capacity_utilization': round(capacity_util, 1),
-                'is_overloaded': capacity_util > 90,
-                'is_underutilized': capacity_util < 50
-            })
+            metrics.append(
+                {
+                    "territory_id": str(territory.id),
+                    "territory_name": territory.name,
+                    "current_accounts": territory.current_accounts,
+                    "accounts_variance": round(accounts_variance, 1),
+                    "pipeline": float(territory.total_pipeline),
+                    "pipeline_variance": round(pipeline_variance, 1),
+                    "capacity_utilization": round(capacity_util, 1),
+                    "is_overloaded": capacity_util > 90,
+                    "is_underutilized": capacity_util < 50,
+                }
+            )
 
         # Overall analysis
-        overloaded = [m for m in metrics if m['is_overloaded']]
-        underutilized = [m for m in metrics if m['is_underutilized']]
+        overloaded = [m for m in metrics if m["is_overloaded"]]
+        underutilized = [m for m in metrics if m["is_underutilized"]]
 
         return {
-            'territories': metrics,
-            'analysis': {
-                'total_territories': len(territories),
-                'total_accounts': total_accounts,
-                'avg_accounts_per_territory': round(avg_accounts, 1),
-                'total_pipeline': total_pipeline,
-                'overloaded_count': len(overloaded),
-                'underutilized_count': len(underutilized),
-                'balance_score': self._calculate_balance_score(metrics)
-            }
+            "territories": metrics,
+            "analysis": {
+                "total_territories": len(territories),
+                "total_accounts": total_accounts,
+                "avg_accounts_per_territory": round(avg_accounts, 1),
+                "total_pipeline": total_pipeline,
+                "overloaded_count": len(overloaded),
+                "underutilized_count": len(underutilized),
+                "balance_score": self._calculate_balance_score(metrics),
+            },
         }
 
     def _calculate_balance_score(self, metrics: list[dict]) -> int:
@@ -203,7 +216,7 @@ class TerritoryService:
         if not metrics:
             return 100
 
-        variances = [abs(m['accounts_variance']) for m in metrics]
+        variances = [abs(m["accounts_variance"]) for m in metrics]
         avg_variance = sum(variances) / len(variances)
 
         # Score decreases as variance increases
@@ -212,11 +225,7 @@ class TerritoryService:
 
     @transaction.atomic
     def request_rebalance(
-        self,
-        user,
-        territory_ids: list[str],
-        reason: str,
-        optimization_goals: list[str]
+        self, user, territory_ids: list[str], reason: str, optimization_goals: list[str]
     ) -> dict:
         """Request territory rebalancing"""
 
@@ -231,53 +240,61 @@ class TerritoryService:
             reason=reason,
             optimization_goals=optimization_goals,
             current_state=current_state,
-            status='analyzing'
+            status="analyzing",
         )
         request.territories.set(territories)
 
         # Generate proposed changes (AI-powered in production)
-        proposed_changes = self._generate_rebalance_proposal(territories, optimization_goals)
+        proposed_changes = self._generate_rebalance_proposal(
+            territories, optimization_goals
+        )
 
         request.proposed_changes = proposed_changes
-        request.status = 'ready'
+        request.status = "ready"
         request.save()
 
         return {
-            'request_id': str(request.id),
-            'status': request.status,
-            'current_state': current_state,
-            'proposed_changes': proposed_changes
+            "request_id": str(request.id),
+            "status": request.status,
+            "current_state": current_state,
+            "proposed_changes": proposed_changes,
         }
 
-    def _generate_rebalance_proposal(
-        self,
-        territories,
-        goals: list[str]
-    ) -> list[dict]:
+    def _generate_rebalance_proposal(self, territories, goals: list[str]) -> list[dict]:
         """Generate rebalancing proposal"""
 
         proposals = []
         territories_list = list(territories)
 
         # Simple algorithm - in production use ML/optimization
-        avg_accounts = sum(t.current_accounts for t in territories_list) / len(territories_list)
+        avg_accounts = sum(t.current_accounts for t in territories_list) / len(
+            territories_list
+        )
 
-        overloaded = [t for t in territories_list if t.current_accounts > avg_accounts * 1.2]
-        underloaded = [t for t in territories_list if t.current_accounts < avg_accounts * 0.8]
+        overloaded = [
+            t for t in territories_list if t.current_accounts > avg_accounts * 1.2
+        ]
+        underloaded = [
+            t for t in territories_list if t.current_accounts < avg_accounts * 0.8
+        ]
 
         for over in overloaded:
             excess = int(over.current_accounts - avg_accounts)
             if underloaded and excess > 0:
                 target = underloaded[0]
-                proposals.append({
-                    'type': 'transfer',
-                    'from_territory': str(over.id),
-                    'from_territory_name': over.name,
-                    'to_territory': str(target.id),
-                    'to_territory_name': target.name,
-                    'accounts_to_move': min(excess, int(avg_accounts - target.current_accounts)),
-                    'reason': 'Balance workload'
-                })
+                proposals.append(
+                    {
+                        "type": "transfer",
+                        "from_territory": str(over.id),
+                        "from_territory_name": over.name,
+                        "to_territory": str(target.id),
+                        "to_territory_name": target.name,
+                        "accounts_to_move": min(
+                            excess, int(avg_accounts - target.current_accounts)
+                        ),
+                        "reason": "Balance workload",
+                    }
+                )
 
         return proposals
 
@@ -297,62 +314,68 @@ class QuotaService:
             period = QuotaPeriod.objects.filter(is_active=True).first()
 
         if not period:
-            return {'error': 'No active quota period'}
+            return {"error": "No active quota period"}
 
         quotas = Quota.objects.filter(period=period)
 
-        total_target = quotas.aggregate(Sum('target'))['target__sum'] or 0
-        total_achieved = quotas.aggregate(Sum('achieved'))['achieved__sum'] or 0
-        total_forecast = quotas.aggregate(Sum('forecast'))['forecast__sum'] or 0
+        total_target = quotas.aggregate(Sum("target"))["target__sum"] or 0
+        total_achieved = quotas.aggregate(Sum("achieved"))["achieved__sum"] or 0
+        total_forecast = quotas.aggregate(Sum("forecast"))["forecast__sum"] or 0
 
         attainment = (total_achieved / total_target * 100) if total_target else 0
-        forecast_attainment = (total_forecast / total_target * 100) if total_target else 0
+        forecast_attainment = (
+            (total_forecast / total_target * 100) if total_target else 0
+        )
 
         # By user
-        user_quotas = quotas.filter(user__isnull=False).select_related('user')
+        user_quotas = quotas.filter(user__isnull=False).select_related("user")
         by_user = [
             {
-                'user_id': str(q.user.id),
-                'username': q.user.username,
-                'target': float(q.target),
-                'achieved': float(q.achieved),
-                'attainment': q.attainment_percentage,
-                'forecast': float(q.forecast)
+                "user_id": str(q.user.id),
+                "username": q.user.username,
+                "target": float(q.target),
+                "achieved": float(q.achieved),
+                "attainment": q.attainment_percentage,
+                "forecast": float(q.forecast),
             }
             for q in user_quotas
         ]
 
         # By territory
-        territory_quotas = quotas.filter(territory__isnull=False).select_related('territory')
+        territory_quotas = quotas.filter(territory__isnull=False).select_related(
+            "territory"
+        )
         by_territory = [
             {
-                'territory_id': str(q.territory.id),
-                'territory_name': q.territory.name,
-                'target': float(q.target),
-                'achieved': float(q.achieved),
-                'attainment': q.attainment_percentage,
-                'forecast': float(q.forecast)
+                "territory_id": str(q.territory.id),
+                "territory_name": q.territory.name,
+                "target": float(q.target),
+                "achieved": float(q.achieved),
+                "attainment": q.attainment_percentage,
+                "forecast": float(q.forecast),
             }
             for q in territory_quotas
         ]
 
         return {
-            'period': {
-                'id': str(period.id),
-                'name': period.name,
-                'start_date': period.start_date.isoformat(),
-                'end_date': period.end_date.isoformat()
+            "period": {
+                "id": str(period.id),
+                "name": period.name,
+                "start_date": period.start_date.isoformat(),
+                "end_date": period.end_date.isoformat(),
             },
-            'summary': {
-                'total_target': float(total_target),
-                'total_achieved': float(total_achieved),
-                'total_forecast': float(total_forecast),
-                'attainment': round(attainment, 1),
-                'forecast_attainment': round(forecast_attainment, 1),
-                'quota_count': quotas.count()
+            "summary": {
+                "total_target": float(total_target),
+                "total_achieved": float(total_achieved),
+                "total_forecast": float(total_forecast),
+                "attainment": round(attainment, 1),
+                "forecast_attainment": round(forecast_attainment, 1),
+                "quota_count": quotas.count(),
             },
-            'by_user': sorted(by_user, key=lambda x: x['attainment'], reverse=True),
-            'by_territory': sorted(by_territory, key=lambda x: x['attainment'], reverse=True)
+            "by_user": sorted(by_user, key=lambda x: x["attainment"], reverse=True),
+            "by_territory": sorted(
+                by_territory, key=lambda x: x["attainment"], reverse=True
+            ),
         }
 
     @transaction.atomic
@@ -361,9 +384,9 @@ class QuotaService:
         period_id: str,
         user_id: str | None = None,
         territory_id: str | None = None,
-        quota_type: str = 'revenue',
+        quota_type: str = "revenue",
         target: Decimal = 0,
-        stretch_target: Decimal | None = None
+        stretch_target: Decimal | None = None,
     ) -> dict:
         """Set or update a quota"""
 
@@ -372,34 +395,32 @@ class QuotaService:
         if period.is_locked:
             raise ValueError("Quota period is locked")
 
-        lookup = {'period': period, 'quota_type': quota_type}
+        lookup = {"period": period, "quota_type": quota_type}
 
         if user_id:
-            lookup['user_id'] = user_id
+            lookup["user_id"] = user_id
         if territory_id:
-            lookup['territory_id'] = territory_id
+            lookup["territory_id"] = territory_id
 
         quota, created = Quota.objects.update_or_create(
-            **lookup,
-            defaults={
-                'target': target,
-                'stretch_target': stretch_target
-            }
+            **lookup, defaults={"target": target, "stretch_target": stretch_target}
         )
 
         # Get AI recommendation
         ai_recommendation = self._get_ai_quota_recommendation(quota)
-        quota.ai_recommended_target = ai_recommendation.get('recommended_target')
-        quota.ai_confidence = ai_recommendation.get('confidence')
-        quota.ai_factors = ai_recommendation.get('factors', [])
+        quota.ai_recommended_target = ai_recommendation.get("recommended_target")
+        quota.ai_confidence = ai_recommendation.get("confidence")
+        quota.ai_factors = ai_recommendation.get("factors", [])
         quota.save()
 
         return {
-            'quota_id': str(quota.id),
-            'target': float(quota.target),
-            'stretch_target': float(quota.stretch_target) if quota.stretch_target else None,
-            'ai_recommendation': ai_recommendation,
-            'created': created
+            "quota_id": str(quota.id),
+            "target": float(quota.target),
+            "stretch_target": (
+                float(quota.stretch_target) if quota.stretch_target else None
+            ),
+            "ai_recommendation": ai_recommendation,
+            "created": created,
         }
 
     def _get_ai_quota_recommendation(self, quota: Quota) -> dict:
@@ -416,52 +437,53 @@ class QuotaService:
 
         if historical_achievement:
             # Suggest 10-20% growth
-            recommended = historical_achievement * Decimal('1.15')
+            recommended = historical_achievement * Decimal("1.15")
 
             factors = [
-                {'factor': 'Historical Performance', 'weight': 0.4},
-                {'factor': 'Market Growth', 'weight': 0.3},
-                {'factor': 'Pipeline Quality', 'weight': 0.3}
+                {"factor": "Historical Performance", "weight": 0.4},
+                {"factor": "Market Growth", "weight": 0.3},
+                {"factor": "Pipeline Quality", "weight": 0.3},
             ]
 
             return {
-                'recommended_target': float(recommended),
-                'confidence': 0.75,
-                'factors': factors,
-                'comparison_to_set': {
-                    'difference': float(quota.target - recommended),
-                    'percentage': float((quota.target / recommended - 1) * 100) if recommended else 0
-                }
+                "recommended_target": float(recommended),
+                "confidence": 0.75,
+                "factors": factors,
+                "comparison_to_set": {
+                    "difference": float(quota.target - recommended),
+                    "percentage": (
+                        float((quota.target / recommended - 1) * 100)
+                        if recommended
+                        else 0
+                    ),
+                },
             }
 
         return {
-            'recommended_target': None,
-            'confidence': 0,
-            'factors': [],
-            'message': 'Insufficient historical data'
+            "recommended_target": None,
+            "confidence": 0,
+            "factors": [],
+            "message": "Insufficient historical data",
         }
 
     def _get_historical_performance(self, quota: Quota) -> Decimal | None:
         """Get historical performance for quota entity"""
 
         # Get previous period quota
-        previous = Quota.objects.filter(
-            user=quota.user,
-            territory=quota.territory,
-            quota_type=quota.quota_type
-        ).exclude(
-            period=quota.period
-        ).order_by('-period__end_date').first()
+        previous = (
+            Quota.objects.filter(
+                user=quota.user, territory=quota.territory, quota_type=quota.quota_type
+            )
+            .exclude(period=quota.period)
+            .order_by("-period__end_date")
+            .first()
+        )
 
         return previous.achieved if previous else None
 
     @transaction.atomic
     def request_adjustment(
-        self,
-        quota_id: str,
-        new_target: Decimal,
-        reason: str,
-        requester
+        self, quota_id: str, new_target: Decimal, reason: str, requester
     ) -> dict:
         """Request quota adjustment"""
 
@@ -469,29 +491,25 @@ class QuotaService:
 
         adjustment = QuotaAdjustment.objects.create(
             quota=quota,
-            adjustment_type='increase' if new_target > quota.target else 'decrease',
+            adjustment_type="increase" if new_target > quota.target else "decrease",
             old_target=quota.target,
             new_target=new_target,
             difference=new_target - quota.target,
             reason=reason,
-            requested_by=requester
+            requested_by=requester,
         )
 
         return {
-            'adjustment_id': str(adjustment.id),
-            'old_target': float(adjustment.old_target),
-            'new_target': float(adjustment.new_target),
-            'difference': float(adjustment.difference),
-            'status': 'pending_approval'
+            "adjustment_id": str(adjustment.id),
+            "old_target": float(adjustment.old_target),
+            "new_target": float(adjustment.new_target),
+            "difference": float(adjustment.difference),
+            "status": "pending_approval",
         }
 
     @transaction.atomic
     def approve_adjustment(
-        self,
-        adjustment_id: str,
-        approver,
-        approved: bool,
-        notes: str = ''
+        self, adjustment_id: str, approver, approved: bool, notes: str = ""
     ) -> dict:
         """Approve or reject quota adjustment"""
 
@@ -505,14 +523,18 @@ class QuotaService:
             # Apply the adjustment
             quota = adjustment.quota
             quota.target = adjustment.new_target
-            quota.save(update_fields=['target'])
+            quota.save(update_fields=["target"])
 
         adjustment.save()
 
         return {
-            'adjustment_id': str(adjustment.id),
-            'approved': approved,
-            'new_target': float(adjustment.new_target) if approved else float(adjustment.old_target)
+            "adjustment_id": str(adjustment.id),
+            "approved": approved,
+            "new_target": (
+                float(adjustment.new_target)
+                if approved
+                else float(adjustment.old_target)
+            ),
         }
 
     def get_quota_forecast(self, quota_id: str) -> dict:
@@ -539,22 +561,26 @@ class QuotaService:
         required_daily = remaining_target / days_remaining if days_remaining > 0 else 0
 
         return {
-            'quota_id': str(quota.id),
-            'target': float(quota.target),
-            'achieved': float(quota.achieved),
-            'attainment': quota.attainment_percentage,
-            'forecast': {
-                'projected_total': round(projected, 2),
-                'projected_attainment': round(projected / float(quota.target) * 100, 1) if quota.target else 0,
-                'days_remaining': days_remaining,
-                'daily_run_rate': round(daily_rate, 2),
-                'required_daily_rate': round(required_daily, 2)
+            "quota_id": str(quota.id),
+            "target": float(quota.target),
+            "achieved": float(quota.achieved),
+            "attainment": quota.attainment_percentage,
+            "forecast": {
+                "projected_total": round(projected, 2),
+                "projected_attainment": (
+                    round(projected / float(quota.target) * 100, 1)
+                    if quota.target
+                    else 0
+                ),
+                "days_remaining": days_remaining,
+                "daily_run_rate": round(daily_rate, 2),
+                "required_daily_rate": round(required_daily, 2),
             },
-            'gap_analysis': {
-                'remaining_target': round(remaining_target, 2),
-                'on_track': projected >= float(quota.target),
-                'variance': round(projected - float(quota.target), 2)
-            }
+            "gap_analysis": {
+                "remaining_target": round(remaining_target, 2),
+                "on_track": projected >= float(quota.target),
+                "variance": round(projected - float(quota.target), 2),
+            },
         }
 
 
@@ -573,19 +599,19 @@ class TerritoryPerformanceService:
             period=period,
             snapshot_date=timezone.now().date(),
             defaults={
-                'total_revenue': territory.total_revenue,
-                'total_pipeline': territory.total_pipeline,
-                'accounts_count': territory.current_accounts,
-                'win_rate': territory.win_rate,
-                'health_score': self._calculate_health_score(territory)
-            }
+                "total_revenue": territory.total_revenue,
+                "total_pipeline": territory.total_pipeline,
+                "accounts_count": territory.current_accounts,
+                "win_rate": territory.win_rate,
+                "health_score": self._calculate_health_score(territory),
+            },
         )
 
         return {
-            'snapshot_id': str(performance.id),
-            'territory': territory.name,
-            'health_score': performance.health_score,
-            'created': created
+            "snapshot_id": str(performance.id),
+            "territory": territory.name,
+            "health_score": performance.health_score,
+            "created": created,
         }
 
     def _calculate_health_score(self, territory: Territory) -> int:
@@ -623,18 +649,16 @@ class TerritoryPerformanceService:
 
         return max(0, min(100, score))
 
-    def get_performance_trends(
-        self,
-        territory_id: str,
-        periods: int = 4
-    ) -> dict:
+    def get_performance_trends(self, territory_id: str, periods: int = 4) -> dict:
         """Get territory performance trends"""
 
         territory = Territory.objects.get(id=territory_id)
 
-        snapshots = TerritoryPerformance.objects.filter(
-            territory=territory
-        ).order_by('-snapshot_date')[:periods * 10]  # Get enough for grouping
+        snapshots = TerritoryPerformance.objects.filter(territory=territory).order_by(
+            "-snapshot_date"
+        )[
+            : periods * 10
+        ]  # Get enough for grouping
 
         # Group by period
         by_period = {}
@@ -645,20 +669,20 @@ class TerritoryPerformanceService:
 
         trends = [
             {
-                'period': snap.period.name,
-                'revenue': float(snap.total_revenue),
-                'pipeline': float(snap.total_pipeline),
-                'win_rate': snap.win_rate,
-                'health_score': snap.health_score,
-                'quota_attainment': snap.quota_attainment
+                "period": snap.period.name,
+                "revenue": float(snap.total_revenue),
+                "pipeline": float(snap.total_pipeline),
+                "win_rate": snap.win_rate,
+                "health_score": snap.health_score,
+                "quota_attainment": snap.quota_attainment,
             }
             for snap in by_period.values()
         ]
 
         return {
-            'territory_id': str(territory.id),
-            'territory_name': territory.name,
-            'trends': sorted(trends, key=lambda x: x['period'])
+            "territory_id": str(territory.id),
+            "territory_name": territory.name,
+            "trends": sorted(trends, key=lambda x: x["period"]),
         }
 
     def get_optimization_recommendations(self, territory_id: str) -> list[dict]:
@@ -672,42 +696,50 @@ class TerritoryPerformanceService:
         if territory.max_accounts:
             util = territory.current_accounts / territory.max_accounts
             if util > 0.9:
-                recommendations.append({
-                    'type': 'capacity',
-                    'priority': 'high',
-                    'title': 'Territory Overloaded',
-                    'description': f'Territory is at {util*100:.0f}% capacity. Consider splitting or reassigning accounts.',
-                    'impact': 'Prevents rep burnout and ensures quality coverage'
-                })
+                recommendations.append(
+                    {
+                        "type": "capacity",
+                        "priority": "high",
+                        "title": "Territory Overloaded",
+                        "description": f"Territory is at {util*100:.0f}% capacity. Consider splitting or reassigning accounts.",
+                        "impact": "Prevents rep burnout and ensures quality coverage",
+                    }
+                )
             elif util < 0.4:
-                recommendations.append({
-                    'type': 'capacity',
-                    'priority': 'medium',
-                    'title': 'Underutilized Territory',
-                    'description': f'Territory is at only {util*100:.0f}% capacity. Consider merging or adding accounts.',
-                    'impact': 'Improves rep productivity'
-                })
+                recommendations.append(
+                    {
+                        "type": "capacity",
+                        "priority": "medium",
+                        "title": "Underutilized Territory",
+                        "description": f"Territory is at only {util*100:.0f}% capacity. Consider merging or adding accounts.",
+                        "impact": "Improves rep productivity",
+                    }
+                )
 
         # Check win rate
         if territory.win_rate < 0.15:
-            recommendations.append({
-                'type': 'performance',
-                'priority': 'high',
-                'title': 'Low Win Rate',
-                'description': f'Win rate of {territory.win_rate*100:.1f}% is below target. Review deal qualification.',
-                'impact': 'Improve close rates and revenue'
-            })
+            recommendations.append(
+                {
+                    "type": "performance",
+                    "priority": "high",
+                    "title": "Low Win Rate",
+                    "description": f"Win rate of {territory.win_rate*100:.1f}% is below target. Review deal qualification.",
+                    "impact": "Improve close rates and revenue",
+                }
+            )
 
         # Check pipeline coverage
         if float(territory.total_revenue) > 0:
             coverage = float(territory.total_pipeline) / float(territory.total_revenue)
             if coverage < 2:
-                recommendations.append({
-                    'type': 'pipeline',
-                    'priority': 'high',
-                    'title': 'Insufficient Pipeline Coverage',
-                    'description': f'Pipeline coverage of {coverage:.1f}x is below the 3x target.',
-                    'impact': 'Risk of missing quota'
-                })
+                recommendations.append(
+                    {
+                        "type": "pipeline",
+                        "priority": "high",
+                        "title": "Insufficient Pipeline Coverage",
+                        "description": f"Pipeline coverage of {coverage:.1f}x is below the 3x target.",
+                        "impact": "Risk of missing quota",
+                    }
+                )
 
         return recommendations

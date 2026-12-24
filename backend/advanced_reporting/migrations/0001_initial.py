@@ -210,9 +210,7 @@ class Migration(migrations.Migration):
                 ("data_source", models.JSONField(default=dict)),
                 (
                     "target_value",
-                    models.DecimalField(
-                        blank=True, decimal_places=2, max_digits=15
-                    ),
+                    models.DecimalField(blank=True, decimal_places=2, max_digits=15),
                 ),
                 (
                     "unit",
@@ -260,15 +258,11 @@ class Migration(migrations.Migration):
                 ("period_end", models.DateTimeField()),
                 (
                     "previous_value",
-                    models.DecimalField(
-                        blank=True, decimal_places=2, max_digits=15
-                    ),
+                    models.DecimalField(blank=True, decimal_places=2, max_digits=15),
                 ),
                 (
                     "change_percentage",
-                    models.DecimalField(
-                        blank=True, decimal_places=2, max_digits=7
-                    ),
+                    models.DecimalField(blank=True, decimal_places=2, max_digits=7),
                 ),
                 (
                     "metadata",
@@ -423,9 +417,7 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "day_of_week",
-                    models.IntegerField(
-                        blank=True, help_text="0=Monday, 6=Sunday"
-                    ),
+                    models.IntegerField(blank=True, help_text="0=Monday, 6=Sunday"),
                 ),
                 (
                     "day_of_month",

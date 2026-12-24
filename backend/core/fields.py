@@ -4,9 +4,10 @@ Encrypted Model Fields
 Transparent Django model fields that encrypt data before persisting to database
 and decrypt upon retrieval, keeping database dumps free of plaintext.
 """
+
 from django.db import models
 
-from core.encryption import encrypt_value, decrypt_value, is_encrypted
+from core.encryption import decrypt_value, encrypt_value, is_encrypted
 
 
 class EncryptedCharField(models.CharField):
@@ -17,7 +18,7 @@ class EncryptedCharField(models.CharField):
 
     def get_prep_value(self, value):
         val = super().get_prep_value(value)
-        if val is not None and val != '':
+        if val is not None and val != "":
             if not is_encrypted(str(val)):
                 return encrypt_value(str(val))
         return val
@@ -41,7 +42,7 @@ class EncryptedTextField(models.TextField):
 
     def get_prep_value(self, value):
         val = super().get_prep_value(value)
-        if val is not None and val != '':
+        if val is not None and val != "":
             if not is_encrypted(str(val)):
                 return encrypt_value(str(val))
         return val

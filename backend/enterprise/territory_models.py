@@ -15,11 +15,11 @@ class Territory(models.Model):
     """Sales territory definitions"""
 
     TERRITORY_TYPES = [
-        ('geographic', 'Geographic'),
-        ('industry', 'Industry'),
-        ('company_size', 'Company Size'),
-        ('account_based', 'Account Based'),
-        ('hybrid', 'Hybrid'),
+        ("geographic", "Geographic"),
+        ("industry", "Industry"),
+        ("company_size", "Company Size"),
+        ("account_based", "Account Based"),
+        ("hybrid", "Hybrid"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -28,12 +28,13 @@ class Territory(models.Model):
     code = models.CharField(max_length=50, unique=True)
     description = models.TextField(blank=True)
 
-    territory_type = models.CharField(max_length=20, choices=TERRITORY_TYPES, default='geographic')
+    territory_type = models.CharField(
+        max_length=20, choices=TERRITORY_TYPES, default="geographic"
+    )
 
     # Hierarchy
     parent = models.ForeignKey(
-        'self', on_delete=models.SET_NULL, blank=True,
-        related_name='sub_territories'
+        "self", on_delete=models.SET_NULL, blank=True, related_name="sub_territories"
     )
     level = models.IntegerField(default=0)  # 0 = top level
 
@@ -53,10 +54,9 @@ class Territory(models.Model):
 
     # Assignment
     owner = models.ForeignKey(
-        User, on_delete=models.SET_NULL, blank=True,
-        related_name='owned_territories'
+        User, on_delete=models.SET_NULL, blank=True, related_name="owned_territories"
     )
-    team_members = models.ManyToManyField(User, blank=True, related_name='territories')
+    team_members = models.ManyToManyField(User, blank=True, related_name="territories")
 
     # Capacity
     max_accounts = models.IntegerField(blank=True)
@@ -76,9 +76,9 @@ class Territory(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'territories'
-        ordering = ['level', 'name']
-        verbose_name_plural = 'territories'
+        db_table = "territories"
+        ordering = ["level", "name"]
+        verbose_name_plural = "territories"
 
     def __str__(self):
         return f"{self.name} ({self.code})"
@@ -88,27 +88,32 @@ class TerritoryAssignmentRule(models.Model):
     """Rules for automatic territory assignment"""
 
     MATCH_TYPE = [
-        ('all', 'Match All Conditions'),
-        ('any', 'Match Any Condition'),
+        ("all", "Match All Conditions"),
+        ("any", "Match Any Condition"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
-    territory = models.ForeignKey(Territory, on_delete=models.CASCADE, related_name='assignment_rules')
+    territory = models.ForeignKey(
+        Territory, on_delete=models.CASCADE, related_name="assignment_rules"
+    )
 
     name = models.CharField(max_length=200)
     description = models.TextField(blank=True)
 
-    match_type = models.CharField(max_length=10, choices=MATCH_TYPE, default='all')
+    match_type = models.CharField(max_length=10, choices=MATCH_TYPE, default="all")
 
     # Conditions
-    conditions = models.JSONField(default=list, help_text="""
+    conditions = models.JSONField(
+        default=list,
+        help_text="""
         [
             {"field": "country", "operator": "equals", "value": "US"},
             {"field": "industry", "operator": "in", "value": ["Technology", "SaaS"]},
             {"field": "employees", "operator": "between", "value": [100, 500]}
         ]
-    """)
+    """,
+    )
 
     # Priority
     priority = models.IntegerField(default=0)
@@ -121,8 +126,8 @@ class TerritoryAssignmentRule(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'territory_assignment_rules'
-        ordering = ['-priority']
+        db_table = "territory_assignment_rules"
+        ordering = ["-priority"]
 
     def __str__(self):
         return f"{self.name} -> {self.territory.name}"
@@ -132,24 +137,28 @@ class TerritoryRebalanceRequest(models.Model):
     """Requests for territory rebalancing"""
 
     STATUS_CHOICES = [
-        ('pending', 'Pending'),
-        ('analyzing', 'Analyzing'),
-        ('ready', 'Ready for Review'),
-        ('approved', 'Approved'),
-        ('applied', 'Applied'),
-        ('rejected', 'Rejected'),
+        ("pending", "Pending"),
+        ("analyzing", "Analyzing"),
+        ("ready", "Ready for Review"),
+        ("approved", "Approved"),
+        ("applied", "Applied"),
+        ("rejected", "Rejected"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
-    requested_by = models.ForeignKey(User, on_delete=models.SET_NULL, related_name='rebalance_requests')
+    requested_by = models.ForeignKey(
+        User, on_delete=models.SET_NULL, related_name="rebalance_requests"
+    )
 
     # Scope
-    territories = models.ManyToManyField(Territory, related_name='rebalance_requests')
+    territories = models.ManyToManyField(Territory, related_name="rebalance_requests")
 
     # Reason
     reason = models.TextField()
-    optimization_goals = models.JSONField(default=list)  # ['balance_workload', 'maximize_coverage', 'minimize_travel']
+    optimization_goals = models.JSONField(
+        default=list
+    )  # ['balance_workload', 'maximize_coverage', 'minimize_travel']
 
     # Analysis results
     current_state = models.JSONField(default=dict)
@@ -157,12 +166,14 @@ class TerritoryRebalanceRequest(models.Model):
     impact_analysis = models.JSONField(default=dict)
 
     # Status
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending")
 
     # Approval
     reviewed_by = models.ForeignKey(
-        User, on_delete=models.SET_NULL, blank=True,
-        related_name='reviewed_rebalance_requests'
+        User,
+        on_delete=models.SET_NULL,
+        blank=True,
+        related_name="reviewed_rebalance_requests",
     )
     reviewed_at = models.DateTimeField(blank=True)
     review_notes = models.TextField(blank=True)
@@ -171,8 +182,8 @@ class TerritoryRebalanceRequest(models.Model):
     applied_at = models.DateTimeField(blank=True)
 
     class Meta:
-        db_table = 'territory_rebalance_requests'
-        ordering = ['-created_at']
+        db_table = "territory_rebalance_requests"
+        ordering = ["-created_at"]
 
     def __str__(self):
         return f"Rebalance Request {self.id} - {self.status}"
@@ -182,15 +193,17 @@ class QuotaPeriod(models.Model):
     """Quota periods (fiscal quarters, years)"""
 
     PERIOD_TYPES = [
-        ('monthly', 'Monthly'),
-        ('quarterly', 'Quarterly'),
-        ('annual', 'Annual'),
+        ("monthly", "Monthly"),
+        ("quarterly", "Quarterly"),
+        ("annual", "Annual"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     name = models.CharField(max_length=200)
-    period_type = models.CharField(max_length=20, choices=PERIOD_TYPES, default='quarterly')
+    period_type = models.CharField(
+        max_length=20, choices=PERIOD_TYPES, default="quarterly"
+    )
 
     start_date = models.DateField()
     end_date = models.DateField()
@@ -202,8 +215,8 @@ class QuotaPeriod(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'quota_periods'
-        ordering = ['-start_date']
+        db_table = "quota_periods"
+        ordering = ["-start_date"]
 
     def __str__(self):
         return f"{self.name} ({self.start_date} - {self.end_date})"
@@ -213,28 +226,28 @@ class Quota(models.Model):
     """Individual quota assignments"""
 
     QUOTA_TYPES = [
-        ('revenue', 'Revenue'),
-        ('bookings', 'Bookings'),
-        ('arr', 'Annual Recurring Revenue'),
-        ('units', 'Units'),
-        ('deals', 'Deal Count'),
+        ("revenue", "Revenue"),
+        ("bookings", "Bookings"),
+        ("arr", "Annual Recurring Revenue"),
+        ("units", "Units"),
+        ("deals", "Deal Count"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
-    period = models.ForeignKey(QuotaPeriod, on_delete=models.CASCADE, related_name='quotas')
+    period = models.ForeignKey(
+        QuotaPeriod, on_delete=models.CASCADE, related_name="quotas"
+    )
 
     # Assignment (can be user, territory, or team)
     user = models.ForeignKey(
-        User, on_delete=models.CASCADE, blank=True,
-        related_name='quotas'
+        User, on_delete=models.CASCADE, blank=True, related_name="quotas"
     )
     territory = models.ForeignKey(
-        Territory, on_delete=models.CASCADE, blank=True,
-        related_name='quotas'
+        Territory, on_delete=models.CASCADE, blank=True, related_name="quotas"
     )
 
-    quota_type = models.CharField(max_length=20, choices=QUOTA_TYPES, default='revenue')
+    quota_type = models.CharField(max_length=20, choices=QUOTA_TYPES, default="revenue")
 
     # Quota values
     target = models.DecimalField(max_digits=15, decimal_places=2)
@@ -261,8 +274,8 @@ class Quota(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'quotas'
-        ordering = ['-period__start_date']
+        db_table = "quotas"
+        ordering = ["-period__start_date"]
 
     def __str__(self):
         assignee = self.user.username if self.user else self.territory.name
@@ -273,15 +286,17 @@ class QuotaAdjustment(models.Model):
     """Quota adjustments and changes"""
 
     ADJUSTMENT_TYPES = [
-        ('increase', 'Increase'),
-        ('decrease', 'Decrease'),
-        ('reallocation', 'Reallocation'),
-        ('correction', 'Correction'),
+        ("increase", "Increase"),
+        ("decrease", "Decrease"),
+        ("reallocation", "Reallocation"),
+        ("correction", "Correction"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
-    quota = models.ForeignKey(Quota, on_delete=models.CASCADE, related_name='adjustments')
+    quota = models.ForeignKey(
+        Quota, on_delete=models.CASCADE, related_name="adjustments"
+    )
 
     adjustment_type = models.CharField(max_length=20, choices=ADJUSTMENT_TYPES)
 
@@ -295,12 +310,13 @@ class QuotaAdjustment(models.Model):
 
     # Approval
     requested_by = models.ForeignKey(
-        User, on_delete=models.SET_NULL,
-        related_name='quota_adjustment_requests'
+        User, on_delete=models.SET_NULL, related_name="quota_adjustment_requests"
     )
     approved_by = models.ForeignKey(
-        User, on_delete=models.SET_NULL, blank=True,
-        related_name='approved_quota_adjustments'
+        User,
+        on_delete=models.SET_NULL,
+        blank=True,
+        related_name="approved_quota_adjustments",
     )
     is_approved = models.BooleanField(default=False)
 
@@ -308,8 +324,8 @@ class QuotaAdjustment(models.Model):
     approved_at = models.DateTimeField(blank=True)
 
     class Meta:
-        db_table = 'quota_adjustments'
-        ordering = ['-created_at']
+        db_table = "quota_adjustments"
+        ordering = ["-created_at"]
 
     def __str__(self):
         return f"Adjustment for {self.quota}: {self.difference}"
@@ -320,8 +336,12 @@ class TerritoryPerformance(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
-    territory = models.ForeignKey(Territory, on_delete=models.CASCADE, related_name='performance_records')
-    period = models.ForeignKey(QuotaPeriod, on_delete=models.CASCADE, related_name='territory_performance')
+    territory = models.ForeignKey(
+        Territory, on_delete=models.CASCADE, related_name="performance_records"
+    )
+    period = models.ForeignKey(
+        QuotaPeriod, on_delete=models.CASCADE, related_name="territory_performance"
+    )
 
     # Metrics
     total_revenue = models.DecimalField(max_digits=15, decimal_places=2, default=0)
@@ -355,9 +375,9 @@ class TerritoryPerformance(models.Model):
     snapshot_date = models.DateField(auto_now_add=True)
 
     class Meta:
-        db_table = 'territory_performance'
-        ordering = ['-snapshot_date']
-        unique_together = ['territory', 'period', 'snapshot_date']
+        db_table = "territory_performance"
+        ordering = ["-snapshot_date"]
+        unique_together = ["territory", "period", "snapshot_date"]
 
     def __str__(self):
         return f"{self.territory.name} - {self.period.name}"

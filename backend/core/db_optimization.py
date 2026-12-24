@@ -47,14 +47,16 @@ class QueryProfiler:
         if not self.queries:
             return {}
 
-        total_time = sum(float(q.get('time', 0)) for q in self.queries)
+        total_time = sum(float(q.get("time", 0)) for q in self.queries)
 
         return {
-            'query_count': len(self.queries),
-            'total_db_time': round(total_time * 1000, 2),  # ms
-            'elapsed_time': round(self.elapsed_time * 1000, 2),  # ms
-            'avg_query_time': round((total_time / len(self.queries)) * 1000, 2) if self.queries else 0,
-            'queries': self.queries if settings.DEBUG else [],
+            "query_count": len(self.queries),
+            "total_db_time": round(total_time * 1000, 2),  # ms
+            "elapsed_time": round(self.elapsed_time * 1000, 2),  # ms
+            "avg_query_time": (
+                round((total_time / len(self.queries)) * 1000, 2) if self.queries else 0
+            ),
+            "queries": self.queries if settings.DEBUG else [],
         }
 
     def detect_n_plus_one(self) -> list[dict[str, Any]]:
@@ -65,11 +67,12 @@ class QueryProfiler:
         # Group similar queries
         query_patterns: dict[str, list[dict]] = {}
         for query in self.queries:
-            sql = query.get('sql', '')
+            sql = query.get("sql", "")
             # Normalize query (remove specific IDs)
             import re
-            normalized = re.sub(r'\b\d+\b', '?', sql)
-            normalized = re.sub(r"'[^']*'", '?', normalized)
+
+            normalized = re.sub(r"\b\d+\b", "?", sql)
+            normalized = re.sub(r"'[^']*'", "?", normalized)
 
             if normalized not in query_patterns:
                 query_patterns[normalized] = []
@@ -79,18 +82,21 @@ class QueryProfiler:
         n_plus_one = []
         for pattern, queries in query_patterns.items():
             if len(queries) > 3:  # Threshold for N+1 detection
-                n_plus_one.append({
-                    'pattern': pattern[:200],
-                    'count': len(queries),
-                    'total_time': sum(float(q.get('time', 0)) for q in queries),
-                    'suggestion': 'Consider using select_related() or prefetch_related()'
-                })
+                n_plus_one.append(
+                    {
+                        "pattern": pattern[:200],
+                        "count": len(queries),
+                        "total_time": sum(float(q.get("time", 0)) for q in queries),
+                        "suggestion": "Consider using select_related() or prefetch_related()",
+                    }
+                )
 
         return n_plus_one
 
 
 def profile_queries(view_func):
     """Decorator to profile queries in a view."""
+
     @wraps(view_func)
     def wrapper(request, *args, **kwargs):
         if not settings.DEBUG:
@@ -102,7 +108,7 @@ def profile_queries(view_func):
         stats = profiler.get_stats()
         n_plus_one = profiler.detect_n_plus_one()
 
-        if stats.get('query_count', 0) > 10:
+        if stats.get("query_count", 0) > 10:
             logger.warning(
                 f"High query count in {view_func.__name__}: "
                 f"{stats['query_count']} queries in {stats['elapsed_time']}ms"
@@ -115,6 +121,7 @@ def profile_queries(view_func):
             )
 
         return response
+
     return wrapper
 
 
@@ -128,7 +135,7 @@ class CachedQuerySet:
         queryset: QuerySet,
         cache_key: str,
         timeout: int = 300,
-        version: int | None = None
+        version: int | None = None,
     ):
         self.queryset = queryset
         self.cache_key = cache_key
@@ -150,12 +157,9 @@ class CachedQuerySet:
         cache.delete(self.cache_key, version=self.version)
 
 
-def cached_query(
-    cache_key: str,
-    timeout: int = 300,
-    version: int | None = None
-):
+def cached_query(cache_key: str, timeout: int = 300, version: int | None = None):
     """Decorator to cache query results."""
+
     def decorator(func):
         @wraps(func)
         def wrapper(*args, **kwargs):
@@ -169,7 +173,9 @@ def cached_query(
             result = func(*args, **kwargs)
             cache.set(full_key, result, timeout=timeout, version=version)
             return result
+
         return wrapper
+
     return decorator
 
 
@@ -185,22 +191,22 @@ class OptimizedQueryBuilder:
         self.only_fields: list[str] = []
         self.defer_fields: list[str] = []
 
-    def with_related(self, *fields: str) -> 'OptimizedQueryBuilder':
+    def with_related(self, *fields: str) -> "OptimizedQueryBuilder":
         """Add select_related fields."""
         self.select_related_fields.extend(fields)
         return self
 
-    def with_prefetch(self, *fields) -> 'OptimizedQueryBuilder':
+    def with_prefetch(self, *fields) -> "OptimizedQueryBuilder":
         """Add prefetch_related fields."""
         self.prefetch_related_fields.extend(fields)
         return self
 
-    def only(self, *fields: str) -> 'OptimizedQueryBuilder':
+    def only(self, *fields: str) -> "OptimizedQueryBuilder":
         """Limit fields loaded."""
         self.only_fields.extend(fields)
         return self
 
-    def defer(self, *fields: str) -> 'OptimizedQueryBuilder':
+    def defer(self, *fields: str) -> "OptimizedQueryBuilder":
         """Defer loading of fields."""
         self.defer_fields.extend(fields)
         return self
@@ -227,31 +233,40 @@ class OptimizedQueryBuilder:
 def optimize_contact_query() -> QuerySet:
     """Get optimized contact queryset."""
     from contact_management.models import Contact
-    return OptimizedQueryBuilder(Contact)\
-        .with_related('created_by', 'assigned_to')\
-        .with_prefetch('tags', 'communications')\
-        .defer('notes', 'description')\
+
+    return (
+        OptimizedQueryBuilder(Contact)
+        .with_related("created_by", "assigned_to")
+        .with_prefetch("tags", "communications")
+        .defer("notes", "description")
         .build()
+    )
 
 
 def optimize_lead_query() -> QuerySet:
     """Get optimized lead queryset."""
     from lead_management.models import Lead
-    return OptimizedQueryBuilder(Lead)\
-        .with_related('created_by', 'assigned_to', 'converted_contact')\
-        .with_prefetch('activities', 'tags')\
-        .defer('notes', 'description')\
+
+    return (
+        OptimizedQueryBuilder(Lead)
+        .with_related("created_by", "assigned_to", "converted_contact")
+        .with_prefetch("activities", "tags")
+        .defer("notes", "description")
         .build()
+    )
 
 
 def optimize_opportunity_query() -> QuerySet:
     """Get optimized opportunity queryset."""
     from opportunity_management.models import Opportunity
-    return OptimizedQueryBuilder(Opportunity)\
-        .with_related('contact', 'lead', 'owner')\
-        .with_prefetch('products', 'activities')\
-        .defer('notes', 'description')\
+
+    return (
+        OptimizedQueryBuilder(Opportunity)
+        .with_related("contact", "lead", "owner")
+        .with_prefetch("products", "activities")
+        .defer("notes", "description")
         .build()
+    )
 
 
 def get_index_recommendations(model: type[Model]) -> list[dict[str, Any]]:
@@ -260,27 +275,35 @@ def get_index_recommendations(model: type[Model]) -> list[dict[str, Any]]:
 
     # Analyze model fields
     for field in model._meta.get_fields():
-        if hasattr(field, 'db_index'):
+        if hasattr(field, "db_index"):
             # Fields commonly used in WHERE clauses
-            if field.name in ['status', 'created_at', 'updated_at', 'email', 'is_active']:
+            if field.name in [
+                "status",
+                "created_at",
+                "updated_at",
+                "email",
+                "is_active",
+            ]:
                 if not field.db_index and not field.primary_key:
-                    recommendations.append({
-                        'field': field.name,
-                        'model': model.__name__,
-                        'recommendation': f'Consider adding db_index=True to {field.name}',
-                        'reason': 'Commonly used in filters and ordering'
-                    })
+                    recommendations.append(
+                        {
+                            "field": field.name,
+                            "model": model.__name__,
+                            "recommendation": f"Consider adding db_index=True to {field.name}",
+                            "reason": "Commonly used in filters and ordering",
+                        }
+                    )
 
     # Check for missing composite indexes
-    if hasattr(model._meta, 'indexes'):
+    if hasattr(model._meta, "indexes"):
         existing_indexes = [idx.fields for idx in model._meta.indexes]
     else:
         existing_indexes = []
 
     # Recommend common composite indexes
     composite_recommendations = [
-        (['created_at', 'status'], 'Useful for date-based status queries'),
-        (['assigned_to', 'status'], 'Useful for user workload queries'),
+        (["created_at", "status"], "Useful for date-based status queries"),
+        (["assigned_to", "status"], "Useful for user workload queries"),
     ]
 
     for fields, reason in composite_recommendations:
@@ -288,11 +311,13 @@ def get_index_recommendations(model: type[Model]) -> list[dict[str, Any]]:
             # Check if model has these fields
             model_fields = [f.name for f in model._meta.get_fields()]
             if all(f in model_fields for f in fields):
-                recommendations.append({
-                    'fields': fields,
-                    'model': model.__name__,
-                    'recommendation': f'Consider adding composite index on {fields}',
-                    'reason': reason
-                })
+                recommendations.append(
+                    {
+                        "fields": fields,
+                        "model": model.__name__,
+                        "recommendation": f"Consider adding composite index on {fields}",
+                        "reason": reason,
+                    }
+                )
 
     return recommendations

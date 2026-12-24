@@ -49,7 +49,7 @@ def update_rep_performance_metrics():
         except Exception as e:
             logger.error(f"Failed to update performance for rep {profile.id}: {e}")
 
-    return {'updated': updated}
+    return {"updated": updated}
 
 
 @shared_task
@@ -60,7 +60,7 @@ def record_routing_analytics():
     service = AnalyticsService()
     analytics = service.record_daily_analytics()
 
-    return {'date': str(analytics.date), 'total_routed': analytics.total_leads_routed}
+    return {"date": str(analytics.date), "total_routed": analytics.total_leads_routed}
 
 
 @shared_task
@@ -74,12 +74,12 @@ def check_capacity_and_rebalance():
     rebalancer = LeadRebalancer()
     analysis = rebalancer.analyze_distribution(reps)
 
-    if analysis.get('needs_rebalancing') and analysis.get('imbalance_ratio', 0) > 1.5:
+    if analysis.get("needs_rebalancing") and analysis.get("imbalance_ratio", 0) > 1.5:
         service = LeadRoutingService()
-        result = service.trigger_rebalancing(reason='scheduled')
+        result = service.trigger_rebalancing(reason="scheduled")
         return result
 
-    return {'rebalancing_needed': False}
+    return {"rebalancing_needed": False}
 
 
 @shared_task
@@ -93,8 +93,7 @@ def cleanup_old_assignments():
 
     cutoff = timezone.now() - timedelta(days=365)
     deleted = LeadAssignment.objects.filter(
-        assigned_at__lt=cutoff,
-        status__in=['converted', 'lost']
+        assigned_at__lt=cutoff, status__in=["converted", "lost"]
     ).delete()[0]
 
-    return {'archived': deleted}
+    return {"archived": deleted}

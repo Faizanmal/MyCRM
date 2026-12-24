@@ -14,15 +14,15 @@ from .views import (
     VoiceRecordingViewSet,
 )
 
-app_name = 'voice_intelligence'
+app_name = "voice_intelligence"
 
 router = DefaultRouter()
-router.register(r'recordings', VoiceRecordingViewSet, basename='recording')
-router.register(r'action-items', ActionItemViewSet, basename='action-item')
-router.register(r'voice-notes', VoiceNoteViewSet, basename='voice-note')
-router.register(r'categories', ConversationCategoryViewSet, basename='category')
-router.register(r'settings', TranscriptionSettingsViewSet, basename='settings')
+router.register(r"recordings", VoiceRecordingViewSet, basename="recording")
+router.register(r"action-items", ActionItemViewSet, basename="action-item")
+router.register(r"voice-notes", VoiceNoteViewSet, basename="voice-note")
+router.register(r"categories", ConversationCategoryViewSet, basename="category")
+router.register(r"settings", TranscriptionSettingsViewSet, basename="settings")
 
 urlpatterns = [
-    path('', include(router.urls)),
+    path("", include(router.urls)),
 ]

@@ -25,16 +25,27 @@ class RevenueForecastSerializer(serializers.ModelSerializer):
     class Meta:
         model = RevenueForecast
         fields = [
-            'id', 'forecast_type', 'period_start', 'period_end',
-            'committed_revenue', 'best_case_revenue', 'worst_case_revenue',
-            'predicted_revenue', 'prediction_confidence',
-            'pipeline_by_stage', 'weighted_pipeline',
-            'positive_factors', 'risk_factors',
-            'previous_period_actual', 'yoy_growth_rate',
-            'attainment_percentage', 'gap_to_committed',
-            'created_at', 'updated_at'
+            "id",
+            "forecast_type",
+            "period_start",
+            "period_end",
+            "committed_revenue",
+            "best_case_revenue",
+            "worst_case_revenue",
+            "predicted_revenue",
+            "prediction_confidence",
+            "pipeline_by_stage",
+            "weighted_pipeline",
+            "positive_factors",
+            "risk_factors",
+            "previous_period_actual",
+            "yoy_growth_rate",
+            "attainment_percentage",
+            "gap_to_committed",
+            "created_at",
+            "updated_at",
         ]
-        read_only_fields = ['id', 'created_at', 'updated_at']
+        read_only_fields = ["id", "created_at", "updated_at"]
 
     def get_attainment_percentage(self, obj):
         if obj.predicted_revenue and obj.committed_revenue:
@@ -55,13 +66,22 @@ class CohortAnalysisSerializer(serializers.ModelSerializer):
     class Meta:
         model = CohortAnalysis
         fields = [
-            'id', 'cohort_type', 'cohort_name', 'cohort_date',
-            'metric_type', 'cohort_size', 'periodic_values',
-            'avg_value', 'total_value', 'comparison_baseline',
-            'insights', 'retention_rate',
-            'created_at', 'updated_at'
+            "id",
+            "cohort_type",
+            "cohort_name",
+            "cohort_date",
+            "metric_type",
+            "cohort_size",
+            "periodic_values",
+            "avg_value",
+            "total_value",
+            "comparison_baseline",
+            "insights",
+            "retention_rate",
+            "created_at",
+            "updated_at",
         ]
-        read_only_fields = ['id', 'created_at', 'updated_at']
+        read_only_fields = ["id", "created_at", "updated_at"]
 
     def get_retention_rate(self, obj):
         if obj.periodic_values and len(obj.periodic_values) >= 2:
@@ -81,13 +101,21 @@ class RevenueAttributionSerializer(serializers.ModelSerializer):
     class Meta:
         model = RevenueAttribution
         fields = [
-            'id', 'opportunity', 'opportunity_name', 'model',
-            'total_revenue', 'touchpoints', 'channel_attribution',
-            'campaign_attribution', 'days_to_conversion',
-            'touchpoint_count', 'top_channels',
-            'created_at', 'updated_at'
+            "id",
+            "opportunity",
+            "opportunity_name",
+            "model",
+            "total_revenue",
+            "touchpoints",
+            "channel_attribution",
+            "campaign_attribution",
+            "days_to_conversion",
+            "touchpoint_count",
+            "top_channels",
+            "created_at",
+            "updated_at",
         ]
-        read_only_fields = ['id', 'created_at', 'updated_at']
+        read_only_fields = ["id", "created_at", "updated_at"]
 
     def get_opportunity_name(self, obj):
         return obj.opportunity.name if obj.opportunity else None
@@ -95,11 +123,9 @@ class RevenueAttributionSerializer(serializers.ModelSerializer):
     def get_top_channels(self, obj):
         if obj.channel_attribution:
             sorted_channels = sorted(
-                obj.channel_attribution.items(),
-                key=lambda x: x[1],
-                reverse=True
+                obj.channel_attribution.items(), key=lambda x: x[1], reverse=True
             )
-            return [{'channel': k, 'revenue': v} for k, v in sorted_channels[:5]]
+            return [{"channel": k, "revenue": v} for k, v in sorted_channels[:5]]
         return []
 
 
@@ -111,15 +137,24 @@ class SalesVelocitySerializer(serializers.ModelSerializer):
     class Meta:
         model = SalesVelocity
         fields = [
-            'id', 'period_start', 'period_end',
-            'num_opportunities', 'avg_deal_value', 'win_rate',
-            'avg_sales_cycle_days', 'sales_velocity',
-            'stage_metrics', 'velocity_change', 'velocity_trend',
-            'bottleneck_stage', 'bottleneck_impact',
-            'velocity_score',
-            'created_at', 'updated_at'
+            "id",
+            "period_start",
+            "period_end",
+            "num_opportunities",
+            "avg_deal_value",
+            "win_rate",
+            "avg_sales_cycle_days",
+            "sales_velocity",
+            "stage_metrics",
+            "velocity_change",
+            "velocity_trend",
+            "bottleneck_stage",
+            "bottleneck_impact",
+            "velocity_score",
+            "created_at",
+            "updated_at",
         ]
-        read_only_fields = ['id', 'created_at', 'updated_at']
+        read_only_fields = ["id", "created_at", "updated_at"]
 
     def get_velocity_score(self, obj):
         """Calculate a normalized velocity score (0-100)"""
@@ -139,13 +174,22 @@ class RevenueLeakageSerializer(serializers.ModelSerializer):
     class Meta:
         model = RevenueLeakage
         fields = [
-            'id', 'period_start', 'period_end', 'leakage_type',
-            'identified_amount', 'recovered_amount', 'recovery_rate',
-            'affected_opportunities', 'root_causes',
-            'recommendations', 'priority', 'total_leakage',
-            'created_at', 'updated_at'
+            "id",
+            "period_start",
+            "period_end",
+            "leakage_type",
+            "identified_amount",
+            "recovered_amount",
+            "recovery_rate",
+            "affected_opportunities",
+            "root_causes",
+            "recommendations",
+            "priority",
+            "total_leakage",
+            "created_at",
+            "updated_at",
         ]
-        read_only_fields = ['id', 'created_at', 'updated_at']
+        read_only_fields = ["id", "created_at", "updated_at"]
 
     def get_total_leakage(self, obj):
         if obj.identified_amount and obj.recovered_amount:
@@ -163,16 +207,29 @@ class WinLossAnalysisSerializer(serializers.ModelSerializer):
     class Meta:
         model = WinLossAnalysis
         fields = [
-            'id', 'period_start', 'period_end',
-            'total_opportunities', 'total_won', 'total_lost', 'total_open',
-            'win_rate', 'won_value', 'lost_value',
-            'avg_won_cycle', 'avg_lost_cycle',
-            'win_patterns', 'loss_patterns',
-            'competitor_analysis', 'segment_breakdown',
-            'win_loss_ratio', 'avg_won_value', 'avg_lost_value',
-            'created_at', 'updated_at'
+            "id",
+            "period_start",
+            "period_end",
+            "total_opportunities",
+            "total_won",
+            "total_lost",
+            "total_open",
+            "win_rate",
+            "won_value",
+            "lost_value",
+            "avg_won_cycle",
+            "avg_lost_cycle",
+            "win_patterns",
+            "loss_patterns",
+            "competitor_analysis",
+            "segment_breakdown",
+            "win_loss_ratio",
+            "avg_won_value",
+            "avg_lost_value",
+            "created_at",
+            "updated_at",
         ]
-        read_only_fields = ['id', 'created_at', 'updated_at']
+        read_only_fields = ["id", "created_at", "updated_at"]
 
     def get_win_loss_ratio(self, obj):
         if obj.total_lost and obj.total_lost > 0:
@@ -199,25 +256,37 @@ class ARRMovementSerializer(serializers.ModelSerializer):
     class Meta:
         model = ARRMovement
         fields = [
-            'id', 'period_start', 'period_end', 'period_type',
-            'starting_arr', 'ending_arr',
-            'new_arr', 'expansion_arr', 'contraction_arr',
-            'churn_arr', 'reactivation_arr',
-            'net_arr_change', 'growth_rate',
-            'new_customers', 'churned_customers',
-            'expansion_customers', 'contraction_customers',
-            'arr_by_segment', 'arr_by_product',
-            'created_at', 'updated_at'
+            "id",
+            "period_start",
+            "period_end",
+            "period_type",
+            "starting_arr",
+            "ending_arr",
+            "new_arr",
+            "expansion_arr",
+            "contraction_arr",
+            "churn_arr",
+            "reactivation_arr",
+            "net_arr_change",
+            "growth_rate",
+            "new_customers",
+            "churned_customers",
+            "expansion_customers",
+            "contraction_customers",
+            "arr_by_segment",
+            "arr_by_product",
+            "created_at",
+            "updated_at",
         ]
-        read_only_fields = ['id', 'created_at', 'updated_at']
+        read_only_fields = ["id", "created_at", "updated_at"]
 
     def get_net_arr_change(self, obj):
         return float(
-            (obj.new_arr or 0) +
-            (obj.expansion_arr or 0) +
-            (obj.reactivation_arr or 0) -
-            (obj.contraction_arr or 0) -
-            (obj.churn_arr or 0)
+            (obj.new_arr or 0)
+            + (obj.expansion_arr or 0)
+            + (obj.reactivation_arr or 0)
+            - (obj.contraction_arr or 0)
+            - (obj.churn_arr or 0)
         )
 
     def get_growth_rate(self, obj):
@@ -236,25 +305,34 @@ class RevenueIntelligenceSnapshotSerializer(serializers.ModelSerializer):
     class Meta:
         model = RevenueIntelligenceSnapshot
         fields = [
-            'id', 'snapshot_date',
-            'total_pipeline', 'weighted_pipeline', 'pipeline_coverage',
-            'current_quarter_forecast', 'current_quarter_closed',
-            'current_quarter_target',
-            'current_velocity', 'avg_deal_size', 'avg_sales_cycle',
-            'win_rate',
-            'at_risk_deals_count', 'at_risk_deals_value',
-            'stalled_deals_count', 'stalled_deals_value',
-            'pipeline_trend_7d', 'forecast_trend_7d',
-            'quarter_attainment', 'health_score',
-            'created_at'
+            "id",
+            "snapshot_date",
+            "total_pipeline",
+            "weighted_pipeline",
+            "pipeline_coverage",
+            "current_quarter_forecast",
+            "current_quarter_closed",
+            "current_quarter_target",
+            "current_velocity",
+            "avg_deal_size",
+            "avg_sales_cycle",
+            "win_rate",
+            "at_risk_deals_count",
+            "at_risk_deals_value",
+            "stalled_deals_count",
+            "stalled_deals_value",
+            "pipeline_trend_7d",
+            "forecast_trend_7d",
+            "quarter_attainment",
+            "health_score",
+            "created_at",
         ]
-        read_only_fields = ['id', 'created_at']
+        read_only_fields = ["id", "created_at"]
 
     def get_quarter_attainment(self, obj):
         if obj.current_quarter_target and obj.current_quarter_target > 0:
             return round(
-                float(obj.current_quarter_closed / obj.current_quarter_target * 100),
-                1
+                float(obj.current_quarter_closed / obj.current_quarter_target * 100), 1
             )
         return 0
 
@@ -288,16 +366,14 @@ class GenerateForecastSerializer(serializers.Serializer):
     """Request serializer for generating forecast"""
 
     forecast_type = serializers.ChoiceField(
-        choices=['monthly', 'quarterly', 'annual', 'rolling']
+        choices=["monthly", "quarterly", "annual", "rolling"]
     )
     period_start = serializers.DateField()
     period_end = serializers.DateField()
 
     def validate(self, data):
-        if data['period_start'] >= data['period_end']:
-            raise serializers.ValidationError(
-                "period_end must be after period_start"
-            )
+        if data["period_start"] >= data["period_end"]:
+            raise serializers.ValidationError("period_end must be after period_start")
         return data
 
 
@@ -306,16 +382,16 @@ class CohortAnalysisRequestSerializer(serializers.Serializer):
 
     cohort_type = serializers.ChoiceField(
         choices=[
-            'acquisition_month',
-            'acquisition_quarter',
-            'product',
-            'industry',
-            'deal_size',
-            'sales_rep'
+            "acquisition_month",
+            "acquisition_quarter",
+            "product",
+            "industry",
+            "deal_size",
+            "sales_rep",
         ]
     )
     metric_type = serializers.ChoiceField(
-        choices=['revenue', 'retention', 'ltv', 'engagement', 'expansion']
+        choices=["revenue", "retention", "ltv", "engagement", "expansion"]
     )
     periods = serializers.IntegerField(min_value=1, max_value=24, default=12)
 
@@ -325,8 +401,15 @@ class AttributionRequestSerializer(serializers.Serializer):
 
     opportunity_id = serializers.UUIDField()
     model = serializers.ChoiceField(
-        choices=['first_touch', 'last_touch', 'linear', 'time_decay', 'position_based', 'data_driven'],
-        default='linear'
+        choices=[
+            "first_touch",
+            "last_touch",
+            "linear",
+            "time_decay",
+            "position_based",
+            "data_driven",
+        ],
+        default="linear",
     )
 
 
@@ -338,10 +421,8 @@ class VelocityRequestSerializer(serializers.Serializer):
     segment = serializers.CharField(required=False, allow_blank=True)
 
     def validate(self, data):
-        if data['period_start'] >= data['period_end']:
-            raise serializers.ValidationError(
-                "period_end must be after period_start"
-            )
+        if data["period_start"] >= data["period_end"]:
+            raise serializers.ValidationError("period_end must be after period_start")
         return data
 
 
@@ -351,15 +432,17 @@ class LeakageAnalysisRequestSerializer(serializers.Serializer):
     period_start = serializers.DateField()
     period_end = serializers.DateField()
     leakage_types = serializers.ListField(
-        child=serializers.ChoiceField(choices=[
-            'discount_overuse',
-            'stalled_deals',
-            'churn',
-            'downgrade',
-            'scope_creep',
-            'delayed_renewal'
-        ]),
-        required=False
+        child=serializers.ChoiceField(
+            choices=[
+                "discount_overuse",
+                "stalled_deals",
+                "churn",
+                "downgrade",
+                "scope_creep",
+                "delayed_renewal",
+            ]
+        ),
+        required=False,
     )
 
 
@@ -378,12 +461,10 @@ class ARRMovementRequestSerializer(serializers.Serializer):
     period_start = serializers.DateField()
     period_end = serializers.DateField()
     period_type = serializers.ChoiceField(
-        choices=['monthly', 'quarterly', 'annual'],
-        default='monthly'
+        choices=["monthly", "quarterly", "annual"], default="monthly"
     )
     breakdown_by = serializers.ChoiceField(
-        choices=['segment', 'product', 'region', 'rep'],
-        required=False
+        choices=["segment", "product", "region", "rep"], required=False
     )
 
 
@@ -395,5 +476,5 @@ class SnapshotComparisonSerializer(serializers.Serializer):
     metrics = serializers.ListField(
         child=serializers.CharField(),
         required=False,
-        default=['pipeline', 'forecast', 'velocity', 'health']
+        default=["pipeline", "forecast", "velocity", "health"],
     )

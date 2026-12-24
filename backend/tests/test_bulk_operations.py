@@ -26,11 +26,11 @@ def api_client():
 def test_user(db):
     """Create and return a test user."""
     user = User.objects.create_user(
-        username='bulkuser',
-        email='bulk@example.com',
-        password='TestPass123!',
-        first_name='Bulk',
-        last_name='User'
+        username="bulkuser",
+        email="bulk@example.com",
+        password="TestPass123!",
+        first_name="Bulk",
+        last_name="User",
     )
     return user
 
@@ -39,11 +39,11 @@ def test_user(db):
 def another_user(db):
     """Create another test user."""
     return User.objects.create_user(
-        username='assignee',
-        email='assignee@example.com',
-        password='TestPass123!',
-        first_name='Assignee',
-        last_name='User'
+        username="assignee",
+        email="assignee@example.com",
+        password="TestPass123!",
+        first_name="Assignee",
+        last_name="User",
     )
 
 
@@ -62,12 +62,12 @@ def sample_leads(db, test_user):
     leads = []
     for i in range(10):
         lead = Lead.objects.create(
-            first_name=f'Lead{i}',
-            last_name=f'Test{i}',
-            email=f'lead{i}@example.com',
-            status='new',
-            source='website',
-            created_by=test_user
+            first_name=f"Lead{i}",
+            last_name=f"Test{i}",
+            email=f"lead{i}@example.com",
+            status="new",
+            source="website",
+            created_by=test_user,
         )
         leads.append(lead)
     return leads
@@ -81,10 +81,7 @@ def sample_tasks(db, test_user):
     tasks = []
     for i in range(10):
         task = Task.objects.create(
-            title=f'Task{i}',
-            status='pending',
-            priority='medium',
-            created_by=test_user
+            title=f"Task{i}", status="pending", priority="medium", created_by=test_user
         )
         tasks.append(task)
     return tasks
@@ -96,40 +93,42 @@ class TestBulkUpdateLeads:
     @pytest.mark.django_db
     def test_bulk_update_leads_status(self, authenticated_client, sample_leads):
         """Test bulk updating lead status."""
-        url = reverse('core:bulk-update-leads')
+        url = reverse("core:bulk-update-leads")
         lead_ids = [lead.id for lead in sample_leads[:5]]
 
-        response = authenticated_client.post(url, {
-            'ids': lead_ids,
-            'data': {'status': 'qualified'}
-        }, format='json')
+        response = authenticated_client.post(
+            url, {"ids": lead_ids, "data": {"status": "qualified"}}, format="json"
+        )
 
         assert response.status_code == status.HTTP_200_OK
-        assert response.data.get('success') is True
-        assert response.data.get('data', {}).get('updated') == 5
+        assert response.data.get("success") is True
+        assert response.data.get("data", {}).get("updated") == 5
 
     @pytest.mark.django_db
     def test_bulk_update_empty_ids(self, authenticated_client):
         """Test bulk update with empty IDs."""
-        url = reverse('core:bulk-update-leads')
+        url = reverse("core:bulk-update-leads")
 
-        response = authenticated_client.post(url, {
-            'ids': [],
-            'data': {'status': 'qualified'}
-        }, format='json')
+        response = authenticated_client.post(
+            url, {"ids": [], "data": {"status": "qualified"}}, format="json"
+        )
 
         assert response.status_code == status.HTTP_400_BAD_REQUEST
 
     @pytest.mark.django_db
     def test_bulk_update_invalid_field(self, authenticated_client, sample_leads):
         """Test bulk update with invalid field is ignored."""
-        url = reverse('core:bulk-update-leads')
+        url = reverse("core:bulk-update-leads")
         lead_ids = [lead.id for lead in sample_leads[:5]]
 
-        response = authenticated_client.post(url, {
-            'ids': lead_ids,
-            'data': {'invalid_field': 'value', 'status': 'qualified'}
-        }, format='json')
+        response = authenticated_client.post(
+            url,
+            {
+                "ids": lead_ids,
+                "data": {"invalid_field": "value", "status": "qualified"},
+            },
+            format="json",
+        )
 
         # Should still succeed with valid fields
         assert response.status_code == status.HTTP_200_OK
@@ -143,26 +142,24 @@ class TestBulkDeleteLeads:
         """Test bulk deleting leads."""
         from lead_management.models import Lead
 
-        url = reverse('core:bulk-delete-leads')
+        url = reverse("core:bulk-delete-leads")
         lead_ids = [lead.id for lead in sample_leads[:5]]
         initial_count = Lead.objects.count()
 
-        response = authenticated_client.post(url, {
-            'ids': lead_ids
-        }, format='json')
+        response = authenticated_client.post(url, {"ids": lead_ids}, format="json")
 
         assert response.status_code == status.HTTP_200_OK
-        assert response.data.get('success') is True
+        assert response.data.get("success") is True
         assert Lead.objects.count() == initial_count - 5
 
     @pytest.mark.django_db
     def test_bulk_delete_nonexistent_ids(self, authenticated_client):
         """Test bulk delete with non-existent IDs."""
-        url = reverse('core:bulk-delete-leads')
+        url = reverse("core:bulk-delete-leads")
 
-        response = authenticated_client.post(url, {
-            'ids': [99999, 99998, 99997]
-        }, format='json')
+        response = authenticated_client.post(
+            url, {"ids": [99999, 99998, 99997]}, format="json"
+        )
 
         assert response.status_code == status.HTTP_400_BAD_REQUEST
 
@@ -173,28 +170,28 @@ class TestBulkAssignLeads:
     @pytest.mark.django_db
     def test_bulk_assign_leads(self, authenticated_client, sample_leads, another_user):
         """Test bulk assigning leads to a user."""
-        url = reverse('core:bulk-assign-leads')
+        url = reverse("core:bulk-assign-leads")
         lead_ids = [lead.id for lead in sample_leads[:5]]
 
-        response = authenticated_client.post(url, {
-            'ids': lead_ids,
-            'assignee_id': another_user.id
-        }, format='json')
+        response = authenticated_client.post(
+            url, {"ids": lead_ids, "assignee_id": another_user.id}, format="json"
+        )
 
         assert response.status_code == status.HTTP_200_OK
-        assert response.data.get('success') is True
-        assert response.data.get('data', {}).get('assigned') == 5
+        assert response.data.get("success") is True
+        assert response.data.get("data", {}).get("assigned") == 5
 
     @pytest.mark.django_db
     def test_bulk_assign_invalid_assignee(self, authenticated_client, sample_leads):
         """Test bulk assign with invalid assignee."""
-        url = reverse('core:bulk-assign-leads')
+        url = reverse("core:bulk-assign-leads")
         lead_ids = [lead.id for lead in sample_leads[:5]]
 
-        response = authenticated_client.post(url, {
-            'ids': lead_ids,
-            'assignee_id': 99999  # Non-existent user
-        }, format='json')
+        response = authenticated_client.post(
+            url,
+            {"ids": lead_ids, "assignee_id": 99999},  # Non-existent user
+            format="json",
+        )
 
         assert response.status_code == status.HTTP_400_BAD_REQUEST
 
@@ -205,16 +202,15 @@ class TestBulkUpdateTasks:
     @pytest.mark.django_db
     def test_bulk_update_tasks_priority(self, authenticated_client, sample_tasks):
         """Test bulk updating task priority."""
-        url = reverse('core:bulk-update-tasks')
+        url = reverse("core:bulk-update-tasks")
         task_ids = [task.id for task in sample_tasks[:5]]
 
-        response = authenticated_client.post(url, {
-            'ids': task_ids,
-            'data': {'priority': 'high'}
-        }, format='json')
+        response = authenticated_client.post(
+            url, {"ids": task_ids, "data": {"priority": "high"}}, format="json"
+        )
 
         assert response.status_code == status.HTTP_200_OK
-        assert response.data.get('success') is True
+        assert response.data.get("success") is True
 
 
 class TestBulkCompleteTasks:
@@ -225,20 +221,17 @@ class TestBulkCompleteTasks:
         """Test bulk completing tasks."""
         from task_management.models import Task
 
-        url = reverse('core:bulk-complete-tasks')
+        url = reverse("core:bulk-complete-tasks")
         task_ids = [task.id for task in sample_tasks[:5]]
 
-        response = authenticated_client.post(url, {
-            'ids': task_ids
-        }, format='json')
+        response = authenticated_client.post(url, {"ids": task_ids}, format="json")
 
         assert response.status_code == status.HTTP_200_OK
-        assert response.data.get('success') is True
+        assert response.data.get("success") is True
 
         # Verify tasks are completed
         completed_count = Task.objects.filter(
-            id__in=task_ids,
-            status='completed'
+            id__in=task_ids, status="completed"
         ).count()
         assert completed_count == 5
 
@@ -249,12 +242,11 @@ class TestBulkOperationPermissions:
     @pytest.mark.django_db
     def test_unauthenticated_bulk_update(self, api_client):
         """Test bulk update requires authentication."""
-        url = reverse('core:bulk-update-leads')
+        url = reverse("core:bulk-update-leads")
 
-        response = api_client.post(url, {
-            'ids': [1, 2, 3],
-            'data': {'status': 'qualified'}
-        }, format='json')
+        response = api_client.post(
+            url, {"ids": [1, 2, 3], "data": {"status": "qualified"}}, format="json"
+        )
 
         assert response.status_code == status.HTTP_401_UNAUTHORIZED
 
@@ -265,22 +257,23 @@ class TestBulkOperationPermissions:
 
         # Create leads for another user
         other_user = User.objects.create_user(
-            username='other', email='other@example.com', password='Pass123!'
+            username="other", email="other@example.com", password="Pass123!"
         )
         lead = Lead.objects.create(
-            first_name='Other', last_name='Lead',
-            email='other@example.com', status='new',
-            created_by=other_user
+            first_name="Other",
+            last_name="Lead",
+            email="other@example.com",
+            status="new",
+            created_by=other_user,
         )
 
         # Try to update as test_user
         api_client.force_authenticate(user=test_user)
-        url = reverse('core:bulk-update-leads')
+        url = reverse("core:bulk-update-leads")
 
-        response = api_client.post(url, {
-            'ids': [lead.id],
-            'data': {'status': 'qualified'}
-        }, format='json')
+        response = api_client.post(
+            url, {"ids": [lead.id], "data": {"status": "qualified"}}, format="json"
+        )
 
         # Should fail because lead doesn't belong to test_user
         assert response.status_code == status.HTTP_400_BAD_REQUEST

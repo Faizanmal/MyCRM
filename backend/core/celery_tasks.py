@@ -15,8 +15,17 @@ User = get_user_model()
 
 # ==================== Notification Tasks ====================
 
+
 @shared_task
-def send_notification_task(user_id, notification_type, title, message, context=None, action_url=None, priority='medium'):
+def send_notification_task(
+    user_id,
+    notification_type,
+    title,
+    message,
+    context=None,
+    action_url=None,
+    priority="medium",
+):
     """
     Async task to send a notification
     """
@@ -41,7 +50,9 @@ def send_notification_task(user_id, notification_type, title, message, context=N
 
 
 @shared_task
-def send_bulk_notification_task(user_ids, notification_type, title, message, context=None, action_url=None):
+def send_bulk_notification_task(
+    user_ids, notification_type, title, message, context=None, action_url=None
+):
     """
     Send notification to multiple users
     """
@@ -62,6 +73,7 @@ def send_bulk_notification_task(user_ids, notification_type, title, message, con
 
 # ==================== Digest Tasks ====================
 
+
 @shared_task
 def send_daily_digests():
     """
@@ -75,9 +87,8 @@ def send_daily_digests():
 
     # Get all users with daily digest enabled
     prefs = NotificationPreference.objects.filter(
-        digest_enabled=True,
-        digest_frequency='daily'
-    ).select_related('user')
+        digest_enabled=True, digest_frequency="daily"
+    ).select_related("user")
 
     sent_count = 0
     failed_count = 0
@@ -99,7 +110,7 @@ def send_daily_digests():
             failed_count += 1
 
     logger.info(f"Daily digests completed: {sent_count} sent, {failed_count} failed")
-    return {'sent': sent_count, 'failed': failed_count}
+    return {"sent": sent_count, "failed": failed_count}
 
 
 @shared_task
@@ -114,9 +125,8 @@ def send_weekly_digests():
     logger.info("Starting weekly digest task")
 
     prefs = NotificationPreference.objects.filter(
-        digest_enabled=True,
-        digest_frequency='weekly'
-    ).select_related('user')
+        digest_enabled=True, digest_frequency="weekly"
+    ).select_related("user")
 
     sent_count = 0
     failed_count = 0
@@ -132,10 +142,11 @@ def send_weekly_digests():
             failed_count += 1
 
     logger.info(f"Weekly digests completed: {sent_count} sent, {failed_count} failed")
-    return {'sent': sent_count, 'failed': failed_count}
+    return {"sent": sent_count, "failed": failed_count}
 
 
 # ==================== Task Reminder Tasks ====================
+
 
 @shared_task
 def check_overdue_tasks():
@@ -155,11 +166,11 @@ def check_overdue_tasks():
         one_hour_ago = now - timedelta(hours=1)
 
         overdue_tasks = Task.objects.filter(
-            status__in=['pending', 'in_progress'],
+            status__in=["pending", "in_progress"],
             due_date__lt=now,
             due_date__gte=one_hour_ago,
             notified_overdue=False,  # Assuming this field exists
-        ).select_related('assigned_to')
+        ).select_related("assigned_to")
 
         notified_count = 0
 
@@ -167,30 +178,30 @@ def check_overdue_tasks():
             if task.assigned_to:
                 notification_service.send(
                     user=task.assigned_to,
-                    notification_type='task_overdue',
-                    title=f'Task Overdue: {task.title}',
+                    notification_type="task_overdue",
+                    title=f"Task Overdue: {task.title}",
                     message=f'Your task "{task.title}" is now overdue.',
                     context={
-                        'task': {
-                            'title': task.title,
-                            'due_date': task.due_date,
-                            'days_overdue': 0,
-                            'priority': task.priority,
+                        "task": {
+                            "title": task.title,
+                            "due_date": task.due_date,
+                            "days_overdue": 0,
+                            "priority": task.priority,
                         }
                     },
-                    action_url=f'/tasks/{task.id}',
-                    priority='high',
+                    action_url=f"/tasks/{task.id}",
+                    priority="high",
                 )
                 task.notified_overdue = True
-                task.save(update_fields=['notified_overdue'])
+                task.save(update_fields=["notified_overdue"])
                 notified_count += 1
 
         logger.info(f"Sent {notified_count} overdue task notifications")
-        return {'notified': notified_count}
+        return {"notified": notified_count}
 
     except ImportError:
         logger.warning("Task model not available")
-        return {'notified': 0}
+        return {"notified": 0}
 
 
 @shared_task
@@ -211,11 +222,11 @@ def check_due_soon_tasks():
 
         # Tasks due in next 24 hours that haven't been reminded
         upcoming_tasks = Task.objects.filter(
-            status__in=['pending', 'in_progress'],
+            status__in=["pending", "in_progress"],
             due_date__gt=now,
             due_date__lte=soon,
             notified_due_soon=False,
-        ).select_related('assigned_to')
+        ).select_related("assigned_to")
 
         notified_count = 0
 
@@ -226,34 +237,35 @@ def check_due_soon_tasks():
 
                 notification_service.send(
                     user=task.assigned_to,
-                    notification_type='task_due_soon',
-                    title=f'Task Due Soon: {task.title}',
-                    message=f'Your task is due in {hours_until} hours.',
+                    notification_type="task_due_soon",
+                    title=f"Task Due Soon: {task.title}",
+                    message=f"Your task is due in {hours_until} hours.",
                     context={
-                        'task': {
-                            'title': task.title,
-                            'due_date': task.due_date,
-                            'time_until_due': f'{hours_until} hours',
-                            'priority': task.priority,
-                            'description': task.description,
+                        "task": {
+                            "title": task.title,
+                            "due_date": task.due_date,
+                            "time_until_due": f"{hours_until} hours",
+                            "priority": task.priority,
+                            "description": task.description,
                         }
                     },
-                    action_url=f'/tasks/{task.id}',
-                    priority='medium',
+                    action_url=f"/tasks/{task.id}",
+                    priority="medium",
                 )
                 task.notified_due_soon = True
-                task.save(update_fields=['notified_due_soon'])
+                task.save(update_fields=["notified_due_soon"])
                 notified_count += 1
 
         logger.info(f"Sent {notified_count} due soon task reminders")
-        return {'notified': notified_count}
+        return {"notified": notified_count}
 
     except ImportError:
         logger.warning("Task model not available")
-        return {'notified': 0}
+        return {"notified": 0}
 
 
 # ==================== Deal Follow-up Tasks ====================
+
 
 @shared_task
 def check_stale_deals():
@@ -270,9 +282,9 @@ def check_stale_deals():
         stale_threshold = timezone.now() - timedelta(days=7)
 
         stale_deals = Opportunity.objects.filter(
-            status='open',
+            status="open",
             updated_at__lt=stale_threshold,
-        ).select_related('owner')
+        ).select_related("owner")
 
         notified_count = 0
 
@@ -282,30 +294,31 @@ def check_stale_deals():
 
                 notification_service.send(
                     user=deal.owner,
-                    notification_type='ai_recommendations',
-                    title=f'Follow Up Needed: {deal.name}',
-                    message=f'This deal hasn\'t been updated in {days_stale} days. Consider reaching out.',
+                    notification_type="ai_recommendations",
+                    title=f"Follow Up Needed: {deal.name}",
+                    message=f"This deal hasn't been updated in {days_stale} days. Consider reaching out.",
                     context={
-                        'recommendation': {
-                            'title': f'Follow up on {deal.name}',
-                            'description': f'This deal has been stale for {days_stale} days.',
-                            'priority': 'medium',
-                            'impact': 'Prevent deal from going cold',
+                        "recommendation": {
+                            "title": f"Follow up on {deal.name}",
+                            "description": f"This deal has been stale for {days_stale} days.",
+                            "priority": "medium",
+                            "impact": "Prevent deal from going cold",
                         }
                     },
-                    action_url=f'/deals/{deal.id}',
+                    action_url=f"/deals/{deal.id}",
                 )
                 notified_count += 1
 
         logger.info(f"Sent {notified_count} stale deal reminders")
-        return {'notified': notified_count}
+        return {"notified": notified_count}
 
     except ImportError:
         logger.warning("Opportunity model not available")
-        return {'notified': 0}
+        return {"notified": 0}
 
 
 # ==================== Cleanup Tasks ====================
+
 
 @shared_task
 def cleanup_old_notifications():
@@ -318,12 +331,11 @@ def cleanup_old_notifications():
     cutoff = timezone.now() - timedelta(days=90)
 
     deleted, _ = Notification.objects.filter(
-        is_read=True,
-        created_at__lt=cutoff
+        is_read=True, created_at__lt=cutoff
     ).delete()
 
     logger.info(f"Cleaned up {deleted} old notifications")
-    return {'deleted': deleted}
+    return {"deleted": deleted}
 
 
 @shared_task
@@ -337,8 +349,7 @@ def cleanup_expired_exports():
     from .settings_models import ExportJob
 
     expired_jobs = ExportJob.objects.filter(
-        expires_at__lt=timezone.now(),
-        file_path__isnull=False
+        expires_at__lt=timezone.now(), file_path__isnull=False
     )
 
     deleted_count = 0
@@ -350,12 +361,12 @@ def cleanup_expired_exports():
                 deleted_count += 1
 
             job.file_path = None
-            job.save(update_fields=['file_path'])
+            job.save(update_fields=["file_path"])
         except Exception as e:
             logger.error(f"Failed to delete export {job.id}: {e}")
 
     logger.info(f"Cleaned up {deleted_count} expired exports")
-    return {'deleted': deleted_count}
+    return {"deleted": deleted_count}
 
 
 @shared_task
@@ -371,15 +382,15 @@ def cleanup_old_audit_logs():
 
     # For low-risk logs, delete older ones
     deleted, _ = AuditLog.objects.filter(
-        risk_level='low',
-        timestamp__lt=cutoff
+        risk_level="low", timestamp__lt=cutoff
     ).delete()
 
     logger.info(f"Cleaned up {deleted} old audit logs")
-    return {'deleted': deleted}
+    return {"deleted": deleted}
 
 
 # ==================== Analytics Tasks ====================
+
 
 @shared_task
 def calculate_daily_metrics():
@@ -406,7 +417,7 @@ def calculate_daily_metrics():
             logger.error(f"Failed to calculate metrics for {user.username}: {e}")
 
     logger.info(f"Calculated metrics for {users.count()} users")
-    return {'users_processed': users.count()}
+    return {"users_processed": users.count()}
 
 
 def _calculate_user_metrics(user):
@@ -418,27 +429,24 @@ def _calculate_user_metrics(user):
         from task_management.models import Task
 
         deals_today = Opportunity.objects.filter(
-            owner=user,
-            status='won',
-            closed_at__date=today
+            owner=user, status="won", closed_at__date=today
         ).count()
 
         tasks_completed = Task.objects.filter(
-            assigned_to=user,
-            status='completed',
-            completed_at__date=today
+            assigned_to=user, status="completed", completed_at__date=today
         ).count()
 
         return {
-            'deals_closed': deals_today,
-            'tasks_completed': tasks_completed,
-            'date': str(today),
+            "deals_closed": deals_today,
+            "tasks_completed": tasks_completed,
+            "date": str(today),
         }
     except ImportError:
-        return {'date': str(today)}
+        return {"date": str(today)}
 
 
 # ==================== AI Recommendation Tasks ====================
+
 
 @shared_task
 def generate_ai_recommendations():
@@ -464,4 +472,4 @@ def generate_ai_recommendations():
             logger.error(f"Failed to generate recommendations for {user.username}: {e}")
 
     logger.info(f"Generated recommendations for {users.count()} users")
-    return {'users_processed': users.count()}
+    return {"users_processed": users.count()}

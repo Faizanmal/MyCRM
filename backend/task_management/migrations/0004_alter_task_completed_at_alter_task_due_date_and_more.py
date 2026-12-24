@@ -6,23 +6,23 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('task_management', '0003_task_organization'),
+        ("task_management", "0003_task_organization"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='task',
-            name='completed_at',
+            model_name="task",
+            name="completed_at",
             field=models.DateTimeField(blank=True, null=True),
         ),
         migrations.AlterField(
-            model_name='task',
-            name='due_date',
+            model_name="task",
+            name="due_date",
             field=models.DateTimeField(blank=True, null=True),
         ),
         migrations.AlterField(
-            model_name='task',
-            name='reminder_date',
+            model_name="task",
+            name="reminder_date",
             field=models.DateTimeField(blank=True, null=True),
         ),
     ]

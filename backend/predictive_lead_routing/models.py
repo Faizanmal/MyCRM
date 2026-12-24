@@ -17,27 +17,35 @@ class SalesRepProfile(models.Model):
     """Extended profile for sales reps with routing-relevant data"""
 
     EXPERTISE_LEVELS = [
-        ('beginner', 'Beginner'),
-        ('intermediate', 'Intermediate'),
-        ('advanced', 'Advanced'),
-        ('expert', 'Expert'),
+        ("beginner", "Beginner"),
+        ("intermediate", "Intermediate"),
+        ("advanced", "Advanced"),
+        ("expert", "Expert"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='sales_profile')
+    user = models.OneToOneField(
+        User, on_delete=models.CASCADE, related_name="sales_profile"
+    )
 
     # Capacity & Availability
     max_leads_per_day = models.IntegerField(default=10)
     max_active_leads = models.IntegerField(default=50)
     current_lead_count = models.IntegerField(default=0)
     is_available = models.BooleanField(default=True)
-    availability_schedule = models.JSONField(default=dict, help_text="Weekly availability schedule")
+    availability_schedule = models.JSONField(
+        default=dict, help_text="Weekly availability schedule"
+    )
 
     # Expertise & Skills
-    industries = models.JSONField(default=list, help_text="Industries rep specializes in")
+    industries = models.JSONField(
+        default=list, help_text="Industries rep specializes in"
+    )
     certifications = models.JSONField(default=list, help_text="Relevant certifications")
     languages = models.JSONField(default=list, help_text="Languages spoken")
-    expertise_level = models.CharField(max_length=20, choices=EXPERTISE_LEVELS, default='intermediate')
+    expertise_level = models.CharField(
+        max_length=20, choices=EXPERTISE_LEVELS, default="intermediate"
+    )
 
     # Geographic Coverage
     regions = models.JSONField(default=list, help_text="Geographic regions covered")
@@ -46,32 +54,46 @@ class SalesRepProfile(models.Model):
 
     # Deal Size Preferences
     min_deal_size = models.DecimalField(max_digits=12, decimal_places=2, default=0)
-    max_deal_size = models.DecimalField(max_digits=12, decimal_places=2, default=1000000)
-    preferred_deal_size = models.DecimalField(max_digits=12, decimal_places=2, blank=True)
+    max_deal_size = models.DecimalField(
+        max_digits=12, decimal_places=2, default=1000000
+    )
+    preferred_deal_size = models.DecimalField(
+        max_digits=12, decimal_places=2, blank=True
+    )
 
     # Performance Metrics
     total_leads_assigned = models.IntegerField(default=0)
     total_leads_converted = models.IntegerField(default=0)
-    avg_conversion_time_days = models.DecimalField(max_digits=5, decimal_places=1, default=0)
+    avg_conversion_time_days = models.DecimalField(
+        max_digits=5, decimal_places=1, default=0
+    )
     win_rate = models.DecimalField(max_digits=5, decimal_places=2, default=0)
     avg_deal_size = models.DecimalField(max_digits=12, decimal_places=2, default=0)
-    response_time_minutes = models.IntegerField(default=0, help_text="Average response time")
-    customer_satisfaction = models.DecimalField(max_digits=3, decimal_places=2, default=0, help_text="0-5 rating")
+    response_time_minutes = models.IntegerField(
+        default=0, help_text="Average response time"
+    )
+    customer_satisfaction = models.DecimalField(
+        max_digits=3, decimal_places=2, default=0, help_text="0-5 rating"
+    )
 
     # AI Scoring
-    overall_performance_score = models.DecimalField(max_digits=5, decimal_places=2, default=50)
+    overall_performance_score = models.DecimalField(
+        max_digits=5, decimal_places=2, default=50
+    )
     last_performance_update = models.DateTimeField(null=True, blank=True)
 
     # Round Robin
     last_assignment_at = models.DateTimeField(null=True, blank=True)
-    assignment_weight = models.IntegerField(default=100, validators=[MinValueValidator(1), MaxValueValidator(200)])
+    assignment_weight = models.IntegerField(
+        default=100, validators=[MinValueValidator(1), MaxValueValidator(200)]
+    )
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'sales_rep_profiles'
-        ordering = ['-overall_performance_score']
+        db_table = "sales_rep_profiles"
+        ordering = ["-overall_performance_score"]
 
     def __str__(self):
         return f"{self.user.get_full_name()} - {self.expertise_level}"
@@ -97,19 +119,19 @@ class RoutingRule(models.Model):
     """Rules for automatic lead routing"""
 
     RULE_TYPES = [
-        ('round_robin', 'Round Robin'),
-        ('skill_based', 'Skill Based'),
-        ('territory', 'Territory Based'),
-        ('performance', 'Performance Based'),
-        ('custom', 'Custom Logic'),
+        ("round_robin", "Round Robin"),
+        ("skill_based", "Skill Based"),
+        ("territory", "Territory Based"),
+        ("performance", "Performance Based"),
+        ("custom", "Custom Logic"),
     ]
 
     PRIORITY_LEVELS = [
-        (1, 'Highest'),
-        (2, 'High'),
-        (3, 'Medium'),
-        (4, 'Low'),
-        (5, 'Lowest'),
+        (1, "Highest"),
+        (2, "High"),
+        (3, "Medium"),
+        (4, "Low"),
+        (5, "Lowest"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -117,18 +139,26 @@ class RoutingRule(models.Model):
     description = models.TextField(blank=True)
 
     # Rule configuration
-    rule_type = models.CharField(max_length=20, choices=RULE_TYPES, default='round_robin')
+    rule_type = models.CharField(
+        max_length=20, choices=RULE_TYPES, default="round_robin"
+    )
     priority = models.IntegerField(choices=PRIORITY_LEVELS, default=3)
 
     # Matching criteria
     criteria = models.JSONField(default=dict, help_text="Criteria to match leads")
 
     # Target reps
-    target_reps = models.ManyToManyField(User, blank=True, related_name='routing_rules')
+    target_reps = models.ManyToManyField(User, blank=True, related_name="routing_rules")
     target_teams = models.JSONField(default=list, help_text="Team IDs to route to")
 
     # Fallback
-    fallback_rep = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='fallback_rules')
+    fallback_rep = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="fallback_rules",
+    )
 
     # Settings
     is_active = models.BooleanField(default=True)
@@ -143,8 +173,8 @@ class RoutingRule(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'lead_routing_rules'
-        ordering = ['priority', '-created_at']
+        db_table = "lead_routing_rules"
+        ordering = ["priority", "-created_at"]
 
     def __str__(self):
         return f"{self.name} ({self.rule_type})"
@@ -154,43 +184,65 @@ class LeadAssignment(models.Model):
     """Track lead assignments and routing decisions"""
 
     ASSIGNMENT_METHODS = [
-        ('manual', 'Manual'),
-        ('round_robin', 'Round Robin'),
-        ('skill_match', 'Skill Match'),
-        ('ai_routing', 'AI Routing'),
-        ('territory', 'Territory'),
-        ('auto_escalation', 'Auto Escalation'),
-        ('rebalancing', 'Rebalancing'),
+        ("manual", "Manual"),
+        ("round_robin", "Round Robin"),
+        ("skill_match", "Skill Match"),
+        ("ai_routing", "AI Routing"),
+        ("territory", "Territory"),
+        ("auto_escalation", "Auto Escalation"),
+        ("rebalancing", "Rebalancing"),
     ]
 
     STATUS_CHOICES = [
-        ('assigned', 'Assigned'),
-        ('accepted', 'Accepted'),
-        ('rejected', 'Rejected'),
-        ('reassigned', 'Reassigned'),
-        ('escalated', 'Escalated'),
-        ('converted', 'Converted'),
-        ('lost', 'Lost'),
+        ("assigned", "Assigned"),
+        ("accepted", "Accepted"),
+        ("rejected", "Rejected"),
+        ("reassigned", "Reassigned"),
+        ("escalated", "Escalated"),
+        ("converted", "Converted"),
+        ("lost", "Lost"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    lead = models.ForeignKey('lead_management.Lead', on_delete=models.CASCADE, related_name='assignments')
+    lead = models.ForeignKey(
+        "lead_management.Lead", on_delete=models.CASCADE, related_name="assignments"
+    )
 
     # Assignment details
-    assigned_to = models.ForeignKey(User, on_delete=models.CASCADE, related_name='lead_assignments')
-    assigned_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='made_assignments')
-    previous_assignee = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='previous_assignments')
+    assigned_to = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="lead_assignments"
+    )
+    assigned_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="made_assignments",
+    )
+    previous_assignee = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="previous_assignments",
+    )
 
     # Method and rule
     assignment_method = models.CharField(max_length=20, choices=ASSIGNMENT_METHODS)
-    routing_rule = models.ForeignKey(RoutingRule, on_delete=models.SET_NULL, null=True, blank=True)
+    routing_rule = models.ForeignKey(
+        RoutingRule, on_delete=models.SET_NULL, null=True, blank=True
+    )
 
     # AI Routing scores
-    match_score = models.DecimalField(max_digits=5, decimal_places=2, default=0, help_text="AI match score 0-100")
-    match_factors = models.JSONField(default=dict, help_text="Factors contributing to match")
+    match_score = models.DecimalField(
+        max_digits=5, decimal_places=2, default=0, help_text="AI match score 0-100"
+    )
+    match_factors = models.JSONField(
+        default=dict, help_text="Factors contributing to match"
+    )
 
     # Status
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='assigned')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="assigned")
     status_reason = models.CharField(max_length=200, blank=True)
 
     # Timing
@@ -203,11 +255,11 @@ class LeadAssignment(models.Model):
     outcome_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
-        db_table = 'lead_assignments'
-        ordering = ['-assigned_at']
+        db_table = "lead_assignments"
+        ordering = ["-assigned_at"]
         indexes = [
-            models.Index(fields=['lead', '-assigned_at']),
-            models.Index(fields=['assigned_to', 'status']),
+            models.Index(fields=["lead", "-assigned_at"]),
+            models.Index(fields=["assigned_to", "status"]),
         ]
 
     def __str__(self):
@@ -225,12 +277,12 @@ class EscalationRule(models.Model):
     """Rules for auto-escalating hot leads"""
 
     TRIGGER_TYPES = [
-        ('lead_score', 'Lead Score Threshold'),
-        ('no_response', 'No Response'),
-        ('deal_size', 'Deal Size'),
-        ('vip_customer', 'VIP Customer'),
-        ('time_sensitive', 'Time Sensitive'),
-        ('custom', 'Custom'),
+        ("lead_score", "Lead Score Threshold"),
+        ("no_response", "No Response"),
+        ("deal_size", "Deal Size"),
+        ("vip_customer", "VIP Customer"),
+        ("time_sensitive", "Time Sensitive"),
+        ("custom", "Custom"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -242,8 +294,12 @@ class EscalationRule(models.Model):
     trigger_config = models.JSONField(default=dict)
 
     # Escalation target
-    escalate_to = models.ForeignKey(User, on_delete=models.CASCADE, related_name='escalation_targets')
-    escalate_to_manager = models.BooleanField(default=False, help_text="Escalate to assigned rep's manager")
+    escalate_to = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="escalation_targets"
+    )
+    escalate_to_manager = models.BooleanField(
+        default=False, help_text="Escalate to assigned rep's manager"
+    )
 
     # Settings
     notify_original_rep = models.BooleanField(default=True)
@@ -262,8 +318,8 @@ class EscalationRule(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'lead_escalation_rules'
-        ordering = ['priority']
+        db_table = "lead_escalation_rules"
+        ordering = ["priority"]
 
     def __str__(self):
         return self.name
@@ -273,20 +329,22 @@ class RebalancingEvent(models.Model):
     """Track lead rebalancing events"""
 
     TRIGGER_REASONS = [
-        ('overload', 'Rep Overloaded'),
-        ('underperformance', 'Underperformance'),
-        ('availability', 'Availability Change'),
-        ('manual', 'Manual Rebalance'),
-        ('scheduled', 'Scheduled Rebalance'),
+        ("overload", "Rep Overloaded"),
+        ("underperformance", "Underperformance"),
+        ("availability", "Availability Change"),
+        ("manual", "Manual Rebalance"),
+        ("scheduled", "Scheduled Rebalance"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     trigger_reason = models.CharField(max_length=20, choices=TRIGGER_REASONS)
-    triggered_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
+    triggered_by = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True
+    )
 
     # Scope
-    affected_reps = models.ManyToManyField(User, related_name='rebalancing_events')
+    affected_reps = models.ManyToManyField(User, related_name="rebalancing_events")
 
     # Results
     leads_moved = models.IntegerField(default=0)
@@ -300,8 +358,8 @@ class RebalancingEvent(models.Model):
     completed_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
-        db_table = 'lead_rebalancing_events'
-        ordering = ['-started_at']
+        db_table = "lead_rebalancing_events"
+        ordering = ["-started_at"]
 
     def __str__(self):
         return f"Rebalancing: {self.trigger_reason} - {self.leads_moved} leads"
@@ -333,9 +391,9 @@ class RoutingAnalytics(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'lead_routing_analytics'
-        ordering = ['-date']
-        unique_together = ['date']
+        db_table = "lead_routing_analytics"
+        ordering = ["-date"]
+        unique_together = ["date"]
 
     def __str__(self):
         return f"Routing Analytics: {self.date}"
@@ -345,11 +403,11 @@ class SkillCertification(models.Model):
     """Certifications and skills that can be assigned to reps"""
 
     SKILL_TYPES = [
-        ('product', 'Product Knowledge'),
-        ('industry', 'Industry Expertise'),
-        ('technical', 'Technical Skill'),
-        ('language', 'Language'),
-        ('certification', 'Certification'),
+        ("product", "Product Knowledge"),
+        ("industry", "Industry Expertise"),
+        ("technical", "Technical Skill"),
+        ("language", "Language"),
+        ("certification", "Certification"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -359,14 +417,16 @@ class SkillCertification(models.Model):
     description = models.TextField(blank=True)
 
     # Value for routing
-    routing_weight = models.IntegerField(default=10, help_text="Importance in routing decisions")
+    routing_weight = models.IntegerField(
+        default=10, help_text="Importance in routing decisions"
+    )
 
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'skill_certifications'
-        ordering = ['skill_type', 'name']
+        db_table = "skill_certifications"
+        ordering = ["skill_type", "name"]
 
     def __str__(self):
         return f"{self.name} ({self.skill_type})"
@@ -376,15 +436,19 @@ class RepSkillAssignment(models.Model):
     """Assign skills/certifications to reps"""
 
     PROFICIENCY_LEVELS = [
-        (1, 'Basic'),
-        (2, 'Intermediate'),
-        (3, 'Advanced'),
-        (4, 'Expert'),
+        (1, "Basic"),
+        (2, "Intermediate"),
+        (3, "Advanced"),
+        (4, "Expert"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    rep = models.ForeignKey(SalesRepProfile, on_delete=models.CASCADE, related_name='skill_assignments')
-    skill = models.ForeignKey(SkillCertification, on_delete=models.CASCADE, related_name='rep_assignments')
+    rep = models.ForeignKey(
+        SalesRepProfile, on_delete=models.CASCADE, related_name="skill_assignments"
+    )
+    skill = models.ForeignKey(
+        SkillCertification, on_delete=models.CASCADE, related_name="rep_assignments"
+    )
 
     proficiency_level = models.IntegerField(choices=PROFICIENCY_LEVELS, default=2)
     certified_date = models.DateField(blank=True)
@@ -392,13 +456,15 @@ class RepSkillAssignment(models.Model):
 
     # Verification
     verified = models.BooleanField(default=False)
-    verified_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
+    verified_by = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True
+    )
 
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'rep_skill_assignments'
-        unique_together = ['rep', 'skill']
+        db_table = "rep_skill_assignments"
+        unique_together = ["rep", "skill"]
 
     def __str__(self):
         return f"{self.rep.user.get_full_name()} - {self.skill.name}"
@@ -425,16 +491,24 @@ class TerritoryDefinition(models.Model):
     postal_codes = models.JSONField(default=list)
 
     # Assignment
-    primary_rep = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='primary_territories')
-    backup_reps = models.ManyToManyField(User, blank=True, related_name='backup_territories')
+    primary_rep = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="primary_territories",
+    )
+    backup_reps = models.ManyToManyField(
+        User, blank=True, related_name="backup_territories"
+    )
 
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'territory_definitions'
-        ordering = ['name']
+        db_table = "territory_definitions"
+        ordering = ["name"]
 
     def __str__(self):
         return self.name
@@ -444,11 +518,15 @@ class LeadQualityScore(models.Model):
     """AI-generated lead quality scores for routing priority"""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    lead = models.OneToOneField('lead_management.Lead', on_delete=models.CASCADE, related_name='quality_score')
+    lead = models.OneToOneField(
+        "lead_management.Lead", on_delete=models.CASCADE, related_name="quality_score"
+    )
 
     # Scores
     overall_score = models.DecimalField(max_digits=5, decimal_places=2, default=0)
-    fit_score = models.DecimalField(max_digits=5, decimal_places=2, default=0, help_text="ICP fit")
+    fit_score = models.DecimalField(
+        max_digits=5, decimal_places=2, default=0, help_text="ICP fit"
+    )
     engagement_score = models.DecimalField(max_digits=5, decimal_places=2, default=0)
     intent_score = models.DecimalField(max_digits=5, decimal_places=2, default=0)
     timing_score = models.DecimalField(max_digits=5, decimal_places=2, default=0)
@@ -459,14 +537,14 @@ class LeadQualityScore(models.Model):
     # Routing recommendations
     recommended_rep_ids = models.JSONField(default=list)
     recommended_rule_id = models.UUIDField(blank=True)
-    priority_tier = models.CharField(max_length=20, default='standard')
+    priority_tier = models.CharField(max_length=20, default="standard")
 
     # Metadata
     model_version = models.CharField(max_length=50)
     scored_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'lead_quality_scores'
+        db_table = "lead_quality_scores"
 
     def __str__(self):
         return f"{self.lead} - Score: {self.overall_score}"

@@ -31,22 +31,22 @@ class CustomerSuccessService:
 
         # Weighted average
         total_score = (
-            (usage_score * config.usage_weight) +
-            (engagement_score * config.engagement_weight) +
-            (support_score * config.support_weight) +
-            (payment_score * config.payment_weight) +
-            (sentiment_score * config.sentiment_weight)
+            (usage_score * config.usage_weight)
+            + (engagement_score * config.engagement_weight)
+            + (support_score * config.support_weight)
+            + (payment_score * config.payment_weight)
+            + (sentiment_score * config.sentiment_weight)
         ) / 100
 
         total_score = round(total_score)
 
         # Determine status
         if total_score >= config.healthy_threshold:
-            status = 'healthy'
+            status = "healthy"
         elif total_score >= config.critical_threshold:
-            status = 'at_risk'
+            status = "at_risk"
         else:
-            status = 'critical'
+            status = "critical"
 
         # Calculate trends
         prev_score = account.health_scores.first()
@@ -73,11 +73,11 @@ class CustomerSuccessService:
             sentiment_score=sentiment_score,
             status=status,
             score_change_7d=score_change_7d,
-            score_change_30d=score_change_30d
+            score_change_30d=score_change_30d,
         )
 
         # Trigger alerts if needed
-        if status == 'critical':
+        if status == "critical":
             self._trigger_critical_alert(account, score)
 
         return score
@@ -117,10 +117,14 @@ class CustomerSuccessService:
     def _calc_sentiment_score(self, account):
         """Calculate sentiment-based health score"""
         # Check NPS and feedback
-        recent_nps = account.nps_surveys.filter(
-            responded_at__gte=timezone.now() - timedelta(days=90),
-            score__isnull=False
-        ).order_by('-responded_at').first()
+        recent_nps = (
+            account.nps_surveys.filter(
+                responded_at__gte=timezone.now() - timedelta(days=90),
+                score__isnull=False,
+            )
+            .order_by("-responded_at")
+            .first()
+        )
 
         if recent_nps:
             return recent_nps.score * 10  # Convert 0-10 to 0-100
@@ -151,7 +155,7 @@ Please review and take action.
                 message=body,
                 from_email=settings.DEFAULT_FROM_EMAIL,
                 recipient_list=[account.customer_success_manager.email],
-                fail_silently=True
+                fail_silently=True,
             )
 
     def advance_playbook(self, execution):
@@ -166,7 +170,7 @@ Please review and take action.
             step = playbook.steps.get(order=current_step)
         except PlaybookStep.DoesNotExist:
             # Playbook completed
-            execution.status = 'completed'
+            execution.status = "completed"
             execution.completed_at = timezone.now()
             execution.save()
             return
@@ -180,7 +184,7 @@ Please review and take action.
 
         # Check if completed
         if not playbook.steps.filter(order=execution.current_step).exists():
-            execution.status = 'completed'
+            execution.status = "completed"
             execution.completed_at = timezone.now()
 
         execution.save()
@@ -189,27 +193,27 @@ Please review and take action.
         """Execute a playbook step"""
         account = execution.account
 
-        if step.step_type == 'task':
+        if step.step_type == "task":
             # Create task for CSM
             pass
-        elif step.step_type == 'email':
+        elif step.step_type == "email":
             # Send email
             if step.email_template and account.company:
                 contacts = account.company.contacts.all()[:1]
                 for contact in contacts:
                     self._send_playbook_email(account, contact, step.email_template)
-        elif step.step_type == 'call':
+        elif step.step_type == "call":
             # Create call task
             pass
-        elif step.step_type == 'meeting':
+        elif step.step_type == "meeting":
             # Create meeting task
             pass
 
     def _send_playbook_email(self, account, contact, template):
         """Send email from playbook"""
         # Replace template variables
-        content = template.replace('{{first_name}}', contact.first_name or '')
-        content = content.replace('{{company}}', account.name)
+        content = template.replace("{{first_name}}", contact.first_name or "")
+        content = content.replace("{{company}}", account.name)
 
         with contextlib.suppress(Exception):
             send_mail(
@@ -217,7 +221,7 @@ Please review and take action.
                 message=content,
                 from_email=settings.DEFAULT_FROM_EMAIL,
                 recipient_list=[contact.email],
-                fail_silently=True
+                fail_silently=True,
             )
 
     def send_nps_surveys(self, account_id, contact_ids):
@@ -232,9 +236,7 @@ Please review and take action.
         surveys = []
         for contact in contacts:
             survey = NPSSurvey.objects.create(
-                account=account,
-                contact=contact,
-                sent_at=timezone.now()
+                account=account, contact=contact, sent_at=timezone.now()
             )
 
             self._send_nps_email(survey)
@@ -265,7 +267,7 @@ Thank you for your time!
                 message=body,
                 from_email=settings.DEFAULT_FROM_EMAIL,
                 recipient_list=[survey.contact.email] if survey.contact else [],
-                fail_silently=True
+                fail_silently=True,
             )
 
     def check_renewal_risks(self, account):
@@ -274,12 +276,16 @@ Thank you for your time!
 
         # Check health score
         latest_health = account.health_scores.first()
-        if latest_health and latest_health.status in ['at_risk', 'critical']:
-            risks.append({
-                'factor': 'Low health score',
-                'severity': 'high' if latest_health.status == 'critical' else 'medium',
-                'details': f'Current health score: {latest_health.score}'
-            })
+        if latest_health and latest_health.status in ["at_risk", "critical"]:
+            risks.append(
+                {
+                    "factor": "Low health score",
+                    "severity": (
+                        "high" if latest_health.status == "critical" else "medium"
+                    ),
+                    "details": f"Current health score: {latest_health.score}",
+                }
+            )
 
         # Check engagement
         recent_notes = account.notes.filter(
@@ -287,22 +293,28 @@ Thank you for your time!
         ).count()
 
         if recent_notes == 0:
-            risks.append({
-                'factor': 'No recent engagement',
-                'severity': 'medium',
-                'details': 'No customer interactions in last 60 days'
-            })
+            risks.append(
+                {
+                    "factor": "No recent engagement",
+                    "severity": "medium",
+                    "details": "No customer interactions in last 60 days",
+                }
+            )
 
         # Check NPS
-        recent_nps = account.nps_surveys.filter(
-            score__isnull=False
-        ).order_by('-responded_at').first()
+        recent_nps = (
+            account.nps_surveys.filter(score__isnull=False)
+            .order_by("-responded_at")
+            .first()
+        )
 
-        if recent_nps and recent_nps.classification == 'detractor':
-            risks.append({
-                'factor': 'Detractor NPS',
-                'severity': 'high',
-                'details': f'NPS score: {recent_nps.score}'
-            })
+        if recent_nps and recent_nps.classification == "detractor":
+            risks.append(
+                {
+                    "factor": "Detractor NPS",
+                    "severity": "high",
+                    "details": f"NPS score: {recent_nps.score}",
+                }
+            )
 
         return risks

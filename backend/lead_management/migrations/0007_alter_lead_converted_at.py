@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('lead_management', '0006_alter_lead_estimated_value_and_more'),
+        ("lead_management", "0006_alter_lead_estimated_value_and_more"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='lead',
-            name='converted_at',
+            model_name="lead",
+            name="converted_at",
             field=models.DateTimeField(blank=True, null=True),
         ),
     ]

@@ -18,82 +18,140 @@ Author: MyCRM Enterprise Team
 Version: 2.0.0
 """
 
-__version__ = '2.0.0'
-__author__ = 'MyCRM Enterprise Team'
+__version__ = "2.0.0"
+__author__ = "MyCRM Enterprise Team"
+
 
 # Lazy imports to avoid circular dependencies
 def __getattr__(name):
     """Lazy load enterprise components."""
     # Vault Manager - Secrets Management
-    if name in ('VaultClient', 'VaultConfig', 'SecretNotFoundError', 'VaultManager'):
-        from .vault_manager import VaultClient, VaultConfig, VaultError, VaultManager
-        if name == 'SecretNotFoundError':
+    if name in ("VaultClient", "VaultConfig", "SecretNotFoundError", "VaultManager"):
+        from .vault_manager import (
+            VaultClient,
+            VaultConfig,
+            VaultError,
+            VaultManager,
+        )  # noqa: F401
+
+        if name == "SecretNotFoundError":
             return VaultError
         return locals()[name]
 
     # Zero Trust Security
-    if name in ('ZeroTrustMiddleware', 'DeviceTrustManager', 'ContinuousAuthenticator',
-                'TrustLevel', 'zero_trust_required', 'ZeroTrustPolicy'):
-        from .zero_trust import (
+    if name in (
+        "ZeroTrustMiddleware",
+        "DeviceTrustManager",
+        "ContinuousAuthenticator",
+        "TrustLevel",
+        "zero_trust_required",
+        "ZeroTrustPolicy",
+    ):
+        from .zero_trust import (  # noqa: F401
             ContinuousAuthenticator,
             DeviceTrustManager,
             ZeroTrustMiddleware,
             ZeroTrustPolicy,
             require_zero_trust,
         )
-        if name == 'TrustLevel':
+
+        if name == "TrustLevel":
             return ZeroTrustPolicy
-        if name == 'zero_trust_required':
+        if name == "zero_trust_required":
             return require_zero_trust
         return locals()[name]
 
     # Observability
-    if name in ('DistributedTracer', 'PrometheusMetrics', 'BusinessMetrics',
-                'setup_observability', 'trace', 'track_metric',
-                'MetricsCollector', 'TracingManager'):
-        from .observability import (
+    if name in (
+        "DistributedTracer",
+        "PrometheusMetrics",
+        "BusinessMetrics",
+        "setup_observability",
+        "trace",
+        "track_metric",
+        "MetricsCollector",
+        "TracingManager",
+    ):
+        from .observability import (  # noqa: F401
             BusinessMetrics,
             DistributedTracer,
             PrometheusMetrics,
             setup_observability,
-            track_metric,
             trace,
+            track_metric,
         )
-        if name == 'MetricsCollector':
+
+        if name == "MetricsCollector":
             return PrometheusMetrics
-        if name == 'TracingManager':
+        if name == "TracingManager":
             return DistributedTracer
         return locals()[name]
 
     # MLOps
-    if name in ('ModelRegistry', 'FeatureStore', 'ABTestManager',
-                'ModelVersion', 'Experiment', 'MLOpsManager'):
-        from .mlops import FeatureStore, ModelRegistry, ModelVersion
-        if name in ('ABTestManager', 'Experiment', 'MLOpsManager'):
+    if name in (
+        "ModelRegistry",
+        "FeatureStore",
+        "ABTestManager",
+        "ModelVersion",
+        "Experiment",
+        "MLOpsManager",
+    ):
+        from .mlops import FeatureStore, ModelRegistry, ModelVersion  # noqa: F401
+
+        if name in ("ABTestManager", "Experiment", "MLOpsManager"):
             return ModelRegistry
         return locals()[name]
 
     # Compliance
-    if name in ('ComplianceChecker', 'EvidenceCollector', 'ComplianceReporter',
-                'ComplianceStatus', 'ComplianceFramework',
-                'ComplianceEngine', 'AuditAutomation'):
-        from .compliance import ComplianceEngine, ComplianceFramework, ControlStatus
-        if name in ('ComplianceChecker', 'EvidenceCollector', 'ComplianceReporter', 'AuditAutomation'):
+    if name in (
+        "ComplianceChecker",
+        "EvidenceCollector",
+        "ComplianceReporter",
+        "ComplianceStatus",
+        "ComplianceFramework",
+        "ComplianceEngine",
+        "AuditAutomation",
+    ):
+        from .compliance import (
+            ComplianceEngine,
+            ComplianceFramework,
+            ControlStatus,
+        )  # noqa: F401
+
+        if name in (
+            "ComplianceChecker",
+            "EvidenceCollector",
+            "ComplianceReporter",
+            "AuditAutomation",
+        ):
             return ComplianceEngine
-        if name == 'ComplianceStatus':
+        if name == "ComplianceStatus":
             return ControlStatus
         return locals()[name]
 
     # AI Services
-    if name in ('AIAssistant', 'AIConfig', 'ConversationContext'):
-        from .ai_services import AIAssistant, AIConfig, ConversationContext
+    if name in ("AIAssistant", "AIConfig", "ConversationContext"):
+        from .ai_services import (
+            AIAssistant,
+            AIConfig,
+            ConversationContext,
+        )  # noqa: F401
+
         return locals()[name]
 
     # Caching
-    if name in ('CacheManager', 'MultiTierCache', 'InMemoryCache', 'RedisCache',
-                'CacheStampedeProtection', 'CircuitBreaker', 'cached',
-                'cache_invalidate', 'CachedModelMixin'):
-        from .caching import (
+    if name in (
+        "CacheManager",
+        "MultiTierCache",
+        "InMemoryCache",
+        "RedisCache",
+        "CacheStampedeProtection",
+        "CircuitBreaker",
+        "cached",
+        "cache_invalidate",
+        "CachedModelMixin",
+    ):
+        from .caching import (  # noqa: F401
             CachedModelMixin,
             CacheManager,
             CacheStampedeProtection,
@@ -104,130 +162,146 @@ def __getattr__(name):
             cache_invalidate,
             cached,
         )
+
         return locals()[name]
 
     # GraphQL
-    if name in ('graphql_schema', 'graphql_view'):
+    if name in ("graphql_schema", "graphql_view"):
         from .graphql_api import graphql_view
         from .graphql_api import schema as graphql_schema
-        if name == 'graphql_schema':
+
+        if name == "graphql_schema":
             return graphql_schema
         return graphql_view
 
     # Database
-    if name in ('ReadReplicaRouter', 'ReplicaContext', 'ConnectionPoolManager',
-                'QueryAnalyzer', 'SlowQueryLogger', 'PartitionManager',
-                'DatabaseHealthMonitor', 'QueryOptimizer', 'use_primary',
-                'log_slow_queries', 'query_timer'):
+    if name in (
+        "ReadReplicaRouter",
+        "ReplicaContext",
+        "ConnectionPoolManager",
+        "QueryAnalyzer",
+        "SlowQueryLogger",
+        "PartitionManager",
+        "DatabaseHealthMonitor",
+        "QueryOptimizer",
+        "use_primary",
+        "log_slow_queries",
+        "query_timer",
+    ):
         from . import database as db
+
         return getattr(db, name)
 
     # Health Checks
-    if name in ('HealthCheckRegistry', 'HealthChecker', 'HealthStatus',
-                'HealthCheckResult', 'AggregatedHealth', 'DatabaseHealthChecker',
-                'RedisHealthChecker', 'CeleryHealthChecker', 'DiskHealthChecker',
-                'MemoryHealthChecker', 'ExternalServiceHealthChecker',
-                'setup_default_health_checks', 'get_health_urls', 'StartupView'):
+    if name in (
+        "HealthCheckRegistry",
+        "HealthChecker",
+        "HealthStatus",
+        "HealthCheckResult",
+        "AggregatedHealth",
+        "DatabaseHealthChecker",
+        "RedisHealthChecker",
+        "CeleryHealthChecker",
+        "DiskHealthChecker",
+        "MemoryHealthChecker",
+        "ExternalServiceHealthChecker",
+        "setup_default_health_checks",
+        "get_health_urls",
+        "StartupView",
+    ):
         from . import health as health_module
+
         return getattr(health_module, name)
 
     raise AttributeError(f"module 'enterprise' has no attribute '{name}'")
 
+
 __all__ = [
     # Version
-    '__version__',
-    '__author__',
-
+    "__version__",
+    "__author__",
     # Vault (including legacy names)
-    'VaultClient',
-    'VaultConfig',
-    'SecretNotFoundError',
-    'VaultManager',  # Legacy alias
-
+    "VaultClient",
+    "VaultConfig",
+    "SecretNotFoundError",
+    "VaultManager",  # Legacy alias
     # Zero Trust (including legacy names)
-    'ZeroTrustMiddleware',
-    'DeviceTrustManager',
-    'ContinuousAuthenticator',
-    'TrustLevel',
-    'zero_trust_required',
-    'ZeroTrustPolicy',  # Legacy alias
-
+    "ZeroTrustMiddleware",
+    "DeviceTrustManager",
+    "ContinuousAuthenticator",
+    "TrustLevel",
+    "zero_trust_required",
+    "ZeroTrustPolicy",  # Legacy alias
     # Observability (including legacy names)
-    'DistributedTracer',
-    'PrometheusMetrics',
-    'BusinessMetrics',
-    'setup_observability',
-    'trace',
-    'track_metric',
-    'MetricsCollector',  # Legacy alias
-    'TracingManager',  # Legacy alias
-
+    "DistributedTracer",
+    "PrometheusMetrics",
+    "BusinessMetrics",
+    "setup_observability",
+    "trace",
+    "track_metric",
+    "MetricsCollector",  # Legacy alias
+    "TracingManager",  # Legacy alias
     # MLOps (including legacy names)
-    'ModelRegistry',
-    'FeatureStore',
-    'ABTestManager',
-    'ModelVersion',
-    'Experiment',
-    'MLOpsManager',  # Legacy alias
-
+    "ModelRegistry",
+    "FeatureStore",
+    "ABTestManager",
+    "ModelVersion",
+    "Experiment",
+    "MLOpsManager",  # Legacy alias
     # Compliance (including legacy names)
-    'ComplianceChecker',
-    'EvidenceCollector',
-    'ComplianceReporter',
-    'ComplianceStatus',
-    'ComplianceFramework',
-    'ComplianceEngine',  # Legacy alias
-    'AuditAutomation',  # Legacy alias
-
+    "ComplianceChecker",
+    "EvidenceCollector",
+    "ComplianceReporter",
+    "ComplianceStatus",
+    "ComplianceFramework",
+    "ComplianceEngine",  # Legacy alias
+    "AuditAutomation",  # Legacy alias
     # AI Services
-    'AIAssistant',
-    'AIConfig',
-    'ConversationContext',
-
+    "AIAssistant",
+    "AIConfig",
+    "ConversationContext",
     # Caching
-    'CacheManager',
-    'MultiTierCache',
-    'InMemoryCache',
-    'RedisCache',
-    'CacheStampedeProtection',
-    'CircuitBreaker',
-    'cached',
-    'cache_invalidate',
-    'CachedModelMixin',
-
+    "CacheManager",
+    "MultiTierCache",
+    "InMemoryCache",
+    "RedisCache",
+    "CacheStampedeProtection",
+    "CircuitBreaker",
+    "cached",
+    "cache_invalidate",
+    "CachedModelMixin",
     # GraphQL
-    'graphql_schema',
-    'graphql_view',
-
+    "graphql_schema",
+    "graphql_view",
     # Database
-    'ReadReplicaRouter',
-    'ReplicaContext',
-    'ConnectionPoolManager',
-    'QueryAnalyzer',
-    'SlowQueryLogger',
-    'PartitionManager',
-    'DatabaseHealthMonitor',
-    'QueryOptimizer',
-    'use_primary',
-    'log_slow_queries',
-    'query_timer',
-
+    "ReadReplicaRouter",
+    "ReplicaContext",
+    "ConnectionPoolManager",
+    "QueryAnalyzer",
+    "SlowQueryLogger",
+    "PartitionManager",
+    "DatabaseHealthMonitor",
+    "QueryOptimizer",
+    "use_primary",
+    "log_slow_queries",
+    "query_timer",
     # Health
-    'HealthCheckRegistry',
-    'HealthChecker',
-    'HealthStatus',
-    'HealthCheckResult',
-    'AggregatedHealth',
-    'DatabaseHealthChecker',
-    'RedisHealthChecker',
-    'CeleryHealthChecker',
-    'DiskHealthChecker',
-    'MemoryHealthChecker',
-    'ExternalServiceHealthChecker',
-    'setup_default_health_checks',
-    'get_health_urls',
-    'StartupView',
+    "HealthCheckRegistry",
+    "HealthChecker",
+    "HealthStatus",
+    "HealthCheckResult",
+    "AggregatedHealth",
+    "DatabaseHealthChecker",
+    "RedisHealthChecker",
+    "CeleryHealthChecker",
+    "DiskHealthChecker",
+    "MemoryHealthChecker",
+    "ExternalServiceHealthChecker",
+    "setup_default_health_checks",
+    "get_health_urls",
+    "StartupView",
 ]
+
 
 def setup_enterprise(settings_module=None):
     """
@@ -243,16 +317,19 @@ def setup_enterprise(settings_module=None):
         setup_enterprise(settings_module=my_settings)
     """
     import logging
+
     logger = logging.getLogger(__name__)
 
     try:
         # Setup observability
         from .observability import setup_observability
+
         setup_observability()
         logger.info("Enterprise observability initialized")
 
         # Setup health checks
         from .health import StartupView, setup_default_health_checks
+
         setup_default_health_checks()
         logger.info("Enterprise health checks initialized")
 

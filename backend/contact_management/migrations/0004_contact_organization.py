@@ -7,14 +7,23 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('contact_management', '0003_alter_contact_assigned_to_alter_contact_created_by'),
-        ('multi_tenant', '0003_productpositioningprofile'),
+        (
+            "contact_management",
+            "0003_alter_contact_assigned_to_alter_contact_created_by",
+        ),
+        ("multi_tenant", "0003_productpositioningprofile"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='contact',
-            name='organization',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, related_name='contacts', to='multi_tenant.organization'),
+            model_name="contact",
+            name="organization",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="contacts",
+                to="multi_tenant.organization",
+            ),
         ),
     ]

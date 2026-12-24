@@ -14,18 +14,18 @@ from core.models import SystemHealth
 
 
 class Command(BaseCommand):
-    help = 'Check system health and update health records'
+    help = "Check system health and update health records"
 
     def add_arguments(self, parser):
         parser.add_argument(
-            '--component',
+            "--component",
             type=str,
-            help='Check specific component only',
-            choices=['database', 'cache', 'email', 'storage', 'api', 'queue']
+            help="Check specific component only",
+            choices=["database", "cache", "email", "storage", "api", "queue"],
         )
 
     def handle(self, *args, **options):
-        component = options.get('component')
+        component = options.get("component")
 
         if component:
             self.check_component(component)
@@ -34,47 +34,41 @@ class Command(BaseCommand):
 
     def check_all_components(self):
         """Check all system components"""
-        components = ['database', 'cache', 'email', 'storage', 'api', 'queue']
+        components = ["database", "cache", "email", "storage", "api", "queue"]
 
-        self.stdout.write(
-            self.style.SUCCESS('Starting system health check...')
-        )
+        self.stdout.write(self.style.SUCCESS("Starting system health check..."))
 
         for component in components:
             self.check_component(component)
 
-        self.stdout.write(
-            self.style.SUCCESS('System health check completed.')
-        )
+        self.stdout.write(self.style.SUCCESS("System health check completed."))
 
     def check_component(self, component):
         """Check a specific component"""
-        self.stdout.write(f'Checking {component}...')
+        self.stdout.write(f"Checking {component}...")
 
         try:
-            if component == 'database':
+            if component == "database":
                 self.check_database()
-            elif component == 'cache':
+            elif component == "cache":
                 self.check_cache()
-            elif component == 'email':
+            elif component == "email":
                 self.check_email()
-            elif component == 'storage':
+            elif component == "storage":
                 self.check_storage()
-            elif component == 'api':
+            elif component == "api":
                 self.check_api()
-            elif component == 'queue':
+            elif component == "queue":
                 self.check_queue()
 
         except Exception as e:
             self.record_health_status(
                 component=component,
-                status='critical',
+                status="critical",
                 error_message=str(e),
-                response_time=None
+                response_time=None,
             )
-            self.stdout.write(
-                self.style.ERROR(f'{component} check failed: {str(e)}')
-            )
+            self.stdout.write(self.style.ERROR(f"{component} check failed: {str(e)}"))
 
     def check_database(self):
         """Check database connectivity and performance"""
@@ -88,25 +82,25 @@ class Command(BaseCommand):
             response_time = (time.time() - start_time) * 1000  # Convert to ms
 
             if response_time < 100:
-                status = 'healthy'
+                status = "healthy"
             elif response_time < 500:
-                status = 'warning'
+                status = "warning"
             else:
-                status = 'critical'
+                status = "critical"
 
             self.record_health_status(
-                component='database',
+                component="database",
                 status=status,
                 response_time=response_time,
-                metrics={'query_time': response_time}
+                metrics={"query_time": response_time},
             )
 
         except Exception as e:
             self.record_health_status(
-                component='database',
-                status='down',
+                component="database",
+                status="down",
                 error_message=str(e),
-                response_time=None
+                response_time=None,
             )
             raise
 
@@ -116,8 +110,8 @@ class Command(BaseCommand):
 
         try:
             # Test cache write and read
-            test_key = 'health_check_test'
-            test_value = 'test_value'
+            test_key = "health_check_test"
+            test_value = "test_value"
 
             cache.set(test_key, test_value, 30)
             retrieved_value = cache.get(test_key)
@@ -130,25 +124,25 @@ class Command(BaseCommand):
             response_time = (time.time() - start_time) * 1000
 
             if response_time < 50:
-                status = 'healthy'
+                status = "healthy"
             elif response_time < 200:
-                status = 'warning'
+                status = "warning"
             else:
-                status = 'critical'
+                status = "critical"
 
             self.record_health_status(
-                component='cache',
+                component="cache",
                 status=status,
                 response_time=response_time,
-                metrics={'cache_response_time': response_time}
+                metrics={"cache_response_time": response_time},
             )
 
         except Exception as e:
             self.record_health_status(
-                component='cache',
-                status='down',
+                component="cache",
+                status="down",
                 error_message=str(e),
-                response_time=None
+                response_time=None,
             )
             raise
 
@@ -167,18 +161,18 @@ class Command(BaseCommand):
             response_time = (time.time() - start_time) * 1000
 
             self.record_health_status(
-                component='email',
-                status='healthy',
+                component="email",
+                status="healthy",
                 response_time=response_time,
-                metrics={'connection_time': response_time}
+                metrics={"connection_time": response_time},
             )
 
         except Exception as e:
             self.record_health_status(
-                component='email',
-                status='down',
+                component="email",
+                status="down",
                 error_message=str(e),
-                response_time=None
+                response_time=None,
             )
             raise
 
@@ -193,8 +187,8 @@ class Command(BaseCommand):
             from django.core.files.storage import default_storage
 
             # Test file write and read
-            test_content = b'health check test file'
-            test_filename = f'health_check_{timezone.now().timestamp()}.txt'
+            test_content = b"health check test file"
+            test_filename = f"health_check_{timezone.now().timestamp()}.txt"
 
             # Write test file
             with tempfile.NamedTemporaryFile(delete=False) as temp_file:
@@ -202,12 +196,12 @@ class Command(BaseCommand):
                 temp_file.flush()
 
                 # Save to storage
-                with open(temp_file.name, 'rb') as file:
+                with open(temp_file.name, "rb") as file:
                     saved_name = default_storage.save(test_filename, file)
 
                 # Read from storage
                 if default_storage.exists(saved_name):
-                    with default_storage.open(saved_name, 'rb') as stored_file:
+                    with default_storage.open(saved_name, "rb") as stored_file:
                         stored_content = stored_file.read()
 
                     if stored_content != test_content:
@@ -224,18 +218,18 @@ class Command(BaseCommand):
             response_time = (time.time() - start_time) * 1000
 
             self.record_health_status(
-                component='storage',
-                status='healthy',
+                component="storage",
+                status="healthy",
                 response_time=response_time,
-                metrics={'storage_response_time': response_time}
+                metrics={"storage_response_time": response_time},
             )
 
         except Exception as e:
             self.record_health_status(
-                component='storage',
-                status='down',
+                component="storage",
+                status="down",
                 error_message=str(e),
-                response_time=None
+                response_time=None,
             )
             raise
 
@@ -245,33 +239,30 @@ class Command(BaseCommand):
 
         try:
             # Test a simple HTTP request to verify internet connectivity
-            response = requests.get('https://httpbin.org/status/200', timeout=10)
+            response = requests.get("https://httpbin.org/status/200", timeout=10)
 
             if response.status_code == 200:
                 response_time = (time.time() - start_time) * 1000
 
                 if response_time < 1000:
-                    status = 'healthy'
+                    status = "healthy"
                 elif response_time < 3000:
-                    status = 'warning'
+                    status = "warning"
                 else:
-                    status = 'critical'
+                    status = "critical"
 
                 self.record_health_status(
-                    component='api',
+                    component="api",
                     status=status,
                     response_time=response_time,
-                    metrics={'api_response_time': response_time}
+                    metrics={"api_response_time": response_time},
                 )
             else:
                 raise Exception(f"API returned status code: {response.status_code}")
 
         except Exception as e:
             self.record_health_status(
-                component='api',
-                status='down',
-                error_message=str(e),
-                response_time=None
+                component="api", status="down", error_message=str(e), response_time=None
             )
             raise
 
@@ -290,22 +281,24 @@ class Command(BaseCommand):
             response_time = (time.time() - start_time) * 1000
 
             self.record_health_status(
-                component='queue',
-                status='healthy',
+                component="queue",
+                status="healthy",
                 response_time=response_time,
-                metrics={'queue_response_time': response_time}
+                metrics={"queue_response_time": response_time},
             )
 
         except Exception as e:
             self.record_health_status(
-                component='queue',
-                status='down',
+                component="queue",
+                status="down",
                 error_message=str(e),
-                response_time=None
+                response_time=None,
             )
             raise
 
-    def record_health_status(self, component, status, response_time=None, error_message=None, metrics=None):
+    def record_health_status(
+        self, component, status, response_time=None, error_message=None, metrics=None
+    ):
         """Record health status in database"""
         SystemHealth.objects.create(
             component=component,
@@ -313,13 +306,13 @@ class Command(BaseCommand):
             response_time=response_time,
             error_message=error_message,
             metrics=metrics or {},
-            checked_at=timezone.now()
+            checked_at=timezone.now(),
         )
 
-        status_style = self.style.SUCCESS if status == 'healthy' else (
-            self.style.WARNING if status == 'warning' else self.style.ERROR
+        status_style = (
+            self.style.SUCCESS
+            if status == "healthy"
+            else (self.style.WARNING if status == "warning" else self.style.ERROR)
         )
 
-        self.stdout.write(
-            status_style(f'{component}: {status.upper()}')
-        )
+        self.stdout.write(status_style(f"{component}: {status.upper()}"))

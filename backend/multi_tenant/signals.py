@@ -21,11 +21,11 @@ def create_owner_membership(sender, instance, created, **kwargs):
             organization=instance,
             user=instance.created_by,
             defaults={
-                'role': 'owner',
-                'can_invite_users': True,
-                'can_manage_billing': True,
-                'can_manage_settings': True,
-            }
+                "role": "owner",
+                "can_invite_users": True,
+                "can_manage_billing": True,
+                "can_manage_settings": True,
+            },
         )
 
 
@@ -34,11 +34,14 @@ def send_invitation_email(sender, instance, created, **kwargs):
     """
     Send an email when a new invitation is created.
     """
-    if created and instance.status == 'pending':
+    if created and instance.status == "pending":
         try:
             from core.email_notifications import EmailNotificationService
+
             EmailNotificationService.send_organization_invitation(instance)
-            logger.info(f"Invitation email sent to {instance.email} for org {instance.organization.name}")
+            logger.info(
+                f"Invitation email sent to {instance.email} for org {instance.organization.name}"
+            )
         except Exception as e:
             logger.error(f"Failed to send invitation email to {instance.email}: {e}")
 
@@ -48,11 +51,9 @@ def prevent_last_owner_deletion(sender, instance, **kwargs):
     """
     Prevent deletion of the last owner in an organization.
     """
-    if instance.role == 'owner':
+    if instance.role == "owner":
         owner_count = OrganizationMember.objects.filter(
-            organization=instance.organization,
-            role='owner',
-            is_active=True
+            organization=instance.organization, role="owner", is_active=True
         ).count()
 
         if owner_count <= 1:

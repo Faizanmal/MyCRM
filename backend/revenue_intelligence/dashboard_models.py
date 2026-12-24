@@ -12,15 +12,15 @@ class RevenueForecast(models.Model):
     """AI-powered revenue forecasting"""
 
     FORECAST_TYPES = [
-        ('monthly', 'Monthly'),
-        ('quarterly', 'Quarterly'),
-        ('annual', 'Annual'),
+        ("monthly", "Monthly"),
+        ("quarterly", "Quarterly"),
+        ("annual", "Annual"),
     ]
 
     CONFIDENCE_LEVELS = [
-        ('commit', 'Commit'),
-        ('best_case', 'Best Case'),
-        ('worst_case', 'Worst Case'),
+        ("commit", "Commit"),
+        ("best_case", "Best Case"),
+        ("worst_case", "Worst Case"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -28,7 +28,7 @@ class RevenueForecast(models.Model):
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='revenue_forecasts'
+        related_name="revenue_forecasts",
     )
 
     # Forecast period
@@ -57,25 +57,19 @@ class RevenueForecast(models.Model):
     previous_period_actual = models.DecimalField(
         max_digits=15, decimal_places=2, blank=True
     )
-    yoy_growth_rate = models.DecimalField(
-        max_digits=8, decimal_places=2, blank=True
-    )
+    yoy_growth_rate = models.DecimalField(max_digits=8, decimal_places=2, blank=True)
 
     # Tracking
-    actual_revenue = models.DecimalField(
-        max_digits=15, decimal_places=2, blank=True
-    )
-    accuracy_score = models.DecimalField(
-        max_digits=5, decimal_places=2, blank=True
-    )
+    actual_revenue = models.DecimalField(max_digits=15, decimal_places=2, blank=True)
+    accuracy_score = models.DecimalField(max_digits=5, decimal_places=2, blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'revenue_forecasts'
-        ordering = ['-period_start']
-        unique_together = ['user', 'forecast_type', 'period_start']
+        db_table = "revenue_forecasts"
+        ordering = ["-period_start"]
+        unique_together = ["user", "forecast_type", "period_start"]
 
     def __str__(self):
         return f"{self.forecast_type} forecast: {self.period_start}"
@@ -85,20 +79,20 @@ class CohortAnalysis(models.Model):
     """Customer cohort analysis"""
 
     COHORT_TYPES = [
-        ('acquisition_month', 'Acquisition Month'),
-        ('acquisition_quarter', 'Acquisition Quarter'),
-        ('product', 'Product'),
-        ('industry', 'Industry'),
-        ('size', 'Company Size'),
-        ('source', 'Lead Source'),
+        ("acquisition_month", "Acquisition Month"),
+        ("acquisition_quarter", "Acquisition Quarter"),
+        ("product", "Product"),
+        ("industry", "Industry"),
+        ("size", "Company Size"),
+        ("source", "Lead Source"),
     ]
 
     METRIC_TYPES = [
-        ('retention', 'Retention Rate'),
-        ('revenue', 'Revenue'),
-        ('ltv', 'Lifetime Value'),
-        ('churn', 'Churn Rate'),
-        ('expansion', 'Expansion Revenue'),
+        ("retention", "Retention Rate"),
+        ("revenue", "Revenue"),
+        ("ltv", "Lifetime Value"),
+        ("churn", "Churn Rate"),
+        ("expansion", "Expansion Revenue"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -106,7 +100,7 @@ class CohortAnalysis(models.Model):
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='cohort_analyses'
+        related_name="cohort_analyses",
     )
 
     # Cohort definition
@@ -128,18 +122,14 @@ class CohortAnalysis(models.Model):
     total_value = models.DecimalField(max_digits=15, decimal_places=2)
 
     # Comparison
-    benchmark_avg = models.DecimalField(
-        max_digits=15, decimal_places=2, blank=True
-    )
-    vs_benchmark = models.DecimalField(
-        max_digits=8, decimal_places=2, blank=True
-    )
+    benchmark_avg = models.DecimalField(max_digits=15, decimal_places=2, blank=True)
+    vs_benchmark = models.DecimalField(max_digits=8, decimal_places=2, blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'cohort_analyses'
-        ordering = ['-cohort_date']
+        db_table = "cohort_analyses"
+        ordering = ["-cohort_date"]
 
     def __str__(self):
         return f"{self.cohort_type}: {self.cohort_name} - {self.metric_type}"
@@ -149,12 +139,12 @@ class RevenueAttribution(models.Model):
     """Multi-touch revenue attribution"""
 
     ATTRIBUTION_MODELS = [
-        ('first_touch', 'First Touch'),
-        ('last_touch', 'Last Touch'),
-        ('linear', 'Linear'),
-        ('time_decay', 'Time Decay'),
-        ('position_based', 'Position Based'),
-        ('data_driven', 'Data Driven'),
+        ("first_touch", "First Touch"),
+        ("last_touch", "Last Touch"),
+        ("linear", "Linear"),
+        ("time_decay", "Time Decay"),
+        ("position_based", "Position Based"),
+        ("data_driven", "Data Driven"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -162,14 +152,14 @@ class RevenueAttribution(models.Model):
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='revenue_attributions'
+        related_name="revenue_attributions",
     )
 
     # Deal reference
     opportunity = models.ForeignKey(
-        'opportunity_management.Opportunity',
+        "opportunity_management.Opportunity",
         on_delete=models.CASCADE,
-        related_name='attributions'
+        related_name="attributions",
     )
 
     # Attribution model
@@ -216,8 +206,8 @@ class RevenueAttribution(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'revenue_attributions'
-        unique_together = ['opportunity', 'model']
+        db_table = "revenue_attributions"
+        unique_together = ["opportunity", "model"]
 
     def __str__(self):
         return f"{self.model}: {self.opportunity}"
@@ -231,7 +221,7 @@ class SalesVelocity(models.Model):
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='sales_velocities'
+        related_name="sales_velocities",
     )
 
     # Period
@@ -262,22 +252,18 @@ class SalesVelocity(models.Model):
     """
 
     # Trends
-    velocity_change = models.DecimalField(
-        max_digits=8, decimal_places=2, blank=True
-    )
+    velocity_change = models.DecimalField(max_digits=8, decimal_places=2, blank=True)
     velocity_trend = models.CharField(max_length=20, blank=True)  # up, down, stable
 
     # Bottlenecks
     bottleneck_stage = models.CharField(max_length=100, blank=True)
-    bottleneck_impact = models.DecimalField(
-        max_digits=15, decimal_places=2, blank=True
-    )
+    bottleneck_impact = models.DecimalField(max_digits=15, decimal_places=2, blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'sales_velocities'
-        ordering = ['-period_start']
+        db_table = "sales_velocities"
+        ordering = ["-period_start"]
 
     def __str__(self):
         return f"Velocity: {self.period_start} - {self.period_end}"
@@ -287,12 +273,12 @@ class RevenueLeakage(models.Model):
     """Track revenue leakage and optimization opportunities"""
 
     LEAKAGE_TYPES = [
-        ('discount_overuse', 'Discount Overuse'),
-        ('pricing_inconsistency', 'Pricing Inconsistency'),
-        ('stalled_deals', 'Stalled Deals'),
-        ('lost_upsells', 'Lost Upsells'),
-        ('churn', 'Churn'),
-        ('late_renewals', 'Late Renewals'),
+        ("discount_overuse", "Discount Overuse"),
+        ("pricing_inconsistency", "Pricing Inconsistency"),
+        ("stalled_deals", "Stalled Deals"),
+        ("lost_upsells", "Lost Upsells"),
+        ("churn", "Churn"),
+        ("late_renewals", "Late Renewals"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -300,7 +286,7 @@ class RevenueLeakage(models.Model):
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='revenue_leakages'
+        related_name="revenue_leakages",
     )
 
     # Period
@@ -321,15 +307,13 @@ class RevenueLeakage(models.Model):
     recommendations = models.JSONField(default=list)
 
     # Trend
-    vs_previous_period = models.DecimalField(
-        max_digits=8, decimal_places=2, blank=True
-    )
+    vs_previous_period = models.DecimalField(max_digits=8, decimal_places=2, blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'revenue_leakages'
-        ordering = ['-lost_revenue']
+        db_table = "revenue_leakages"
+        ordering = ["-lost_revenue"]
 
     def __str__(self):
         return f"{self.leakage_type}: ${self.lost_revenue}"
@@ -343,7 +327,7 @@ class WinLossAnalysis(models.Model):
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='win_loss_analyses'
+        related_name="win_loss_analyses",
     )
 
     # Period
@@ -401,8 +385,8 @@ class WinLossAnalysis(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'win_loss_analyses'
-        ordering = ['-period_start']
+        db_table = "win_loss_analyses"
+        ordering = ["-period_start"]
 
     def __str__(self):
         return f"Win/Loss: {self.period_start} - {self.period_end}"
@@ -412,19 +396,17 @@ class ARRMovement(models.Model):
     """Track ARR movements (SaaS metrics)"""
 
     MOVEMENT_TYPES = [
-        ('new', 'New Business'),
-        ('expansion', 'Expansion'),
-        ('contraction', 'Contraction'),
-        ('churn', 'Churn'),
-        ('reactivation', 'Reactivation'),
+        ("new", "New Business"),
+        ("expansion", "Expansion"),
+        ("contraction", "Contraction"),
+        ("churn", "Churn"),
+        ("reactivation", "Reactivation"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     user = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name='arr_movements'
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="arr_movements"
     )
 
     # Period
@@ -463,9 +445,9 @@ class ARRMovement(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'arr_movements'
-        ordering = ['-period']
-        unique_together = ['user', 'period']
+        db_table = "arr_movements"
+        ordering = ["-period"]
+        unique_together = ["user", "period"]
 
     def __str__(self):
         return f"ARR: {self.period}"
@@ -479,7 +461,7 @@ class RevenueIntelligenceSnapshot(models.Model):
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='revenue_snapshots'
+        related_name="revenue_snapshots",
     )
 
     snapshot_date = models.DateField()
@@ -507,19 +489,15 @@ class RevenueIntelligenceSnapshot(models.Model):
     stalled_deals_value = models.DecimalField(max_digits=15, decimal_places=2)
 
     # Trends
-    pipeline_trend_7d = models.DecimalField(
-        max_digits=8, decimal_places=2, blank=True
-    )
-    forecast_trend_7d = models.DecimalField(
-        max_digits=8, decimal_places=2, blank=True
-    )
+    pipeline_trend_7d = models.DecimalField(max_digits=8, decimal_places=2, blank=True)
+    forecast_trend_7d = models.DecimalField(max_digits=8, decimal_places=2, blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'revenue_intelligence_snapshots'
-        ordering = ['-snapshot_date']
-        unique_together = ['user', 'snapshot_date']
+        db_table = "revenue_intelligence_snapshots"
+        ordering = ["-snapshot_date"]
+        unique_together = ["user", "snapshot_date"]
 
     def __str__(self):
         return f"Revenue Snapshot: {self.snapshot_date}"

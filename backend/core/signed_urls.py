@@ -5,22 +5,26 @@ Provides stateless, tamper-proof, expirable URLs for secure document downloads.
 """
 
 import json
+
 from django.core.signing import BadSignature, SignatureExpired, TimestampSigner
 
+SIGNER_SALT = "crm-document-signed-url-salt-v1"
 
-SIGNER_SALT = 'crm-document-signed-url-salt-v1'
 
-
-def generate_signed_download_token(document_id: str, user_id: str | int = 0, expires_in_seconds: int = 300) -> str:
+def generate_signed_download_token(
+    document_id: str, user_id: str | int = 0, expires_in_seconds: int = 300
+) -> str:
     """
     Generate a cryptographic timestamped token encoding document ID and authorized user.
     """
     signer = TimestampSigner(salt=SIGNER_SALT)
-    payload = json.dumps({
-        'doc_id': str(document_id),
-        'user_id': str(user_id),
-        'ttl': expires_in_seconds,
-    })
+    payload = json.dumps(
+        {
+            "doc_id": str(document_id),
+            "user_id": str(user_id),
+            "ttl": expires_in_seconds,
+        }
+    )
     return signer.sign(payload)
 
 

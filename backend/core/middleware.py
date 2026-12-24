@@ -22,7 +22,7 @@ class SecurityHeadersMiddleware(MiddlewareMixin):
     def process_response(self, request, response):
         # Content Security Policy
         if not settings.DEBUG:
-            response['Content-Security-Policy'] = (
+            response["Content-Security-Policy"] = (
                 "default-src 'self'; "
                 "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net; "
                 "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
@@ -35,19 +35,19 @@ class SecurityHeadersMiddleware(MiddlewareMixin):
             )
 
         # X-Content-Type-Options
-        response['X-Content-Type-Options'] = 'nosniff'
+        response["X-Content-Type-Options"] = "nosniff"
 
         # X-Frame-Options
-        response['X-Frame-Options'] = 'DENY'
+        response["X-Frame-Options"] = "DENY"
 
         # X-XSS-Protection (for legacy browsers)
-        response['X-XSS-Protection'] = '1; mode=block'
+        response["X-XSS-Protection"] = "1; mode=block"
 
         # Referrer Policy
-        response['Referrer-Policy'] = 'strict-origin-when-cross-origin'
+        response["Referrer-Policy"] = "strict-origin-when-cross-origin"
 
         # Permissions Policy (formerly Feature-Policy)
-        response['Permissions-Policy'] = (
+        response["Permissions-Policy"] = (
             "geolocation=(), "
             "microphone=(), "
             "camera=(), "
@@ -60,7 +60,9 @@ class SecurityHeadersMiddleware(MiddlewareMixin):
 
         # Strict-Transport-Security (HSTS) - only in production
         if not settings.DEBUG:
-            response['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains; preload'
+            response["Strict-Transport-Security"] = (
+                "max-age=31536000; includeSubDomains; preload"
+            )
 
         return response
 
@@ -84,7 +86,7 @@ class RequestLoggingMiddleware(MiddlewareMixin):
             )
 
     def process_response(self, request, response):
-        if hasattr(request, '_start_time'):
+        if hasattr(request, "_start_time"):
             duration = time.time() - request._start_time
 
             # Log slow requests
@@ -104,10 +106,19 @@ class RequestLoggingMiddleware(MiddlewareMixin):
 
         # Check for common attack patterns
         suspicious_patterns = [
-            '../', '..\\', '<script', 'javascript:',
-            'eval(', 'exec(', '__import__',
-            'union select', 'drop table', '; drop',
-            '/etc/passwd', '/proc/', 'cmd.exe'
+            "../",
+            "..\\",
+            "<script",
+            "javascript:",
+            "eval(",
+            "exec(",
+            "__import__",
+            "union select",
+            "drop table",
+            "; drop",
+            "/etc/passwd",
+            "/proc/",
+            "cmd.exe",
         ]
 
         for pattern in suspicious_patterns:
@@ -123,8 +134,12 @@ class RequestLoggingMiddleware(MiddlewareMixin):
 
     def _get_client_ip(self, request):
         """Get real client IP address"""
-        x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
-        ip = x_forwarded_for.split(',')[0] if x_forwarded_for else request.META.get('REMOTE_ADDR')
+        x_forwarded_for = request.META.get("HTTP_X_FORWARDED_FOR")
+        ip = (
+            x_forwarded_for.split(",")[0]
+            if x_forwarded_for
+            else request.META.get("REMOTE_ADDR")
+        )
         return ip
 
 
@@ -135,15 +150,13 @@ class IPWhitelistMiddleware(MiddlewareMixin):
 
     def process_request(self, request):
         # Only apply to admin paths in production
-        if not settings.DEBUG and request.path.startswith('/admin/'):
+        if not settings.DEBUG and request.path.startswith("/admin/"):
             ip = self._get_client_ip(request)
-            whitelist = getattr(settings, 'ADMIN_IP_WHITELIST', [])
+            whitelist = getattr(settings, "ADMIN_IP_WHITELIST", [])
 
             # If whitelist is configured and IP not in it
             if whitelist and ip not in whitelist:
-                logger.warning(
-                    f"Unauthorized admin access attempt from IP: {ip}"
-                )
+                logger.warning(f"Unauthorized admin access attempt from IP: {ip}")
                 return HttpResponseForbidden(
                     "Access denied: Your IP address is not authorized to access this resource."
                 )
@@ -152,11 +165,11 @@ class IPWhitelistMiddleware(MiddlewareMixin):
 
     def _get_client_ip(self, request):
         """Get real client IP address"""
-        x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
+        x_forwarded_for = request.META.get("HTTP_X_FORWARDED_FOR")
         if x_forwarded_for:
-            ip = x_forwarded_for.split(',')[0].strip()
+            ip = x_forwarded_for.split(",")[0].strip()
         else:
-            ip = request.META.get('REMOTE_ADDR')
+            ip = request.META.get("REMOTE_ADDR")
         return ip
 
 
@@ -174,10 +187,10 @@ class RateLimitMiddleware(MiddlewareMixin):
         ip = self._get_client_ip(request)
 
         # Different rate limits for different endpoints
-        if request.path.startswith('/api/auth/'):
+        if request.path.startswith("/api/auth/"):
             max_requests = 20
             window = 300  # 5 minutes
-        elif request.path.startswith('/api/'):
+        elif request.path.startswith("/api/"):
             max_requests = 100
             window = 60  # 1 minute
         else:
@@ -191,9 +204,7 @@ class RateLimitMiddleware(MiddlewareMixin):
                 f"Rate limit exceeded: IP={ip} Path={request.path} "
                 f"Requests={requests}/{max_requests}"
             )
-            return HttpResponseForbidden(
-                "Rate limit exceeded. Please try again later."
-            )
+            return HttpResponseForbidden("Rate limit exceeded. Please try again later.")
 
         # Increment counter
         cache.set(cache_key, requests + 1, window)
@@ -202,11 +213,11 @@ class RateLimitMiddleware(MiddlewareMixin):
 
     def _get_client_ip(self, request):
         """Get real client IP address"""
-        x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
+        x_forwarded_for = request.META.get("HTTP_X_FORWARDED_FOR")
         if x_forwarded_for:
-            ip = x_forwarded_for.split(',')[0].strip()
+            ip = x_forwarded_for.split(",")[0].strip()
         else:
-            ip = request.META.get('REMOTE_ADDR')
+            ip = request.META.get("REMOTE_ADDR")
         return ip
 
 
@@ -216,26 +227,27 @@ class ApiDeprecationMiddleware(MiddlewareMixin):
     Emits Deprecation, Sunset, and Link successor headers on legacy unversioned CRM endpoints
     while preserving non-breaking backward compatibility.
     """
+
     LEGACY_PREFIXES = (
-        '/api/contacts/',
-        '/api/leads/',
-        '/api/opportunities/',
-        '/api/tasks/',
-        '/api/communications/',
-        '/api/campaigns/',
-        '/api/documents/',
-        '/api/integrations/',
-        '/api/activity/',
-        '/api/reports/',
+        "/api/contacts/",
+        "/api/leads/",
+        "/api/opportunities/",
+        "/api/tasks/",
+        "/api/communications/",
+        "/api/campaigns/",
+        "/api/documents/",
+        "/api/integrations/",
+        "/api/activity/",
+        "/api/reports/",
     )
     SUNSET_DATE = "Thu, 31 Dec 2026 23:59:59 GMT"
 
     def process_response(self, request, response):
         path = request.path
         if any(path.startswith(prefix) for prefix in self.LEGACY_PREFIXES):
-            response['Deprecation'] = 'true'
-            response['Sunset'] = self.SUNSET_DATE
+            response["Deprecation"] = "true"
+            response["Sunset"] = self.SUNSET_DATE
             # Map legacy path to versioned successor
-            v1_path = path.replace('/api/', '/api/v1/', 1)
-            response['Link'] = f'<{v1_path}>; rel="successor-version"'
+            v1_path = path.replace("/api/", "/api/v1/", 1)
+            response["Link"] = f'<{v1_path}>; rel="successor-version"'
         return response

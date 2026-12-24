@@ -9,11 +9,11 @@ from .views import (
 )
 
 router = DefaultRouter()
-router.register(r'leads', LeadViewSet)
-router.register(r'activities', LeadActivityViewSet)
-router.register(r'assignment-rules', LeadAssignmentRuleViewSet)
-router.register(r'conversions', LeadConversionViewSet)
+router.register(r"leads", LeadViewSet)
+router.register(r"activities", LeadActivityViewSet)
+router.register(r"assignment-rules", LeadAssignmentRuleViewSet)
+router.register(r"conversions", LeadConversionViewSet)
 
 urlpatterns = [
-    path('', include(router.urls)),
+    path("", include(router.urls)),
 ]

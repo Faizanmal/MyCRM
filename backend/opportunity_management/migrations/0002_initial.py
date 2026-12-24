@@ -10,54 +10,82 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        ('contact_management', '0002_initial'),
-        ('opportunity_management', '0001_initial'),
+        ("contact_management", "0002_initial"),
+        ("opportunity_management", "0001_initial"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='opportunity',
-            name='assigned_to',
-            field=models.ForeignKey(blank=True, on_delete=django.db.models.deletion.SET_NULL, related_name='assigned_opportunities', to=settings.AUTH_USER_MODEL),
+            model_name="opportunity",
+            name="assigned_to",
+            field=models.ForeignKey(
+                blank=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name="assigned_opportunities",
+                to=settings.AUTH_USER_MODEL,
+            ),
         ),
         migrations.AddField(
-            model_name='opportunity',
-            name='contact',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='opportunities', to='contact_management.contact'),
+            model_name="opportunity",
+            name="contact",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="opportunities",
+                to="contact_management.contact",
+            ),
         ),
         migrations.AddField(
-            model_name='opportunity',
-            name='owner',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='owned_opportunities', to=settings.AUTH_USER_MODEL),
+            model_name="opportunity",
+            name="owner",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="owned_opportunities",
+                to=settings.AUTH_USER_MODEL,
+            ),
         ),
         migrations.AddField(
-            model_name='opportunityactivity',
-            name='opportunity',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='activities', to='opportunity_management.opportunity'),
+            model_name="opportunityactivity",
+            name="opportunity",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="activities",
+                to="opportunity_management.opportunity",
+            ),
         ),
         migrations.AddField(
-            model_name='opportunityactivity',
-            name='user',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to=settings.AUTH_USER_MODEL),
+            model_name="opportunityactivity",
+            name="user",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE, to=settings.AUTH_USER_MODEL
+            ),
         ),
         migrations.AddField(
-            model_name='opportunityproduct',
-            name='opportunity',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='products', to='opportunity_management.opportunity'),
+            model_name="opportunityproduct",
+            name="opportunity",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="products",
+                to="opportunity_management.opportunity",
+            ),
         ),
         migrations.AddField(
-            model_name='opportunitystage',
-            name='created_by',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to=settings.AUTH_USER_MODEL),
+            model_name="opportunitystage",
+            name="created_by",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE, to=settings.AUTH_USER_MODEL
+            ),
         ),
         migrations.AddField(
-            model_name='opportunityproduct',
-            name='product',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='opportunity_management.product'),
+            model_name="opportunityproduct",
+            name="product",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE,
+                to="opportunity_management.product",
+            ),
         ),
         migrations.AlterUniqueTogether(
-            name='opportunityproduct',
-            unique_together={('opportunity', 'product')},
+            name="opportunityproduct",
+            unique_together={("opportunity", "product")},
         ),
     ]

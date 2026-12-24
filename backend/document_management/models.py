@@ -10,7 +10,6 @@ try:
 except ImportError:
     magic = None
 from django.contrib.auth import get_user_model
-from django.core.exceptions import ValidationError
 from django.core.validators import FileExtensionValidator
 from django.db import models
 from django.utils import timezone
@@ -24,12 +23,13 @@ def validate_file_content(file):
         return
 
     from core.upload_security import validate_uploaded_file
+
     validate_uploaded_file(file)
 
 
 def document_upload_path(instance, filename):
     """Generate upload path for documents"""
-    ext = filename.split('.')[-1]
+    ext = filename.split(".")[-1]
     filename = f"{uuid.uuid4()}.{ext}"
 
     # Organize by entity type
@@ -47,22 +47,22 @@ class Document(models.Model):
     """Document storage with versioning"""
 
     CATEGORY_CHOICES = [
-        ('contract', 'Contract'),
-        ('proposal', 'Proposal'),
-        ('invoice', 'Invoice'),
-        ('presentation', 'Presentation'),
-        ('report', 'Report'),
-        ('email', 'Email'),
-        ('agreement', 'Agreement'),
-        ('identification', 'Identification'),
-        ('other', 'Other'),
+        ("contract", "Contract"),
+        ("proposal", "Proposal"),
+        ("invoice", "Invoice"),
+        ("presentation", "Presentation"),
+        ("report", "Report"),
+        ("email", "Email"),
+        ("agreement", "Agreement"),
+        ("identification", "Identification"),
+        ("other", "Other"),
     ]
 
     ACCESS_LEVEL_CHOICES = [
-        ('public', 'Public'),
-        ('internal', 'Internal'),
-        ('confidential', 'Confidential'),
-        ('restricted', 'Restricted'),
+        ("public", "Public"),
+        ("internal", "Internal"),
+        ("confidential", "Confidential"),
+        ("restricted", "Restricted"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -70,18 +70,33 @@ class Document(models.Model):
     # Document info
     name = models.CharField(max_length=255)
     description = models.TextField(blank=True)
-    category = models.CharField(max_length=50, choices=CATEGORY_CHOICES, default='other')
+    category = models.CharField(
+        max_length=50, choices=CATEGORY_CHOICES, default="other"
+    )
 
     # File
     file = models.FileField(
         upload_to=document_upload_path,
         validators=[
             FileExtensionValidator(
-                allowed_extensions=['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx',
-                                  'txt', 'csv', 'jpg', 'jpeg', 'png', 'gif']
+                allowed_extensions=[
+                    "pdf",
+                    "doc",
+                    "docx",
+                    "xls",
+                    "xlsx",
+                    "ppt",
+                    "pptx",
+                    "txt",
+                    "csv",
+                    "jpg",
+                    "jpeg",
+                    "png",
+                    "gif",
+                ]
             ),
-            validate_file_content
-        ]
+            validate_file_content,
+        ],
     )
     file_size = models.BigIntegerField(help_text="File size in bytes")
     mime_type = models.CharField(max_length=100)
@@ -89,48 +104,46 @@ class Document(models.Model):
     # Versioning
     version = models.IntegerField(default=1)
     parent_document = models.ForeignKey(
-        'self',
+        "self",
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='versions'
+        related_name="versions",
     )
 
     # Entity associations
     lead = models.ForeignKey(
-        'lead_management.Lead',
+        "lead_management.Lead",
         on_delete=models.CASCADE,
         null=True,
         blank=True,
-        related_name='documents'
+        related_name="documents",
     )
     contact = models.ForeignKey(
-        'contact_management.Contact',
+        "contact_management.Contact",
         on_delete=models.CASCADE,
         null=True,
         blank=True,
-        related_name='documents'
+        related_name="documents",
     )
     opportunity = models.ForeignKey(
-        'opportunity_management.Opportunity',
+        "opportunity_management.Opportunity",
         on_delete=models.CASCADE,
         null=True,
         blank=True,
-        related_name='documents'
+        related_name="documents",
     )
     organization = models.ForeignKey(
-        'multi_tenant.Organization',
+        "multi_tenant.Organization",
         on_delete=models.CASCADE,
         null=True,
         blank=True,
-        related_name='documents'
+        related_name="documents",
     )
 
     # Security
     access_level = models.CharField(
-        max_length=20,
-        choices=ACCESS_LEVEL_CHOICES,
-        default='internal'
+        max_length=20, choices=ACCESS_LEVEL_CHOICES, default="internal"
     )
 
     # OCR extracted text
@@ -150,16 +163,16 @@ class Document(models.Model):
     last_accessed = models.DateTimeField(null=True, blank=True)
 
     class Meta:
-        db_table = 'crm_documents'
-        verbose_name = 'Document'
-        verbose_name_plural = 'Documents'
-        ordering = ['-uploaded_at']
+        db_table = "crm_documents"
+        verbose_name = "Document"
+        verbose_name_plural = "Documents"
+        ordering = ["-uploaded_at"]
         indexes = [
-            models.Index(fields=['category', 'uploaded_at']),
-            models.Index(fields=['lead']),
-            models.Index(fields=['contact']),
-            models.Index(fields=['opportunity']),
-            models.Index(fields=['uploaded_by']),
+            models.Index(fields=["category", "uploaded_at"]),
+            models.Index(fields=["lead"]),
+            models.Index(fields=["contact"]),
+            models.Index(fields=["opportunity"]),
+            models.Index(fields=["uploaded_by"]),
         ]
 
     def __str__(self):
@@ -173,12 +186,12 @@ class Document(models.Model):
     @property
     def is_image(self):
         """Check if document is an image"""
-        return self.file_extension in ['.jpg', '.jpeg', '.png', '.gif']
+        return self.file_extension in [".jpg", ".jpeg", ".png", ".gif"]
 
     @property
     def is_pdf(self):
         """Check if document is a PDF"""
-        return self.file_extension == '.pdf'
+        return self.file_extension == ".pdf"
 
     @property
     def tenant(self):
@@ -188,20 +201,23 @@ class Document(models.Model):
     def tenant(self, value):
         self.organization = value
 
-    def save(self, *args, **kwargs):
+    def save(
+        self, *args, **kwargs
+    ):  # noqa: DJ012 - preserve established model method order
         """Auto-populate organization boundary if not already set"""
         if not self.organization_id:
             from multi_tenant.middleware import get_current_organization
+
             org = get_current_organization()
             if not org:
-                if self.lead and hasattr(self.lead, 'organization'):
+                if self.lead and hasattr(self.lead, "organization"):
                     org = self.lead.organization
-                elif self.contact and hasattr(self.contact, 'organization'):
+                elif self.contact and hasattr(self.contact, "organization"):
                     org = self.contact.organization
-                elif self.opportunity and hasattr(self.opportunity, 'organization'):
+                elif self.opportunity and hasattr(self.opportunity, "organization"):
                     org = self.opportunity.organization
                 elif self.uploaded_by:
-                    org = getattr(self.uploaded_by, 'organization', None)
+                    org = getattr(self.uploaded_by, "organization", None)
             if org:
                 self.organization = org
         super().save(*args, **kwargs)
@@ -221,7 +237,7 @@ class Document(models.Model):
             contact=self.contact,
             opportunity=self.opportunity,
             access_level=self.access_level,
-            uploaded_by=updated_by
+            uploaded_by=updated_by,
         )
         return new_version
 
@@ -230,13 +246,13 @@ class DocumentTemplate(models.Model):
     """Reusable document templates for proposals, contracts, etc."""
 
     TEMPLATE_TYPE_CHOICES = [
-        ('proposal', 'Proposal'),
-        ('contract', 'Contract'),
-        ('quote', 'Quote'),
-        ('invoice', 'Invoice'),
-        ('agreement', 'Agreement'),
-        ('letter', 'Letter'),
-        ('custom', 'Custom'),
+        ("proposal", "Proposal"),
+        ("contract", "Contract"),
+        ("quote", "Quote"),
+        ("invoice", "Invoice"),
+        ("agreement", "Agreement"),
+        ("letter", "Letter"),
+        ("custom", "Custom"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -246,28 +262,33 @@ class DocumentTemplate(models.Model):
     template_type = models.CharField(max_length=50, choices=TEMPLATE_TYPE_CHOICES)
 
     # Template file
-    file = models.FileField(upload_to='document_templates/')
+    file = models.FileField(upload_to="document_templates/")
 
     # Template variables for dynamic content
     variables = models.JSONField(
         default=list,
-        help_text="List of variables: ['client_name', 'amount', 'date', etc.]"
+        help_text="List of variables: ['client_name', 'amount', 'date', etc.]",
     )
 
     # Preview
-    thumbnail = models.ImageField(upload_to='template_thumbnails/', blank=True)
+    thumbnail = models.ImageField(upload_to="template_thumbnails/", blank=True)
 
     is_active = models.BooleanField(default=True)
 
-    created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name='document_management_templates')
+    created_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="document_management_templates",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'crm_document_templates'
-        verbose_name = 'Document Template'
-        verbose_name_plural = 'Document Templates'
-        ordering = ['-created_at']
+        db_table = "crm_document_templates"
+        verbose_name = "Document Template"
+        verbose_name_plural = "Document Templates"
+        ordering = ["-created_at"]
 
     def __str__(self):
         return f"{self.name} ({self.template_type})"
@@ -278,7 +299,9 @@ class DocumentShare(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
-    document = models.ForeignKey(Document, on_delete=models.CASCADE, related_name='shares')
+    document = models.ForeignKey(
+        Document, on_delete=models.CASCADE, related_name="shares"
+    )
 
     # Share details
     shared_with_email = models.EmailField()
@@ -301,10 +324,10 @@ class DocumentShare(models.Model):
     shared_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'crm_document_shares'
-        verbose_name = 'Document Share'
-        verbose_name_plural = 'Document Shares'
-        ordering = ['-shared_at']
+        db_table = "crm_document_shares"
+        verbose_name = "Document Share"
+        verbose_name_plural = "Document Shares"
+        ordering = ["-shared_at"]
 
     def __str__(self):
         return f"{self.document.name} shared with {self.shared_with_email}"
@@ -327,7 +350,9 @@ class DocumentComment(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
-    document = models.ForeignKey(Document, on_delete=models.CASCADE, related_name='comments')
+    document = models.ForeignKey(
+        Document, on_delete=models.CASCADE, related_name="comments"
+    )
 
     comment = models.TextField()
 
@@ -340,10 +365,10 @@ class DocumentComment(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'crm_document_comments'
-        verbose_name = 'Document Comment'
-        verbose_name_plural = 'Document Comments'
-        ordering = ['created_at']
+        db_table = "crm_document_comments"
+        verbose_name = "Document Comment"
+        verbose_name_plural = "Document Comments"
+        ordering = ["created_at"]
 
     def __str__(self):
         return f"Comment on {self.document.name} by {self.created_by}"
@@ -353,36 +378,37 @@ class DocumentApproval(models.Model):
     """Document approval workflow"""
 
     STATUS_CHOICES = [
-        ('pending', 'Pending'),
-        ('approved', 'Approved'),
-        ('rejected', 'Rejected'),
-        ('cancelled', 'Cancelled'),
+        ("pending", "Pending"),
+        ("approved", "Approved"),
+        ("rejected", "Rejected"),
+        ("cancelled", "Cancelled"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
-    document = models.ForeignKey(Document, on_delete=models.CASCADE, related_name='approvals')
+    document = models.ForeignKey(
+        Document, on_delete=models.CASCADE, related_name="approvals"
+    )
 
-    approver = models.ForeignKey(User, on_delete=models.CASCADE, related_name='document_approvals')
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
+    approver = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="document_approvals"
+    )
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending")
 
     comments = models.TextField(blank=True)
 
     requested_by = models.ForeignKey(
-        User,
-        on_delete=models.SET_NULL,
-        null=True,
-        related_name='approval_requests'
+        User, on_delete=models.SET_NULL, null=True, related_name="approval_requests"
     )
     requested_at = models.DateTimeField(auto_now_add=True)
     responded_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
-        db_table = 'crm_document_approvals'
-        verbose_name = 'Document Approval'
-        verbose_name_plural = 'Document Approvals'
-        ordering = ['-requested_at']
-        unique_together = ['document', 'approver']
+        db_table = "crm_document_approvals"
+        verbose_name = "Document Approval"
+        verbose_name_plural = "Document Approvals"
+        ordering = ["-requested_at"]
+        unique_together = ["document", "approver"]
 
     def __str__(self):
         return f"{self.document.name} approval by {self.approver} ({self.status})"

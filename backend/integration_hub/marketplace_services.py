@@ -18,19 +18,20 @@ from django.utils import timezone
 class MarketplaceService:
     """Service for marketplace operations"""
 
-    def search_apps(self, query: str = '', category: str = '',
-                   tags: list[str] = None) -> list[dict]:
+    def search_apps(
+        self, query: str = "", category: str = "", tags: list[str] = None
+    ) -> list[dict]:
         """Search marketplace apps"""
 
         from .marketplace_models import MarketplaceApp
 
-        apps = MarketplaceApp.objects.filter(status='published')
+        apps = MarketplaceApp.objects.filter(status="published")
 
         if query:
             apps = apps.filter(
-                Q(name__icontains=query) |
-                Q(tagline__icontains=query) |
-                Q(description__icontains=query)
+                Q(name__icontains=query)
+                | Q(tagline__icontains=query)
+                | Q(description__icontains=query)
             )
 
         if category:
@@ -47,9 +48,9 @@ class MarketplaceService:
 
         from .marketplace_models import MarketplaceApp
 
-        apps = MarketplaceApp.objects.filter(
-            status='published'
-        ).order_by('-rating_avg', '-install_count')[:limit]
+        apps = MarketplaceApp.objects.filter(status="published").order_by(
+            "-rating_avg", "-install_count"
+        )[:limit]
 
         return list(apps)
 
@@ -62,13 +63,13 @@ class MarketplaceService:
             app=app,
             user=user,
             defaults={
-                'status': 'active',
-                'config': config or {},
-            }
+                "status": "active",
+                "config": config or {},
+            },
         )
 
-        if not created and installation.status == 'uninstalled':
-            installation.status = 'active'
+        if not created and installation.status == "uninstalled":
+            installation.status = "active"
             installation.config = config or installation.config
             installation.uninstalled_at = None
             installation.save()
@@ -78,9 +79,9 @@ class MarketplaceService:
         app.save()
 
         return {
-            'installation_id': str(installation.id),
-            'status': installation.status,
-            'created': created,
+            "installation_id": str(installation.id),
+            "status": installation.status,
+            "created": created,
         }
 
     def uninstall_app(self, app, user) -> dict[str, Any]:
@@ -90,16 +91,16 @@ class MarketplaceService:
 
         try:
             installation = AppInstallation.objects.get(app=app, user=user)
-            installation.status = 'uninstalled'
+            installation.status = "uninstalled"
             installation.uninstalled_at = timezone.now()
             installation.save()
 
             app.install_count = max(0, app.install_count - 1)
             app.save()
 
-            return {'status': 'uninstalled'}
+            return {"status": "uninstalled"}
         except AppInstallation.DoesNotExist:
-            return {'error': 'App not installed'}
+            return {"error": "App not installed"}
 
     def get_oauth_url(self, app, user, redirect_uri: str) -> str:
         """Generate OAuth authorization URL"""
@@ -114,17 +115,18 @@ class MarketplaceService:
         ).hexdigest()[:32]
 
         params = {
-            'client_id': app.oauth_client_id,
-            'redirect_uri': redirect_uri,
-            'scope': ' '.join(app.oauth_scopes),
-            'state': state,
-            'response_type': 'code',
+            "client_id": app.oauth_client_id,
+            "redirect_uri": redirect_uri,
+            "scope": " ".join(app.oauth_scopes),
+            "state": state,
+            "response_type": "code",
         }
 
         return f"{app.oauth_authorize_url}?{urllib.parse.urlencode(params)}"
 
-    def exchange_oauth_code(self, app, user, code: str,
-                            redirect_uri: str) -> dict[str, Any]:
+    def exchange_oauth_code(
+        self, app, user, code: str, redirect_uri: str
+    ) -> dict[str, Any]:
         """Exchange OAuth code for tokens"""
 
         from .marketplace_models import AppInstallation
@@ -133,34 +135,36 @@ class MarketplaceService:
             response = requests.post(
                 app.oauth_token_url,
                 data={
-                    'client_id': app.oauth_client_id,
-                    'client_secret': app.oauth_client_secret,
-                    'code': code,
-                    'redirect_uri': redirect_uri,
-                    'grant_type': 'authorization_code',
+                    "client_id": app.oauth_client_id,
+                    "client_secret": app.oauth_client_secret,
+                    "code": code,
+                    "redirect_uri": redirect_uri,
+                    "grant_type": "authorization_code",
                 },
-                timeout=30
+                timeout=30,
             )
 
             if response.status_code == 200:
                 tokens = response.json()
 
                 installation = AppInstallation.objects.get(app=app, user=user)
-                installation.access_token = tokens.get('access_token', '')
-                installation.refresh_token = tokens.get('refresh_token', '')
+                installation.access_token = tokens.get("access_token", "")
+                installation.refresh_token = tokens.get("refresh_token", "")
 
-                expires_in = tokens.get('expires_in')
+                expires_in = tokens.get("expires_in")
                 if expires_in:
-                    installation.token_expires_at = timezone.now() + timedelta(seconds=expires_in)
+                    installation.token_expires_at = timezone.now() + timedelta(
+                        seconds=expires_in
+                    )
 
                 installation.save()
 
-                return {'status': 'success'}
+                return {"status": "success"}
             else:
-                return {'error': 'Failed to exchange code'}
+                return {"error": "Failed to exchange code"}
 
         except Exception as e:
-            return {'error': str(e)}
+            return {"error": str(e)}
 
 
 class WebhookBuilderService:
@@ -173,89 +177,143 @@ class WebhookBuilderService:
         """Build the event registry"""
 
         return {
-            'contact.created': {
-                'entity': 'contact',
-                'action': 'created',
-                'description': 'Triggered when a new contact is created',
-                'payload_fields': ['id', 'first_name', 'last_name', 'email', 'company', 'created_at'],
+            "contact.created": {
+                "entity": "contact",
+                "action": "created",
+                "description": "Triggered when a new contact is created",
+                "payload_fields": [
+                    "id",
+                    "first_name",
+                    "last_name",
+                    "email",
+                    "company",
+                    "created_at",
+                ],
             },
-            'contact.updated': {
-                'entity': 'contact',
-                'action': 'updated',
-                'description': 'Triggered when a contact is updated',
-                'payload_fields': ['id', 'first_name', 'last_name', 'email', 'company', 'updated_at', 'changes'],
+            "contact.updated": {
+                "entity": "contact",
+                "action": "updated",
+                "description": "Triggered when a contact is updated",
+                "payload_fields": [
+                    "id",
+                    "first_name",
+                    "last_name",
+                    "email",
+                    "company",
+                    "updated_at",
+                    "changes",
+                ],
             },
-            'contact.deleted': {
-                'entity': 'contact',
-                'action': 'deleted',
-                'description': 'Triggered when a contact is deleted',
-                'payload_fields': ['id', 'deleted_at'],
+            "contact.deleted": {
+                "entity": "contact",
+                "action": "deleted",
+                "description": "Triggered when a contact is deleted",
+                "payload_fields": ["id", "deleted_at"],
             },
-            'lead.created': {
-                'entity': 'lead',
-                'action': 'created',
-                'description': 'Triggered when a new lead is created',
-                'payload_fields': ['id', 'first_name', 'last_name', 'email', 'company', 'source', 'created_at'],
+            "lead.created": {
+                "entity": "lead",
+                "action": "created",
+                "description": "Triggered when a new lead is created",
+                "payload_fields": [
+                    "id",
+                    "first_name",
+                    "last_name",
+                    "email",
+                    "company",
+                    "source",
+                    "created_at",
+                ],
             },
-            'lead.qualified': {
-                'entity': 'lead',
-                'action': 'qualified',
-                'description': 'Triggered when a lead is qualified',
-                'payload_fields': ['id', 'first_name', 'last_name', 'qualified_at', 'qualification_score'],
+            "lead.qualified": {
+                "entity": "lead",
+                "action": "qualified",
+                "description": "Triggered when a lead is qualified",
+                "payload_fields": [
+                    "id",
+                    "first_name",
+                    "last_name",
+                    "qualified_at",
+                    "qualification_score",
+                ],
             },
-            'opportunity.created': {
-                'entity': 'opportunity',
-                'action': 'created',
-                'description': 'Triggered when an opportunity is created',
-                'payload_fields': ['id', 'name', 'amount', 'stage', 'owner', 'created_at'],
+            "opportunity.created": {
+                "entity": "opportunity",
+                "action": "created",
+                "description": "Triggered when an opportunity is created",
+                "payload_fields": [
+                    "id",
+                    "name",
+                    "amount",
+                    "stage",
+                    "owner",
+                    "created_at",
+                ],
             },
-            'opportunity.stage_changed': {
-                'entity': 'opportunity',
-                'action': 'stage_changed',
-                'description': 'Triggered when opportunity stage changes',
-                'payload_fields': ['id', 'name', 'previous_stage', 'new_stage', 'changed_at'],
+            "opportunity.stage_changed": {
+                "entity": "opportunity",
+                "action": "stage_changed",
+                "description": "Triggered when opportunity stage changes",
+                "payload_fields": [
+                    "id",
+                    "name",
+                    "previous_stage",
+                    "new_stage",
+                    "changed_at",
+                ],
             },
-            'opportunity.won': {
-                'entity': 'opportunity',
-                'action': 'won',
-                'description': 'Triggered when an opportunity is won',
-                'payload_fields': ['id', 'name', 'amount', 'closed_at'],
+            "opportunity.won": {
+                "entity": "opportunity",
+                "action": "won",
+                "description": "Triggered when an opportunity is won",
+                "payload_fields": ["id", "name", "amount", "closed_at"],
             },
-            'opportunity.lost': {
-                'entity': 'opportunity',
-                'action': 'lost',
-                'description': 'Triggered when an opportunity is lost',
-                'payload_fields': ['id', 'name', 'amount', 'lost_reason', 'closed_at'],
+            "opportunity.lost": {
+                "entity": "opportunity",
+                "action": "lost",
+                "description": "Triggered when an opportunity is lost",
+                "payload_fields": ["id", "name", "amount", "lost_reason", "closed_at"],
             },
-            'task.created': {
-                'entity': 'task',
-                'action': 'created',
-                'description': 'Triggered when a task is created',
-                'payload_fields': ['id', 'title', 'assigned_to', 'due_date', 'priority'],
+            "task.created": {
+                "entity": "task",
+                "action": "created",
+                "description": "Triggered when a task is created",
+                "payload_fields": [
+                    "id",
+                    "title",
+                    "assigned_to",
+                    "due_date",
+                    "priority",
+                ],
             },
-            'task.completed': {
-                'entity': 'task',
-                'action': 'completed',
-                'description': 'Triggered when a task is completed',
-                'payload_fields': ['id', 'title', 'completed_at', 'completed_by'],
+            "task.completed": {
+                "entity": "task",
+                "action": "completed",
+                "description": "Triggered when a task is completed",
+                "payload_fields": ["id", "title", "completed_at", "completed_by"],
             },
-            'email.sent': {
-                'entity': 'email',
-                'action': 'sent',
-                'description': 'Triggered when an email is sent',
-                'payload_fields': ['id', 'subject', 'to', 'from', 'sent_at'],
+            "email.sent": {
+                "entity": "email",
+                "action": "sent",
+                "description": "Triggered when an email is sent",
+                "payload_fields": ["id", "subject", "to", "from", "sent_at"],
             },
-            'email.opened': {
-                'entity': 'email',
-                'action': 'opened',
-                'description': 'Triggered when an email is opened',
-                'payload_fields': ['id', 'subject', 'opened_at', 'opened_by'],
+            "email.opened": {
+                "entity": "email",
+                "action": "opened",
+                "description": "Triggered when an email is opened",
+                "payload_fields": ["id", "subject", "opened_at", "opened_by"],
             },
-            'call.completed': {
-                'entity': 'call',
-                'action': 'completed',
-                'description': 'Triggered when a call is completed',
-                'payload_fields': ['id', 'contact', 'duration', 'outcome', 'completed_at'],
+            "call.completed": {
+                "entity": "call",
+                "action": "completed",
+                "description": "Triggered when a call is completed",
+                "payload_fields": [
+                    "id",
+                    "contact",
+                    "duration",
+                    "outcome",
+                    "completed_at",
+                ],
             },
         }
 
@@ -264,10 +322,12 @@ class WebhookBuilderService:
 
         events = []
         for event_name, event_info in self.event_registry.items():
-            events.append({
-                'name': event_name,
-                **event_info,
-            })
+            events.append(
+                {
+                    "name": event_name,
+                    **event_info,
+                }
+            )
         return events
 
     def create_webhook(self, user, config: dict) -> dict[str, Any]:
@@ -277,37 +337,37 @@ class WebhookBuilderService:
 
         webhook = CustomWebhook.objects.create(
             user=user,
-            name=config['name'],
-            description=config.get('description', ''),
-            url=config['url'],
-            method=config.get('method', 'POST'),
-            events=config.get('events', []),
-            auth_type=config.get('auth_type', 'none'),
-            auth_config=config.get('auth_config', {}),
-            custom_headers=config.get('custom_headers', {}),
-            payload_template=config.get('payload_template', ''),
-            conditions=config.get('conditions', []),
-            retry_enabled=config.get('retry_enabled', True),
+            name=config["name"],
+            description=config.get("description", ""),
+            url=config["url"],
+            method=config.get("method", "POST"),
+            events=config.get("events", []),
+            auth_type=config.get("auth_type", "none"),
+            auth_config=config.get("auth_config", {}),
+            custom_headers=config.get("custom_headers", {}),
+            payload_template=config.get("payload_template", ""),
+            conditions=config.get("conditions", []),
+            retry_enabled=config.get("retry_enabled", True),
         )
 
         return {
-            'webhook_id': str(webhook.id),
-            'name': webhook.name,
-            'status': 'created',
+            "webhook_id": str(webhook.id),
+            "name": webhook.name,
+            "status": "created",
         }
 
     def test_webhook(self, webhook) -> dict[str, Any]:
         """Test a webhook with sample payload"""
 
         sample_payload = {
-            'event': 'test',
-            'timestamp': timezone.now().isoformat(),
-            'data': {
-                'message': 'This is a test webhook delivery',
+            "event": "test",
+            "timestamp": timezone.now().isoformat(),
+            "data": {
+                "message": "This is a test webhook delivery",
             },
         }
 
-        return self.deliver_webhook(webhook, 'test', sample_payload)
+        return self.deliver_webhook(webhook, "test", sample_payload)
 
     def deliver_webhook(self, webhook, event: str, payload: dict) -> dict[str, Any]:
         """Deliver a webhook"""
@@ -316,27 +376,25 @@ class WebhookBuilderService:
 
         # Build headers
         headers = {
-            'Content-Type': 'application/json',
-            'User-Agent': 'MyCRM-Webhook/1.0',
-            'X-Webhook-Event': event,
-            'X-Webhook-ID': str(webhook.id),
+            "Content-Type": "application/json",
+            "User-Agent": "MyCRM-Webhook/1.0",
+            "X-Webhook-Event": event,
+            "X-Webhook-ID": str(webhook.id),
             **webhook.custom_headers,
         }
 
         # Add authentication
-        if webhook.auth_type == 'bearer':
-            headers['Authorization'] = f"Bearer {webhook.auth_config.get('token', '')}"
-        elif webhook.auth_type == 'api_key':
-            key_name = webhook.auth_config.get('header_name', 'X-API-Key')
-            headers[key_name] = webhook.auth_config.get('api_key', '')
-        elif webhook.auth_type == 'hmac':
-            secret = webhook.auth_config.get('secret', '')
+        if webhook.auth_type == "bearer":
+            headers["Authorization"] = f"Bearer {webhook.auth_config.get('token', '')}"
+        elif webhook.auth_type == "api_key":
+            key_name = webhook.auth_config.get("header_name", "X-API-Key")
+            headers[key_name] = webhook.auth_config.get("api_key", "")
+        elif webhook.auth_type == "hmac":
+            secret = webhook.auth_config.get("secret", "")
             signature = hmac.new(
-                secret.encode(),
-                json.dumps(payload).encode(),
-                hashlib.sha256
+                secret.encode(), json.dumps(payload).encode(), hashlib.sha256
             ).hexdigest()
-            headers['X-Webhook-Signature'] = f"sha256={signature}"
+            headers["X-Webhook-Signature"] = f"sha256={signature}"
 
         # Apply payload template if exists
         if webhook.payload_template:
@@ -357,19 +415,20 @@ class WebhookBuilderService:
             request_method=webhook.method,
             request_headers=headers,
             request_body=body,
-            status='pending',
+            status="pending",
         )
 
         # Deliver with SSRF protection
         start_time = timezone.now()
         try:
             from core.ssrf_protection import safe_requests_request
+
             response = safe_requests_request(
                 method=webhook.method,
                 url=webhook.url,
                 headers=headers,
                 data=body,
-                timeout=30
+                timeout=30,
             )
 
             duration = (timezone.now() - start_time).total_seconds() * 1000
@@ -378,13 +437,13 @@ class WebhookBuilderService:
             log.response_headers = dict(response.headers)
             log.response_body = response.text[:5000]  # Limit response size
             log.duration_ms = int(duration)
-            log.status = 'success' if response.status_code < 400 else 'failed'
+            log.status = "success" if response.status_code < 400 else "failed"
             log.save()
 
             # Update webhook stats
             webhook.total_triggers += 1
             webhook.last_triggered = timezone.now()
-            if log.status == 'success':
+            if log.status == "success":
                 webhook.successful_deliveries += 1
                 webhook.last_success = timezone.now()
             else:
@@ -393,13 +452,13 @@ class WebhookBuilderService:
             webhook.save()
 
             return {
-                'status': log.status,
-                'status_code': response.status_code,
-                'duration_ms': log.duration_ms,
+                "status": log.status,
+                "status_code": response.status_code,
+                "duration_ms": log.duration_ms,
             }
 
         except Exception as e:
-            log.status = 'failed'
+            log.status = "failed"
             log.error_message = str(e)
             log.save()
 
@@ -410,8 +469,8 @@ class WebhookBuilderService:
             webhook.save()
 
             return {
-                'status': 'failed',
-                'error': str(e),
+                "status": "failed",
+                "error": str(e),
             }
 
     def check_conditions(self, webhook, event: str, payload: dict) -> bool:
@@ -421,13 +480,13 @@ class WebhookBuilderService:
             return True
 
         for condition in webhook.conditions:
-            field = condition.get('field')
-            operator = condition.get('operator')
-            value = condition.get('value')
+            field = condition.get("field")
+            operator = condition.get("operator")
+            value = condition.get("value")
 
             # Get field value from payload
             field_value = payload
-            for key in field.split('.'):
+            for key in field.split("."):
                 if isinstance(field_value, dict):
                     field_value = field_value.get(key)
                 else:
@@ -435,19 +494,19 @@ class WebhookBuilderService:
                     break
 
             # Evaluate condition
-            if operator == 'equals':
+            if operator == "equals":
                 if field_value != value:
                     return False
-            elif operator == 'not_equals':
+            elif operator == "not_equals":
                 if field_value == value:
                     return False
-            elif operator == 'contains':
+            elif operator == "contains":
                 if value not in str(field_value):
                     return False
-            elif operator == 'greater_than':
+            elif operator == "greater_than":
                 if not (field_value and float(field_value) > float(value)):
                     return False
-            elif operator == 'less_than':
+            elif operator == "less_than":
                 if not (field_value and float(field_value) < float(value)):
                     return False
 
@@ -459,14 +518,15 @@ class RateLimitingService:
 
     def __init__(self):
         self.default_limits = {
-            'second': 10,
-            'minute': 100,
-            'hour': 1000,
-            'day': 10000,
+            "second": 10,
+            "minute": 100,
+            "hour": 1000,
+            "day": 10000,
         }
 
-    def check_rate_limit(self, user=None, api_key: str = None,
-                        endpoint: str = '/') -> dict[str, Any]:
+    def check_rate_limit(
+        self, user=None, api_key: str = None, endpoint: str = "/"
+    ) -> dict[str, Any]:
         """Check if rate limit is exceeded"""
 
         from .marketplace_models import APIRateLimit
@@ -475,23 +535,19 @@ class RateLimitingService:
         rate_limit = None
 
         if user:
-            rate_limit = APIRateLimit.objects.filter(
-                user=user,
-                is_active=True
-            ).first()
+            rate_limit = APIRateLimit.objects.filter(user=user, is_active=True).first()
         elif api_key:
             rate_limit = APIRateLimit.objects.filter(
-                api_key=api_key,
-                is_active=True
+                api_key=api_key, is_active=True
             ).first()
 
         if not rate_limit:
             # Use default limits
             return {
-                'allowed': True,
-                'limit': self.default_limits['hour'],
-                'remaining': self.default_limits['hour'],
-                'reset': (timezone.now() + timedelta(hours=1)).isoformat(),
+                "allowed": True,
+                "limit": self.default_limits["hour"],
+                "remaining": self.default_limits["hour"],
+                "reset": (timezone.now() + timedelta(hours=1)).isoformat(),
             }
 
         # Check if period has reset
@@ -511,15 +567,21 @@ class RateLimitingService:
         reset_time = rate_limit.period_start + period_duration
 
         return {
-            'allowed': not rate_limit.is_exceeded and remaining > 0,
-            'limit': rate_limit.requests_limit,
-            'remaining': remaining,
-            'reset': reset_time.isoformat(),
+            "allowed": not rate_limit.is_exceeded and remaining > 0,
+            "limit": rate_limit.requests_limit,
+            "remaining": remaining,
+            "reset": reset_time.isoformat(),
         }
 
-    def record_request(self, user=None, api_key: str = None,
-                      endpoint: str = '/', status_code: int = 200,
-                      response_time_ms: int = 0, ip_address: str = None) -> None:
+    def record_request(
+        self,
+        user=None,
+        api_key: str = None,
+        endpoint: str = "/",
+        status_code: int = 200,
+        response_time_ms: int = 0,
+        ip_address: str = None,
+    ) -> None:
         """Record an API request"""
 
         from .marketplace_models import APIRateLimit, APIUsageLog
@@ -529,7 +591,7 @@ class RateLimitingService:
             user=user,
             api_key=api_key,
             endpoint=endpoint,
-            method='GET',  # Would be passed in production
+            method="GET",  # Would be passed in production
             status_code=status_code,
             response_time_ms=response_time_ms,
             ip_address=ip_address,
@@ -538,14 +600,10 @@ class RateLimitingService:
         # Update rate limit counter
         rate_limit = None
         if user:
-            rate_limit = APIRateLimit.objects.filter(
-                user=user,
-                is_active=True
-            ).first()
+            rate_limit = APIRateLimit.objects.filter(user=user, is_active=True).first()
         elif api_key:
             rate_limit = APIRateLimit.objects.filter(
-                api_key=api_key,
-                is_active=True
+                api_key=api_key, is_active=True
             ).first()
 
         if rate_limit:
@@ -558,14 +616,14 @@ class RateLimitingService:
         """Get timedelta for period"""
 
         durations = {
-            'second': timedelta(seconds=1),
-            'minute': timedelta(minutes=1),
-            'hour': timedelta(hours=1),
-            'day': timedelta(days=1),
+            "second": timedelta(seconds=1),
+            "minute": timedelta(minutes=1),
+            "hour": timedelta(hours=1),
+            "day": timedelta(days=1),
         }
         return durations.get(period, timedelta(hours=1))
 
-    def get_usage_metrics(self, user=None, period: str = 'daily') -> dict[str, Any]:
+    def get_usage_metrics(self, user=None, period: str = "daily") -> dict[str, Any]:
         """Get API usage metrics"""
 
         from django.db.models import Max, Min
@@ -574,9 +632,9 @@ class RateLimitingService:
 
         timezone.now().date()
 
-        if period == 'hourly':
+        if period == "hourly":
             start = timezone.now() - timedelta(hours=1)
-        elif period == 'daily':
+        elif period == "daily":
             start = timezone.now() - timedelta(days=1)
         else:
             start = timezone.now() - timedelta(days=7)
@@ -586,10 +644,10 @@ class RateLimitingService:
             logs = logs.filter(user=user)
 
         metrics = logs.aggregate(
-            total=Count('id'),
-            avg_response_time=Avg('response_time_ms'),
-            max_response_time=Max('response_time_ms'),
-            min_response_time=Min('response_time_ms'),
+            total=Count("id"),
+            avg_response_time=Avg("response_time_ms"),
+            max_response_time=Max("response_time_ms"),
+            min_response_time=Min("response_time_ms"),
         )
 
         successful = logs.filter(status_code__lt=400).count()
@@ -598,30 +656,31 @@ class RateLimitingService:
 
         # Endpoint breakdown
         endpoint_breakdown = list(
-            logs.values('endpoint').annotate(count=Count('id')).order_by('-count')[:10]
+            logs.values("endpoint").annotate(count=Count("id")).order_by("-count")[:10]
         )
 
         # Status code breakdown
         status_breakdown = list(
-            logs.values('status_code').annotate(count=Count('id')).order_by('-count')
+            logs.values("status_code").annotate(count=Count("id")).order_by("-count")
         )
 
         return {
-            'period': period,
-            'start': start.isoformat(),
-            'total_requests': metrics['total'] or 0,
-            'successful_requests': successful,
-            'failed_requests': failed,
-            'rate_limited_requests': rate_limited,
-            'avg_response_time_ms': int(metrics['avg_response_time'] or 0),
-            'max_response_time_ms': metrics['max_response_time'] or 0,
-            'min_response_time_ms': metrics['min_response_time'] or 0,
-            'endpoint_breakdown': endpoint_breakdown,
-            'status_breakdown': status_breakdown,
+            "period": period,
+            "start": start.isoformat(),
+            "total_requests": metrics["total"] or 0,
+            "successful_requests": successful,
+            "failed_requests": failed,
+            "rate_limited_requests": rate_limited,
+            "avg_response_time_ms": int(metrics["avg_response_time"] or 0),
+            "max_response_time_ms": metrics["max_response_time"] or 0,
+            "min_response_time_ms": metrics["min_response_time"] or 0,
+            "endpoint_breakdown": endpoint_breakdown,
+            "status_breakdown": status_breakdown,
         }
 
-    def create_rate_limit(self, user=None, api_key: str = None,
-                         limit: int = 1000, period: str = 'hour') -> dict[str, Any]:
+    def create_rate_limit(
+        self, user=None, api_key: str = None, limit: int = 1000, period: str = "hour"
+    ) -> dict[str, Any]:
         """Create or update a rate limit"""
 
         from .marketplace_models import APIRateLimit
@@ -630,26 +689,26 @@ class RateLimitingService:
             rate_limit, created = APIRateLimit.objects.update_or_create(
                 user=user,
                 defaults={
-                    'requests_limit': limit,
-                    'period': period,
-                    'is_active': True,
-                }
+                    "requests_limit": limit,
+                    "period": period,
+                    "is_active": True,
+                },
             )
         elif api_key:
             rate_limit, created = APIRateLimit.objects.update_or_create(
                 api_key=api_key,
                 defaults={
-                    'requests_limit': limit,
-                    'period': period,
-                    'is_active': True,
-                }
+                    "requests_limit": limit,
+                    "period": period,
+                    "is_active": True,
+                },
             )
         else:
-            return {'error': 'User or API key required'}
+            return {"error": "User or API key required"}
 
         return {
-            'rate_limit_id': str(rate_limit.id),
-            'limit': rate_limit.requests_limit,
-            'period': rate_limit.period,
-            'created': created,
+            "rate_limit_id": str(rate_limit.id),
+            "limit": rate_limit.requests_limit,
+            "period": rate_limit.period,
+            "created": created,
         }

@@ -30,36 +30,35 @@ def daily_pipeline_snapshot():
 
     for user in User.objects.filter(is_active=True):
         # Get user's pipeline
-        pipeline = Opportunity.objects.filter(
-            owner=user
-        ).exclude(stage__in=['closed_won', 'closed_lost'])
+        pipeline = Opportunity.objects.filter(owner=user).exclude(
+            stage__in=["closed_won", "closed_lost"]
+        )
 
         if not pipeline.exists():
             continue
 
         # Calculate metrics
-        total = pipeline.aggregate(total=Sum('amount'))['total'] or 0
-        weighted = pipeline.aggregate(
-            total=Sum(F('amount') * F('probability') / 100)
-        )['total'] or 0
+        total = pipeline.aggregate(total=Sum("amount"))["total"] or 0
+        weighted = (
+            pipeline.aggregate(total=Sum(F("amount") * F("probability") / 100))["total"]
+            or 0
+        )
 
         # Stage breakdown
         stage_breakdown = {}
-        for stage in ['prospecting', 'qualification', 'proposal', 'negotiation']:
+        for stage in ["prospecting", "qualification", "proposal", "negotiation"]:
             stage_data = pipeline.filter(stage=stage).aggregate(
-                count=Count('id'),
-                value=Sum('amount')
+                count=Count("id"), value=Sum("amount")
             )
             stage_breakdown[stage] = {
-                'count': stage_data['count'],
-                'value': float(stage_data['value'] or 0)
+                "count": stage_data["count"],
+                "value": float(stage_data["value"] or 0),
             }
 
         # Get yesterday's snapshot for movement calculation
         yesterday = today - timedelta(days=1)
         prev_snapshot = PipelineSnapshot.objects.filter(
-            user=user,
-            snapshot_date=yesterday
+            user=user, snapshot_date=yesterday
         ).first()
 
         # Calculate movement (simplified)
@@ -68,25 +67,27 @@ def daily_pipeline_snapshot():
             new_pipeline = float(total) - float(prev_snapshot.total_pipeline)
 
         # Closed today
-        closed_won = Opportunity.objects.filter(
-            owner=user,
-            stage='closed_won',
-            actual_close_date=today
-        ).aggregate(total=Sum('amount'))['total'] or 0
+        closed_won = (
+            Opportunity.objects.filter(
+                owner=user, stage="closed_won", actual_close_date=today
+            ).aggregate(total=Sum("amount"))["total"]
+            or 0
+        )
 
-        closed_lost = Opportunity.objects.filter(
-            owner=user,
-            stage='closed_lost',
-            actual_close_date=today
-        ).aggregate(total=Sum('amount'))['total'] or 0
+        closed_lost = (
+            Opportunity.objects.filter(
+                owner=user, stage="closed_lost", actual_close_date=today
+            ).aggregate(total=Sum("amount"))["total"]
+            or 0
+        )
 
         # Win rate (last 90 days)
         closed_90d = Opportunity.objects.filter(
             owner=user,
-            stage__in=['closed_won', 'closed_lost'],
-            actual_close_date__gte=today - timedelta(days=90)
+            stage__in=["closed_won", "closed_lost"],
+            actual_close_date__gte=today - timedelta(days=90),
         )
-        won_count = closed_90d.filter(stage='closed_won').count()
+        won_count = closed_90d.filter(stage="closed_won").count()
         total_closed = closed_90d.count()
         win_rate = (won_count / total_closed * 100) if total_closed > 0 else 0
 
@@ -100,7 +101,7 @@ def daily_pipeline_snapshot():
             new_pipeline=max(0, new_pipeline),
             closed_won=closed_won,
             closed_lost=closed_lost,
-            avg_deal_size=pipeline.aggregate(avg=Avg('amount'))['avg'] or 0,
+            avg_deal_size=pipeline.aggregate(avg=Avg("amount"))["avg"] or 0,
             win_rate=win_rate,
         )
 
@@ -119,9 +120,7 @@ def score_all_deals():
 
     engine = DealScoringEngine()
 
-    opportunities = Opportunity.objects.exclude(
-        stage__in=['closed_won', 'closed_lost']
-    )
+    opportunities = Opportunity.objects.exclude(stage__in=["closed_won", "closed_lost"])
 
     scored = 0
     errors = 0
@@ -135,7 +134,7 @@ def score_all_deals():
             errors += 1
 
     logger.info(f"Scored {scored} deals, {errors} errors")
-    return {'scored': scored, 'errors': errors}
+    return {"scored": scored, "errors": errors}
 
 
 @shared_task
@@ -150,7 +149,7 @@ def scan_for_risk_alerts():
     alerts = engine.scan_deals_for_risks()
 
     logger.info(f"Created {len(alerts)} risk alerts")
-    return {'alerts_created': len(alerts)}
+    return {"alerts_created": len(alerts)}
 
 
 @shared_task
@@ -166,26 +165,19 @@ def generate_weekly_forecasts():
     today = timezone.now().date()
 
     # Get all users with active targets
-    targets = RevenueTarget.objects.filter(
-        start_date__lte=today,
-        end_date__gte=today
-    )
+    targets = RevenueTarget.objects.filter(start_date__lte=today, end_date__gte=today)
 
     forecasts_generated = 0
 
     for target in targets:
         try:
-            engine.generate_forecast(
-                target.user,
-                target.start_date,
-                target.end_date
-            )
+            engine.generate_forecast(target.user, target.start_date, target.end_date)
             forecasts_generated += 1
         except Exception as e:
             logger.error(f"Error generating forecast for {target.user}: {e}")
 
     logger.info(f"Generated forecasts for {forecasts_generated} users")
-    return {'forecasts_generated': forecasts_generated}
+    return {"forecasts_generated": forecasts_generated}
 
 
 @shared_task
@@ -204,31 +196,30 @@ def update_target_actuals():
 
     today = timezone.now().date()
 
-    targets = RevenueTarget.objects.filter(
-        start_date__lte=today,
-        end_date__gte=today
-    )
+    targets = RevenueTarget.objects.filter(start_date__lte=today, end_date__gte=today)
 
     for target in targets:
         # Calculate achieved
         achieved = Opportunity.objects.filter(
             owner=target.user,
-            stage='closed_won',
+            stage="closed_won",
             actual_close_date__gte=target.start_date,
-            actual_close_date__lte=target.end_date
-        ).aggregate(total=Sum('amount'))['total'] or Decimal('0')
+            actual_close_date__lte=target.end_date,
+        ).aggregate(total=Sum("amount"))["total"] or Decimal("0")
 
         # Calculate pipeline
         pipeline = Opportunity.objects.filter(
             owner=target.user,
             expected_close_date__gte=target.start_date,
-            expected_close_date__lte=target.end_date
-        ).exclude(stage__in=['closed_won', 'closed_lost'])
+            expected_close_date__lte=target.end_date,
+        ).exclude(stage__in=["closed_won", "closed_lost"])
 
-        total_pipeline = pipeline.aggregate(total=Sum('amount'))['total'] or Decimal('0')
-        weighted = pipeline.aggregate(
-            total=Sum(F('amount') * F('probability') / 100)
-        )['total'] or Decimal('0')
+        total_pipeline = pipeline.aggregate(total=Sum("amount"))["total"] or Decimal(
+            "0"
+        )
+        weighted = pipeline.aggregate(total=Sum(F("amount") * F("probability") / 100))[
+            "total"
+        ] or Decimal("0")
 
         target.achieved_amount = achieved
         target.pipeline_amount = total_pipeline

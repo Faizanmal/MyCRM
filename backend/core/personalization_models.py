@@ -16,11 +16,11 @@ class UserPreferenceProfile(models.Model):
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='preference_profile'
+        related_name="preference_profile",
     )
 
     # Dashboard preferences
-    default_dashboard = models.CharField(max_length=100, default='overview')
+    default_dashboard = models.CharField(max_length=100, default="overview")
     dashboard_layout = models.JSONField(default=dict)  # Widget positions and sizes
     pinned_widgets = ArrayField(models.CharField(max_length=100), default=list)
     hidden_widgets = ArrayField(models.CharField(max_length=100), default=list)
@@ -34,13 +34,17 @@ class UserPreferenceProfile(models.Model):
     # Display preferences
     list_density = models.CharField(
         max_length=20,
-        choices=[('compact', 'Compact'), ('comfortable', 'Comfortable'), ('spacious', 'Spacious')],
-        default='comfortable'
+        choices=[
+            ("compact", "Compact"),
+            ("comfortable", "Comfortable"),
+            ("spacious", "Spacious"),
+        ],
+        default="comfortable",
     )
     default_list_view = models.CharField(
         max_length=20,
-        choices=[('table', 'Table'), ('grid', 'Grid'), ('kanban', 'Kanban')],
-        default='table'
+        choices=[("table", "Table"), ("grid", "Grid"), ("kanban", "Kanban")],
+        default="table",
     )
     items_per_page = models.PositiveIntegerField(default=25)
 
@@ -49,8 +53,8 @@ class UserPreferenceProfile(models.Model):
     notification_quiet_hours = models.JSONField(default=dict)  # {start, end, timezone}
     notification_digest = models.CharField(
         max_length=20,
-        choices=[('realtime', 'Real-time'), ('hourly', 'Hourly'), ('daily', 'Daily')],
-        default='realtime'
+        choices=[("realtime", "Real-time"), ("hourly", "Hourly"), ("daily", "Daily")],
+        default="realtime",
     )
 
     # Smart features
@@ -66,9 +70,9 @@ class UserPreferenceProfile(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'personalization_user_preference_profile'
-        verbose_name = 'User Preference Profile'
-        verbose_name_plural = 'User Preference Profiles'
+        db_table = "personalization_user_preference_profile"
+        verbose_name = "User Preference Profile"
+        verbose_name_plural = "User Preference Profiles"
 
 
 class UserBehaviorEvent(models.Model):
@@ -78,7 +82,7 @@ class UserBehaviorEvent(models.Model):
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='behavior_events'
+        related_name="behavior_events",
     )
 
     # Event details
@@ -97,11 +101,11 @@ class UserBehaviorEvent(models.Model):
     timestamp = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'personalization_user_behavior_event'
+        db_table = "personalization_user_behavior_event"
         indexes = [
-            models.Index(fields=['user', 'timestamp']),
-            models.Index(fields=['event_type', 'timestamp']),
-            models.Index(fields=['session_id']),
+            models.Index(fields=["user", "timestamp"]),
+            models.Index(fields=["event_type", "timestamp"]),
+            models.Index(fields=["session_id"]),
         ]
 
 
@@ -112,7 +116,7 @@ class SmartDefault(models.Model):
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='smart_defaults'
+        related_name="smart_defaults",
     )
 
     # Context
@@ -125,7 +129,11 @@ class SmartDefault(models.Model):
     confidence = models.FloatField(default=0.0)  # 0-1 confidence score
     source = models.CharField(
         max_length=20,
-        choices=[('learned', 'AI Learned'), ('explicit', 'User Set'), ('org', 'Organization')]
+        choices=[
+            ("learned", "AI Learned"),
+            ("explicit", "User Set"),
+            ("org", "Organization"),
+        ],
     )
 
     # Usage tracking
@@ -138,8 +146,8 @@ class SmartDefault(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'personalization_smart_default'
-        unique_together = ['user', 'entity_type', 'field_name', 'context']
+        db_table = "personalization_smart_default"
+        unique_together = ["user", "entity_type", "field_name", "context"]
 
 
 class ContextualHelp(models.Model):
@@ -150,7 +158,9 @@ class ContextualHelp(models.Model):
     # Targeting
     page_pattern = models.CharField(max_length=200)  # Regex or glob pattern
     element_selector = models.CharField(max_length=200, blank=True)
-    user_segment = models.CharField(max_length=50, blank=True)  # new, intermediate, advanced
+    user_segment = models.CharField(
+        max_length=50, blank=True
+    )  # new, intermediate, advanced
 
     # Content
     title = models.CharField(max_length=200)
@@ -158,21 +168,28 @@ class ContextualHelp(models.Model):
     content_type = models.CharField(
         max_length=20,
         choices=[
-            ('tooltip', 'Tooltip'),
-            ('popover', 'Popover'),
-            ('modal', 'Modal'),
-            ('tour_step', 'Tour Step'),
-            ('inline', 'Inline Help'),
-        ]
+            ("tooltip", "Tooltip"),
+            ("popover", "Popover"),
+            ("modal", "Modal"),
+            ("tour_step", "Tour Step"),
+            ("inline", "Inline Help"),
+        ],
     )
 
     # Display settings
     trigger = models.CharField(
         max_length=20,
-        choices=[('hover', 'Hover'), ('click', 'Click'), ('auto', 'Automatic'), ('manual', 'Manual')],
-        default='auto'
+        choices=[
+            ("hover", "Hover"),
+            ("click", "Click"),
+            ("auto", "Automatic"),
+            ("manual", "Manual"),
+        ],
+        default="auto",
     )
-    position = models.CharField(max_length=20, default='bottom')  # top, bottom, left, right
+    position = models.CharField(
+        max_length=20, default="bottom"
+    )  # top, bottom, left, right
     delay_ms = models.PositiveIntegerField(default=0)
 
     # Targeting rules
@@ -193,8 +210,8 @@ class ContextualHelp(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'personalization_contextual_help'
-        ordering = ['-priority', 'title']
+        db_table = "personalization_contextual_help"
+        ordering = ["-priority", "title"]
 
 
 class UserHelpProgress(models.Model):
@@ -202,14 +219,10 @@ class UserHelpProgress(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name='help_progress'
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="help_progress"
     )
     help_content = models.ForeignKey(
-        ContextualHelp,
-        on_delete=models.CASCADE,
-        related_name='user_progress'
+        ContextualHelp, on_delete=models.CASCADE, related_name="user_progress"
     )
 
     seen_at = models.DateTimeField(auto_now_add=True)
@@ -217,8 +230,8 @@ class UserHelpProgress(models.Model):
     found_helpful = models.BooleanField(null=True)  # null = no feedback
 
     class Meta:
-        db_table = 'personalization_user_help_progress'
-        unique_together = ['user', 'help_content']
+        db_table = "personalization_user_help_progress"
+        unique_together = ["user", "help_content"]
 
 
 class OnboardingTour(models.Model):
@@ -234,12 +247,12 @@ class OnboardingTour(models.Model):
     target_audience = models.CharField(
         max_length=50,
         choices=[
-            ('all', 'All Users'),
-            ('new', 'New Users'),
-            ('role_based', 'Role Based'),
-            ('feature', 'Feature Users'),
+            ("all", "All Users"),
+            ("new", "New Users"),
+            ("role_based", "Role Based"),
+            ("feature", "Feature Users"),
         ],
-        default='new'
+        default="new",
     )
     target_roles = ArrayField(models.CharField(max_length=50), default=list)
 
@@ -253,7 +266,7 @@ class OnboardingTour(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'personalization_onboarding_tour'
+        db_table = "personalization_onboarding_tour"
 
 
 class OnboardingStep(models.Model):
@@ -261,9 +274,7 @@ class OnboardingStep(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     tour = models.ForeignKey(
-        OnboardingTour,
-        on_delete=models.CASCADE,
-        related_name='steps'
+        OnboardingTour, on_delete=models.CASCADE, related_name="steps"
     )
 
     order = models.PositiveIntegerField()
@@ -277,7 +288,7 @@ class OnboardingStep(models.Model):
     element_selector = models.CharField(max_length=200)
 
     # Display
-    position = models.CharField(max_length=20, default='bottom')
+    position = models.CharField(max_length=20, default="bottom")
     highlight_element = models.BooleanField(default=True)
     allow_interaction = models.BooleanField(default=False)
 
@@ -289,9 +300,9 @@ class OnboardingStep(models.Model):
     image_url = models.URLField(blank=True)
 
     class Meta:
-        db_table = 'personalization_onboarding_step'
-        ordering = ['tour', 'order']
-        unique_together = ['tour', 'order']
+        db_table = "personalization_onboarding_step"
+        ordering = ["tour", "order"]
+        unique_together = ["tour", "order"]
 
 
 class UserTourProgress(models.Model):
@@ -299,34 +310,30 @@ class UserTourProgress(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name='tour_progress'
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="tour_progress"
     )
     tour = models.ForeignKey(
-        OnboardingTour,
-        on_delete=models.CASCADE,
-        related_name='user_progress'
+        OnboardingTour, on_delete=models.CASCADE, related_name="user_progress"
     )
 
     current_step = models.PositiveIntegerField(default=0)
     status = models.CharField(
         max_length=20,
         choices=[
-            ('not_started', 'Not Started'),
-            ('in_progress', 'In Progress'),
-            ('completed', 'Completed'),
-            ('skipped', 'Skipped'),
+            ("not_started", "Not Started"),
+            ("in_progress", "In Progress"),
+            ("completed", "Completed"),
+            ("skipped", "Skipped"),
         ],
-        default='not_started'
+        default="not_started",
     )
 
     started_at = models.DateTimeField(null=True)
     completed_at = models.DateTimeField(null=True)
 
     class Meta:
-        db_table = 'personalization_user_tour_progress'
-        unique_together = ['user', 'tour']
+        db_table = "personalization_user_tour_progress"
+        unique_together = ["user", "tour"]
 
 
 class AdaptiveUIRule(models.Model):
@@ -358,8 +365,8 @@ class AdaptiveUIRule(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'personalization_adaptive_ui_rule'
-        ordering = ['-priority']
+        db_table = "personalization_adaptive_ui_rule"
+        ordering = ["-priority"]
 
 
 class UserInsight(models.Model):
@@ -367,9 +374,7 @@ class UserInsight(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name='insights'
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="insights"
     )
 
     insight_type = models.CharField(max_length=50)
@@ -387,12 +392,12 @@ class UserInsight(models.Model):
     status = models.CharField(
         max_length=20,
         choices=[
-            ('new', 'New'),
-            ('viewed', 'Viewed'),
-            ('acted', 'Acted Upon'),
-            ('dismissed', 'Dismissed'),
+            ("new", "New"),
+            ("viewed", "Viewed"),
+            ("acted", "Acted Upon"),
+            ("dismissed", "Dismissed"),
         ],
-        default='new'
+        default="new",
     )
 
     # Validity
@@ -402,8 +407,8 @@ class UserInsight(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'personalization_user_insight'
-        ordering = ['-created_at']
+        db_table = "personalization_user_insight"
+        ordering = ["-created_at"]
 
 
 class QuickAction(models.Model):
@@ -411,26 +416,24 @@ class QuickAction(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name='quick_actions'
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="quick_actions"
     )
 
     name = models.CharField(max_length=100)
-    icon = models.CharField(max_length=50, default='zap')
-    color = models.CharField(max_length=20, default='blue')
+    icon = models.CharField(max_length=50, default="zap")
+    color = models.CharField(max_length=20, default="blue")
 
     # Action definition
     action_type = models.CharField(
         max_length=30,
         choices=[
-            ('navigate', 'Navigate'),
-            ('create', 'Create Record'),
-            ('search', 'Search'),
-            ('filter', 'Apply Filter'),
-            ('command', 'Run Command'),
-            ('workflow', 'Start Workflow'),
-        ]
+            ("navigate", "Navigate"),
+            ("create", "Create Record"),
+            ("search", "Search"),
+            ("filter", "Apply Filter"),
+            ("command", "Run Command"),
+            ("workflow", "Start Workflow"),
+        ],
     )
     action_config = models.JSONField(default=dict)
 
@@ -446,5 +449,5 @@ class QuickAction(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'personalization_quick_action'
-        ordering = ['order', 'name']
+        db_table = "personalization_quick_action"
+        ordering = ["order", "name"]

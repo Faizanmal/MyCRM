@@ -24,7 +24,7 @@ class LeadScoringEngine:
         self.model = None
         self.scaler = StandardScaler()
         self.feature_names = []
-        self.model_type = 'random_forest'  # or 'gradient_boosting'
+        self.model_type = "random_forest"  # or 'gradient_boosting'
 
     def train_model(self, leads_queryset):
         """
@@ -52,18 +52,13 @@ class LeadScoringEngine:
         X_test_scaled = self.scaler.transform(X_test)
 
         # Train model
-        if self.model_type == 'random_forest':
+        if self.model_type == "random_forest":
             self.model = RandomForestClassifier(
-                n_estimators=100,
-                max_depth=10,
-                random_state=42
+                n_estimators=100, max_depth=10, random_state=42
             )
         else:
             self.model = GradientBoostingClassifier(
-                n_estimators=100,
-                learning_rate=0.1,
-                max_depth=5,
-                random_state=42
+                n_estimators=100, learning_rate=0.1, max_depth=5, random_state=42
             )
 
         self.model.fit(X_train_scaled, y_train)
@@ -73,17 +68,16 @@ class LeadScoringEngine:
         test_score = self.model.score(X_test_scaled, y_test)
 
         # Get feature importance
-        feature_importance = dict(zip(
-            self.feature_names,
-            self.model.feature_importances_, strict=False
-        ))
+        feature_importance = dict(
+            zip(self.feature_names, self.model.feature_importances_, strict=False)
+        )
 
         metrics = {
-            'train_accuracy': train_score,
-            'test_accuracy': test_score,
-            'feature_importance': feature_importance,
-            'training_samples': len(X_train),
-            'test_samples': len(X_test)
+            "train_accuracy": train_score,
+            "test_accuracy": test_score,
+            "feature_importance": feature_importance,
+            "training_samples": len(X_train),
+            "test_samples": len(X_test),
         }
 
         logger.info(f"Model trained with accuracy: {test_score:.2f}")
@@ -108,7 +102,9 @@ class LeadScoringEngine:
 
         # Scale and predict
         features_scaled = self.scaler.transform(features_array)
-        probability = self.model.predict_proba(features_scaled)[0][1]  # Probability of conversion
+        probability = self.model.predict_proba(features_scaled)[0][
+            1
+        ]  # Probability of conversion
 
         # Convert to 0-100 score
         score = int(probability * 100)
@@ -149,7 +145,7 @@ class LeadScoringEngine:
             X.append(features)
 
             # Label: 1 if converted, 0 if not
-            is_converted = hasattr(lead, 'status') and lead.status == 'converted'
+            is_converted = hasattr(lead, "status") and lead.status == "converted"
             y.append(1 if is_converted else 0)
 
         return np.array(X), np.array(y)
@@ -161,61 +157,61 @@ class LeadScoringEngine:
 
         # Lead source quality (encoded)
         source_scores = {
-            'website': 5,
-            'referral': 8,
-            'social_media': 4,
-            'email_campaign': 6,
-            'event': 7,
-            'other': 3
+            "website": 5,
+            "referral": 8,
+            "social_media": 4,
+            "email_campaign": 6,
+            "event": 7,
+            "other": 3,
         }
-        source = getattr(lead, 'source', 'other')
+        source = getattr(lead, "source", "other")
         features.append(source_scores.get(source, 3))
-        self.feature_names.append('source_score')
+        self.feature_names.append("source_score")
 
         # Lead age (days since creation)
-        if hasattr(lead, 'created_at'):
+        if hasattr(lead, "created_at"):
             age_days = (timezone.now() - lead.created_at).days
             features.append(age_days)
         else:
             features.append(0)
-        self.feature_names.append('age_days')
+        self.feature_names.append("age_days")
 
         # Company size indicator
-        company_size = getattr(lead, 'company_size', 0)
+        company_size = getattr(lead, "company_size", 0)
         features.append(company_size if isinstance(company_size, int) else 0)
-        self.feature_names.append('company_size')
+        self.feature_names.append("company_size")
 
         # Estimated value
-        estimated_value = getattr(lead, 'estimated_value', 0)
+        estimated_value = getattr(lead, "estimated_value", 0)
         features.append(float(estimated_value) if estimated_value else 0)
-        self.feature_names.append('estimated_value')
+        self.feature_names.append("estimated_value")
 
         # Engagement score (interactions count)
-        engagement = getattr(lead, 'interaction_count', 0)
+        engagement = getattr(lead, "interaction_count", 0)
         features.append(engagement)
-        self.feature_names.append('engagement_count')
+        self.feature_names.append("engagement_count")
 
         # Email provided
-        has_email = 1 if getattr(lead, 'email', None) else 0
+        has_email = 1 if getattr(lead, "email", None) else 0
         features.append(has_email)
-        self.feature_names.append('has_email')
+        self.feature_names.append("has_email")
 
         # Phone provided
-        has_phone = 1 if getattr(lead, 'phone', None) else 0
+        has_phone = 1 if getattr(lead, "phone", None) else 0
         features.append(has_phone)
-        self.feature_names.append('has_phone')
+        self.feature_names.append("has_phone")
 
         # Title/position indicator
-        title = getattr(lead, 'title', '').lower()
+        title = getattr(lead, "title", "").lower()
         title_score = 0
-        if any(kw in title for kw in ['ceo', 'president', 'owner', 'founder']):
+        if any(kw in title for kw in ["ceo", "president", "owner", "founder"]):
             title_score = 10
-        elif any(kw in title for kw in ['vp', 'director', 'manager']):
+        elif any(kw in title for kw in ["vp", "director", "manager"]):
             title_score = 7
-        elif any(kw in title for kw in ['lead', 'head']):
+        elif any(kw in title for kw in ["lead", "head"]):
             title_score = 5
         features.append(title_score)
-        self.feature_names.append('title_score')
+        self.feature_names.append("title_score")
 
         return features
 
@@ -224,21 +220,20 @@ class LeadScoringEngine:
         factors = []
 
         # Get feature importance
-        if self.model and hasattr(self.model, 'feature_importances_'):
-            importance_dict = dict(zip(
-                self.feature_names,
-                self.model.feature_importances_, strict=False
-            ))
+        if self.model and hasattr(self.model, "feature_importances_"):
+            importance_dict = dict(
+                zip(self.feature_names, self.model.feature_importances_, strict=False)
+            )
 
             # Sort by importance
             sorted_factors = sorted(
-                importance_dict.items(),
-                key=lambda x: x[1],
-                reverse=True
-            )[:5]  # Top 5 factors
+                importance_dict.items(), key=lambda x: x[1], reverse=True
+            )[
+                :5
+            ]  # Top 5 factors
 
             factors = [
-                {'factor': name, 'importance': float(importance)}
+                {"factor": name, "importance": float(importance)}
                 for name, importance in sorted_factors
             ]
 
@@ -251,19 +246,19 @@ class LeadScoringEngine:
         import joblib
 
         model_data = {
-            'model': self.model,
-            'scaler': self.scaler,
-            'feature_names': self.feature_names,
-            'model_type': self.model_type
+            "model": self.model,
+            "scaler": self.scaler,
+            "feature_names": self.feature_names,
+            "model_type": self.model_type,
         }
 
         # Save using joblib (more secure for sklearn objects)
         joblib.dump(model_data, filename)
 
         # Create checksum file for integrity verification
-        with open(filename, 'rb') as f:
+        with open(filename, "rb") as f:
             checksum = hashlib.sha256(f.read()).hexdigest()
-        with open(f"{filename}.sha256", 'w') as f:
+        with open(f"{filename}.sha256", "w") as f:
             f.write(checksum)
 
         logger.info(f"Model saved to {filename}")
@@ -280,7 +275,7 @@ class LeadScoringEngine:
         if os.path.exists(checksum_file):
             with open(checksum_file) as f:
                 expected_checksum = f.read().strip()
-            with open(filename, 'rb') as f:
+            with open(filename, "rb") as f:
                 actual_checksum = hashlib.sha256(f.read()).hexdigest()
             if expected_checksum != actual_checksum:
                 raise ValueError(f"Model file integrity check failed for {filename}")
@@ -288,10 +283,10 @@ class LeadScoringEngine:
         # Load using joblib (safer than pickle)
         model_data = joblib.load(filename)
 
-        self.model = model_data['model']
-        self.scaler = model_data['scaler']
-        self.feature_names = model_data['feature_names']
-        self.model_type = model_data['model_type']
+        self.model = model_data["model"]
+        self.scaler = model_data["scaler"]
+        self.feature_names = model_data["feature_names"]
+        self.model_type = model_data["model_type"]
 
         logger.info(f"Model loaded from {filename}")
 
@@ -300,38 +295,35 @@ class RuleBasedScoring:
     """Rule-based lead scoring as alternative/complement to ML"""
 
     DEFAULT_RULES = {
-        'source_quality': {
-            'referral': 20,
-            'website': 15,
-            'event': 18,
-            'social_media': 10,
-            'email_campaign': 12,
-            'other': 5
+        "source_quality": {
+            "referral": 20,
+            "website": 15,
+            "event": 18,
+            "social_media": 10,
+            "email_campaign": 12,
+            "other": 5,
         },
-        'company_size': {
-            'ranges': [
+        "company_size": {
+            "ranges": [
                 (0, 10, 5),
                 (11, 50, 10),
                 (51, 200, 15),
                 (201, 1000, 20),
-                (1001, float('inf'), 25)
+                (1001, float("inf"), 25),
             ]
         },
-        'engagement': {
-            'per_interaction': 2,
-            'max_points': 20
+        "engagement": {"per_interaction": 2, "max_points": 20},
+        "title_seniority": {
+            "c_level": 25,
+            "vp_director": 20,
+            "manager": 15,
+            "staff": 10,
+            "unknown": 5,
         },
-        'title_seniority': {
-            'c_level': 25,
-            'vp_director': 20,
-            'manager': 15,
-            'staff': 10,
-            'unknown': 5
+        "data_completeness": {
+            "per_field": 3,
+            "required_fields": ["email", "phone", "company", "title"],
         },
-        'data_completeness': {
-            'per_field': 3,
-            'required_fields': ['email', 'phone', 'company', 'title']
-        }
     }
 
     def __init__(self, custom_rules=None):
@@ -349,64 +341,64 @@ class RuleBasedScoring:
         total_score = 0
 
         # Source quality
-        source = getattr(lead, 'source', 'other')
-        source_score = self.rules['source_quality'].get(source, 5)
-        breakdown['source'] = source_score
+        source = getattr(lead, "source", "other")
+        source_score = self.rules["source_quality"].get(source, 5)
+        breakdown["source"] = source_score
         total_score += source_score
 
         # Company size
-        company_size = getattr(lead, 'company_size', 0)
+        company_size = getattr(lead, "company_size", 0)
         size_score = self._score_company_size(company_size)
-        breakdown['company_size'] = size_score
+        breakdown["company_size"] = size_score
         total_score += size_score
 
         # Engagement
-        engagement_count = getattr(lead, 'interaction_count', 0)
+        engagement_count = getattr(lead, "interaction_count", 0)
         engagement_score = min(
-            engagement_count * self.rules['engagement']['per_interaction'],
-            self.rules['engagement']['max_points']
+            engagement_count * self.rules["engagement"]["per_interaction"],
+            self.rules["engagement"]["max_points"],
         )
-        breakdown['engagement'] = engagement_score
+        breakdown["engagement"] = engagement_score
         total_score += engagement_score
 
         # Title seniority
-        title = getattr(lead, 'title', '').lower()
+        title = getattr(lead, "title", "").lower()
         title_score = self._score_title(title)
-        breakdown['title'] = title_score
+        breakdown["title"] = title_score
         total_score += title_score
 
         # Data completeness
         completeness_score = self._score_completeness(lead)
-        breakdown['completeness'] = completeness_score
+        breakdown["completeness"] = completeness_score
         total_score += completeness_score
 
         return total_score, breakdown
 
     def _score_company_size(self, size):
         """Score based on company size"""
-        for min_size, max_size, score in self.rules['company_size']['ranges']:
+        for min_size, max_size, score in self.rules["company_size"]["ranges"]:
             if min_size <= size <= max_size:
                 return score
         return 0
 
     def _score_title(self, title):
         """Score based on job title"""
-        if any(kw in title for kw in ['ceo', 'cto', 'cfo', 'president', 'owner']):
-            return self.rules['title_seniority']['c_level']
-        elif any(kw in title for kw in ['vp', 'vice president', 'director']):
-            return self.rules['title_seniority']['vp_director']
-        elif any(kw in title for kw in ['manager', 'lead', 'head']):
-            return self.rules['title_seniority']['manager']
+        if any(kw in title for kw in ["ceo", "cto", "cfo", "president", "owner"]):
+            return self.rules["title_seniority"]["c_level"]
+        elif any(kw in title for kw in ["vp", "vice president", "director"]):
+            return self.rules["title_seniority"]["vp_director"]
+        elif any(kw in title for kw in ["manager", "lead", "head"]):
+            return self.rules["title_seniority"]["manager"]
         elif title:
-            return self.rules['title_seniority']['staff']
-        return self.rules['title_seniority']['unknown']
+            return self.rules["title_seniority"]["staff"]
+        return self.rules["title_seniority"]["unknown"]
 
     def _score_completeness(self, lead):
         """Score based on data completeness"""
         score = 0
-        for field in self.rules['data_completeness']['required_fields']:
+        for field in self.rules["data_completeness"]["required_fields"]:
             if getattr(lead, field, None):
-                score += self.rules['data_completeness']['per_field']
+                score += self.rules["data_completeness"]["per_field"]
         return score
 
 
@@ -414,7 +406,7 @@ class LeadScoringManager:
     """Manage lead scoring operations"""
 
     @staticmethod
-    def update_lead_scores(leads_queryset=None, method='rule_based'):
+    def update_lead_scores(leads_queryset=None, method="rule_based"):
         """
         Update scores for all leads
 
@@ -428,25 +420,27 @@ class LeadScoringManager:
         from lead_management.models import Lead
 
         if leads_queryset is None:
-            leads_queryset = Lead.objects.filter(status__in=['new', 'contacted', 'qualified'])
+            leads_queryset = Lead.objects.filter(
+                status__in=["new", "contacted", "qualified"]
+            )
 
-        if method == 'ml':
+        if method == "ml":
             engine = LeadScoringEngine()
             # Load or train model
             try:
-                engine.load_model('lead_scoring_model.pkl')
+                engine.load_model("lead_scoring_model.pkl")
             except FileNotFoundError:
                 # Train new model
                 all_leads = Lead.objects.all()
                 engine.train_model(all_leads)
-                engine.save_model('lead_scoring_model.pkl')
+                engine.save_model("lead_scoring_model.pkl")
 
             results = engine.score_all_leads(leads_queryset)
 
             for lead, score, factors in results:
                 lead.score = score
                 lead.score_factors = factors
-                lead.save(update_fields=['score', 'score_factors'])
+                lead.save(update_fields=["score", "score_factors"])
 
         else:  # rule_based
             scorer = RuleBasedScoring()
@@ -455,7 +449,7 @@ class LeadScoringManager:
                 score, breakdown = scorer.score_lead(lead)
                 lead.score = min(score, 100)  # Cap at 100
                 lead.score_breakdown = breakdown
-                lead.save(update_fields=['score', 'score_breakdown'])
+                lead.save(update_fields=["score", "score_breakdown"])
 
         count = leads_queryset.count()
         logger.info(f"Updated scores for {count} leads using {method} method")
@@ -467,9 +461,8 @@ class LeadScoringManager:
         from lead_management.models import Lead
 
         return Lead.objects.filter(
-            score__gte=min_score,
-            status__in=['new', 'contacted', 'qualified']
-        ).order_by('-score')[:limit]
+            score__gte=min_score, status__in=["new", "contacted", "qualified"]
+        ).order_by("-score")[:limit]
 
     @staticmethod
     def get_scoring_analytics():
@@ -479,17 +472,18 @@ class LeadScoringManager:
         scored_leads = Lead.objects.filter(score__isnull=False)
 
         analytics = {
-            'total_scored': scored_leads.count(),
-            'average_score': scored_leads.aggregate(Avg('score'))['score__avg'],
-            'score_distribution': {
-                'hot': scored_leads.filter(score__gte=70).count(),
-                'warm': scored_leads.filter(score__gte=40, score__lt=70).count(),
-                'cold': scored_leads.filter(score__lt=40).count()
+            "total_scored": scored_leads.count(),
+            "average_score": scored_leads.aggregate(Avg("score"))["score__avg"],
+            "score_distribution": {
+                "hot": scored_leads.filter(score__gte=70).count(),
+                "warm": scored_leads.filter(score__gte=40, score__lt=70).count(),
+                "cold": scored_leads.filter(score__lt=40).count(),
             },
-            'by_source': list(scored_leads.values('source').annotate(
-                count=Count('id'),
-                avg_score=Avg('score')
-            ))
+            "by_source": list(
+                scored_leads.values("source").annotate(
+                    count=Count("id"), avg_score=Avg("score")
+                )
+            ),
         }
 
         return analytics

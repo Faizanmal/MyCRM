@@ -17,6 +17,7 @@ logger = logging.getLogger(__name__)
 @dataclass
 class EnrichmentResult:
     """Result from an enrichment operation"""
+
     success: bool
     provider: str
     data: dict
@@ -37,14 +38,16 @@ class EnrichmentEngine:
         """Load configured enrichment providers"""
         from .models import EnrichmentProvider
 
-        for provider in EnrichmentProvider.objects.filter(is_active=True, is_configured=True):
+        for provider in EnrichmentProvider.objects.filter(
+            is_active=True, is_configured=True
+        ):
             self.providers[provider.provider_type] = provider
 
     def enrich_person(self, email: str, domain: str | None = None) -> EnrichmentResult:
         """Enrich person data based on email"""
 
         if not domain:
-            domain = email.split('@')[1] if '@' in email else ''
+            domain = email.split("@")[1] if "@" in email else ""
 
         # Try each configured provider
         results = []
@@ -52,10 +55,9 @@ class EnrichmentEngine:
         for provider_type, provider in self.providers.items():
             if provider.can_enrich_person:
                 try:
-                    result = self._call_provider(provider, 'person', {
-                        'email': email,
-                        'domain': domain
-                    })
+                    result = self._call_provider(
+                        provider, "person", {"email": email, "domain": domain}
+                    )
                     if result.success:
                         results.append(result)
                 except Exception as e:
@@ -67,10 +69,10 @@ class EnrichmentEngine:
 
         return EnrichmentResult(
             success=False,
-            provider='none',
+            provider="none",
             data={},
             fields_enriched=[],
-            error='No provider could enrich this person'
+            error="No provider could enrich this person",
         )
 
     def enrich_company(self, domain: str) -> EnrichmentResult:
@@ -81,9 +83,9 @@ class EnrichmentEngine:
         for provider_type, provider in self.providers.items():
             if provider.can_enrich_company:
                 try:
-                    result = self._call_provider(provider, 'company', {
-                        'domain': domain
-                    })
+                    result = self._call_provider(
+                        provider, "company", {"domain": domain}
+                    )
                     if result.success:
                         results.append(result)
                 except Exception as e:
@@ -94,10 +96,10 @@ class EnrichmentEngine:
 
         return EnrichmentResult(
             success=False,
-            provider='none',
+            provider="none",
             data={},
             fields_enriched=[],
-            error='No provider could enrich this company'
+            error="No provider could enrich this company",
         )
 
     def verify_email(self, email: str) -> EnrichmentResult:
@@ -106,9 +108,9 @@ class EnrichmentEngine:
         for provider_type, provider in self.providers.items():
             if provider.can_verify_email:
                 try:
-                    result = self._call_provider(provider, 'email_verify', {
-                        'email': email
-                    })
+                    result = self._call_provider(
+                        provider, "email_verify", {"email": email}
+                    )
                     if result.success:
                         return result
                 except Exception as e:
@@ -123,32 +125,35 @@ class EnrichmentEngine:
         for provider_type, provider in self.providers.items():
             if provider.can_get_technographics:
                 try:
-                    result = self._call_provider(provider, 'technographics', {
-                        'domain': domain
-                    })
+                    result = self._call_provider(
+                        provider, "technographics", {"domain": domain}
+                    )
                     if result.success:
                         return result
                 except Exception as e:
-                    logger.error(f"Error getting technographics from {provider_type}: {e}")
+                    logger.error(
+                        f"Error getting technographics from {provider_type}: {e}"
+                    )
 
         return EnrichmentResult(
             success=False,
-            provider='none',
+            provider="none",
             data={},
             fields_enriched=[],
-            error='No provider available for technographics'
+            error="No provider available for technographics",
         )
 
-    def get_intent_signals(self, domain: str, topics: list[str] = None) -> EnrichmentResult:
+    def get_intent_signals(
+        self, domain: str, topics: list[str] = None
+    ) -> EnrichmentResult:
         """Get buyer intent signals for a company"""
 
         for provider_type, provider in self.providers.items():
             if provider.can_get_intent:
                 try:
-                    result = self._call_provider(provider, 'intent', {
-                        'domain': domain,
-                        'topics': topics or []
-                    })
+                    result = self._call_provider(
+                        provider, "intent", {"domain": domain, "topics": topics or []}
+                    )
                     if result.success:
                         return result
                 except Exception as e:
@@ -156,13 +161,15 @@ class EnrichmentEngine:
 
         return EnrichmentResult(
             success=False,
-            provider='none',
+            provider="none",
             data={},
             fields_enriched=[],
-            error='No provider available for intent signals'
+            error="No provider available for intent signals",
         )
 
-    def _call_provider(self, provider, operation: str, params: dict) -> EnrichmentResult:
+    def _call_provider(
+        self, provider, operation: str, params: dict
+    ) -> EnrichmentResult:
         """Call a specific provider's API"""
 
         start_time = timezone.now()
@@ -191,147 +198,173 @@ class EnrichmentEngine:
 
         return result
 
-    def _mock_provider_call(self, provider_type: str, operation: str, params: dict) -> EnrichmentResult:
+    def _mock_provider_call(
+        self, provider_type: str, operation: str, params: dict
+    ) -> EnrichmentResult:
         """Mock provider call for development/testing"""
 
         # Generate deterministic mock data based on input
-        if operation == 'person':
-            email = params.get('email', '')
-            domain = params.get('domain', '')
+        if operation == "person":
+            email = params.get("email", "")
+            domain = params.get("domain", "")
 
             # Generate mock person data
-            name_hash = hashlib.md5(email.encode()).hexdigest()[:8]
+            name_hash = hashlib.md5(email.encode(), usedforsecurity=False).hexdigest()[
+                :8
+            ]
 
             return EnrichmentResult(
                 success=True,
                 provider=provider_type,
                 data={
-                    'first_name': f'John_{name_hash[:4]}',
-                    'last_name': f'Doe_{name_hash[4:]}',
-                    'title': 'Product Manager',
-                    'seniority': 'Manager',
-                    'department': 'Product',
-                    'phone': f'+1-555-{name_hash[:3]}-{name_hash[3:7]}',
-                    'city': 'San Francisco',
-                    'state': 'California',
-                    'country': 'United States',
-                    'linkedin_url': f'https://linkedin.com/in/{name_hash}',
-                    'twitter_handle': f'@user_{name_hash[:6]}',
-                    'employment_history': [
+                    "first_name": f"John_{name_hash[:4]}",
+                    "last_name": f"Doe_{name_hash[4:]}",
+                    "title": "Product Manager",
+                    "seniority": "Manager",
+                    "department": "Product",
+                    "phone": f"+1-555-{name_hash[:3]}-{name_hash[3:7]}",
+                    "city": "San Francisco",
+                    "state": "California",
+                    "country": "United States",
+                    "linkedin_url": f"https://linkedin.com/in/{name_hash}",
+                    "twitter_handle": f"@user_{name_hash[:6]}",
+                    "employment_history": [
                         {
-                            'company': domain.split('.')[0].title(),
-                            'title': 'Product Manager',
-                            'start_date': '2022-01',
-                            'is_current': True
+                            "company": domain.split(".")[0].title(),
+                            "title": "Product Manager",
+                            "start_date": "2022-01",
+                            "is_current": True,
                         }
                     ],
-                    'skills': ['Product Management', 'Agile', 'Data Analysis']
+                    "skills": ["Product Management", "Agile", "Data Analysis"],
                 },
                 fields_enriched=[
-                    'first_name', 'last_name', 'title', 'seniority', 'department',
-                    'phone', 'city', 'state', 'country', 'linkedin_url',
-                    'twitter_handle', 'employment_history', 'skills'
-                ]
+                    "first_name",
+                    "last_name",
+                    "title",
+                    "seniority",
+                    "department",
+                    "phone",
+                    "city",
+                    "state",
+                    "country",
+                    "linkedin_url",
+                    "twitter_handle",
+                    "employment_history",
+                    "skills",
+                ],
             )
 
-        elif operation == 'company':
-            domain = params.get('domain', '')
-            domain_hash = hashlib.md5(domain.encode()).hexdigest()[:8]
+        elif operation == "company":
+            domain = params.get("domain", "")
+            domain_hash = hashlib.md5(
+                domain.encode(), usedforsecurity=False
+            ).hexdigest()[:8]
 
             return EnrichmentResult(
                 success=True,
                 provider=provider_type,
                 data={
-                    'name': domain.split('.')[0].title() + ' Inc.',
-                    'description': f'A leading company in the {domain} space.',
-                    'industry': 'Technology',
-                    'employee_count': int(domain_hash, 16) % 10000 + 100,
-                    'employee_range': '101-500',
-                    'annual_revenue': (int(domain_hash, 16) % 100) * 1000000,
-                    'founded_year': 2010 + (int(domain_hash[:2], 16) % 10),
-                    'headquarters_city': 'San Francisco',
-                    'headquarters_state': 'California',
-                    'headquarters_country': 'United States',
-                    'website': f'https://{domain}',
-                    'linkedin_url': f'https://linkedin.com/company/{domain.split(".")[0]}',
-                    'logo_url': f'https://logo.clearbit.com/{domain}',
-                    'technologies': ['Python', 'React', 'AWS', 'PostgreSQL'],
-                    'tech_categories': {
-                        'frontend': ['React'],
-                        'backend': ['Python'],
-                        'hosting': ['AWS'],
-                        'database': ['PostgreSQL']
-                    }
+                    "name": domain.split(".")[0].title() + " Inc.",
+                    "description": f"A leading company in the {domain} space.",
+                    "industry": "Technology",
+                    "employee_count": int(domain_hash, 16) % 10000 + 100,
+                    "employee_range": "101-500",
+                    "annual_revenue": (int(domain_hash, 16) % 100) * 1000000,
+                    "founded_year": 2010 + (int(domain_hash[:2], 16) % 10),
+                    "headquarters_city": "San Francisco",
+                    "headquarters_state": "California",
+                    "headquarters_country": "United States",
+                    "website": f"https://{domain}",
+                    "linkedin_url": f'https://linkedin.com/company/{domain.split(".")[0]}',
+                    "logo_url": f"https://logo.clearbit.com/{domain}",
+                    "technologies": ["Python", "React", "AWS", "PostgreSQL"],
+                    "tech_categories": {
+                        "frontend": ["React"],
+                        "backend": ["Python"],
+                        "hosting": ["AWS"],
+                        "database": ["PostgreSQL"],
+                    },
                 },
                 fields_enriched=[
-                    'name', 'description', 'industry', 'employee_count',
-                    'annual_revenue', 'founded_year', 'headquarters_city',
-                    'website', 'linkedin_url', 'logo_url', 'technologies'
-                ]
+                    "name",
+                    "description",
+                    "industry",
+                    "employee_count",
+                    "annual_revenue",
+                    "founded_year",
+                    "headquarters_city",
+                    "website",
+                    "linkedin_url",
+                    "logo_url",
+                    "technologies",
+                ],
             )
 
-        elif operation == 'email_verify':
-            email = params.get('email', '')
+        elif operation == "email_verify":
+            email = params.get("email", "")
 
             # Basic validation result
-            is_valid = '@' in email and '.' in email.split('@')[1]
-            domain = email.split('@')[1] if is_valid else ''
+            is_valid = "@" in email and "." in email.split("@")[1]
+            domain = email.split("@")[1] if is_valid else ""
 
             return EnrichmentResult(
                 success=True,
                 provider=provider_type,
                 data={
-                    'status': 'valid' if is_valid else 'invalid',
-                    'is_deliverable': is_valid,
-                    'is_smtp_valid': is_valid,
-                    'is_free_email': domain in ['gmail.com', 'yahoo.com', 'hotmail.com'],
-                    'is_role_email': email.split('@')[0] in ['info', 'support', 'sales', 'admin'],
-                    'is_disposable': False,
-                    'quality_score': 0.9 if is_valid else 0.1,
-                    'domain': domain
+                    "status": "valid" if is_valid else "invalid",
+                    "is_deliverable": is_valid,
+                    "is_smtp_valid": is_valid,
+                    "is_free_email": domain
+                    in ["gmail.com", "yahoo.com", "hotmail.com"],
+                    "is_role_email": email.split("@")[0]
+                    in ["info", "support", "sales", "admin"],
+                    "is_disposable": False,
+                    "quality_score": 0.9 if is_valid else 0.1,
+                    "domain": domain,
                 },
-                fields_enriched=['status', 'is_deliverable', 'quality_score']
+                fields_enriched=["status", "is_deliverable", "quality_score"],
             )
 
-        elif operation == 'technographics':
-            domain = params.get('domain', '')
+        elif operation == "technographics":
+            domain = params.get("domain", "")
 
             return EnrichmentResult(
                 success=True,
                 provider=provider_type,
                 data={
-                    'technologies': [
-                        {'name': 'Google Analytics', 'category': 'analytics'},
-                        {'name': 'Salesforce', 'category': 'crm'},
-                        {'name': 'HubSpot', 'category': 'marketing_automation'},
-                        {'name': 'AWS', 'category': 'hosting'},
-                        {'name': 'Stripe', 'category': 'payment'},
+                    "technologies": [
+                        {"name": "Google Analytics", "category": "analytics"},
+                        {"name": "Salesforce", "category": "crm"},
+                        {"name": "HubSpot", "category": "marketing_automation"},
+                        {"name": "AWS", "category": "hosting"},
+                        {"name": "Stripe", "category": "payment"},
                     ]
                 },
-                fields_enriched=['technologies']
+                fields_enriched=["technologies"],
             )
 
-        elif operation == 'intent':
+        elif operation == "intent":
             return EnrichmentResult(
                 success=True,
                 provider=provider_type,
                 data={
-                    'signals': [
+                    "signals": [
                         {
-                            'topic': 'CRM Software',
-                            'type': 'search',
-                            'strength': 'strong',
-                            'score': 75
+                            "topic": "CRM Software",
+                            "type": "search",
+                            "strength": "strong",
+                            "score": 75,
                         },
                         {
-                            'topic': 'Sales Automation',
-                            'type': 'content',
-                            'strength': 'moderate',
-                            'score': 55
-                        }
+                            "topic": "Sales Automation",
+                            "type": "content",
+                            "strength": "moderate",
+                            "score": 55,
+                        },
                     ]
                 },
-                fields_enriched=['intent_signals']
+                fields_enriched=["intent_signals"],
             )
 
         return EnrichmentResult(
@@ -339,10 +372,12 @@ class EnrichmentEngine:
             provider=provider_type,
             data={},
             fields_enriched=[],
-            error=f'Unknown operation: {operation}'
+            error=f"Unknown operation: {operation}",
         )
 
-    def _merge_person_results(self, results: list[EnrichmentResult]) -> EnrichmentResult:
+    def _merge_person_results(
+        self, results: list[EnrichmentResult]
+    ) -> EnrichmentResult:
         """Merge results from multiple providers for person enrichment"""
 
         merged_data = {}
@@ -359,12 +394,14 @@ class EnrichmentEngine:
 
         return EnrichmentResult(
             success=True,
-            provider=','.join(providers_used),
+            provider=",".join(providers_used),
             data=merged_data,
-            fields_enriched=list(all_fields)
+            fields_enriched=list(all_fields),
         )
 
-    def _merge_company_results(self, results: list[EnrichmentResult]) -> EnrichmentResult:
+    def _merge_company_results(
+        self, results: list[EnrichmentResult]
+    ) -> EnrichmentResult:
         """Merge results from multiple providers for company enrichment"""
 
         merged_data = {}
@@ -380,81 +417,102 @@ class EnrichmentEngine:
 
         return EnrichmentResult(
             success=True,
-            provider=','.join(providers_used),
+            provider=",".join(providers_used),
             data=merged_data,
-            fields_enriched=list(all_fields)
+            fields_enriched=list(all_fields),
         )
 
     def _basic_email_validation(self, email: str) -> EnrichmentResult:
         """Basic email validation without external provider"""
 
         # Simple regex validation
-        email_pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
+        email_pattern = r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$"
         is_valid = bool(re.match(email_pattern, email))
 
-        domain = email.split('@')[1] if '@' in email else ''
+        domain = email.split("@")[1] if "@" in email else ""
 
         # Check for common free email providers
-        free_providers = ['gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'aol.com']
+        free_providers = [
+            "gmail.com",
+            "yahoo.com",
+            "hotmail.com",
+            "outlook.com",
+            "aol.com",
+        ]
         is_free = domain.lower() in free_providers
 
         # Check for role-based emails
-        role_prefixes = ['info', 'support', 'sales', 'admin', 'contact', 'help', 'service']
-        is_role = email.split('@')[0].lower() in role_prefixes
+        role_prefixes = [
+            "info",
+            "support",
+            "sales",
+            "admin",
+            "contact",
+            "help",
+            "service",
+        ]
+        is_role = email.split("@")[0].lower() in role_prefixes
 
         return EnrichmentResult(
             success=True,
-            provider='basic_validation',
+            provider="basic_validation",
             data={
-                'status': 'valid' if is_valid else 'invalid',
-                'is_deliverable': None,  # Cannot determine without SMTP check
-                'is_free_email': is_free,
-                'is_role_email': is_role,
-                'is_disposable': False,  # Cannot determine without database
-                'quality_score': 0.7 if is_valid else 0.0,
-                'domain': domain
+                "status": "valid" if is_valid else "invalid",
+                "is_deliverable": None,  # Cannot determine without SMTP check
+                "is_free_email": is_free,
+                "is_role_email": is_role,
+                "is_disposable": False,  # Cannot determine without database
+                "quality_score": 0.7 if is_valid else 0.0,
+                "domain": domain,
             },
-            fields_enriched=['status', 'is_free_email', 'is_role_email', 'quality_score']
+            fields_enriched=[
+                "status",
+                "is_free_email",
+                "is_role_email",
+                "quality_score",
+            ],
         )
 
 
 class NewsEnrichmentEngine:
     """Engine for fetching and analyzing news"""
 
-    def fetch_company_news(self, company_name: str, domain: str, days_back: int = 30) -> list[dict]:
+    def fetch_company_news(
+        self, company_name: str, domain: str, days_back: int = 30
+    ) -> list[dict]:
         """Fetch recent news for a company"""
 
         # In production, this would call a news API
         # For now, return mock data
         return [
             {
-                'title': f'{company_name} Announces New Product Launch',
-                'summary': f'{company_name} has announced a new product targeting enterprise customers.',
-                'source_name': 'TechCrunch',
-                'source_url': f'https://techcrunch.com/{domain}-news',
-                'published_at': (timezone.now() - timedelta(days=5)).isoformat(),
-                'alert_type': 'product_launch',
-                'sentiment': 'positive',
-                'is_sales_trigger': True
+                "title": f"{company_name} Announces New Product Launch",
+                "summary": f"{company_name} has announced a new product targeting enterprise customers.",
+                "source_name": "TechCrunch",
+                "source_url": f"https://techcrunch.com/{domain}-news",
+                "published_at": (timezone.now() - timedelta(days=5)).isoformat(),
+                "alert_type": "product_launch",
+                "sentiment": "positive",
+                "is_sales_trigger": True,
             },
             {
-                'title': f'{company_name} Expands to European Market',
-                'summary': f'{company_name} opens new office in London as part of European expansion.',
-                'source_name': 'Business Insider',
-                'source_url': f'https://businessinsider.com/{domain}-expansion',
-                'published_at': (timezone.now() - timedelta(days=12)).isoformat(),
-                'alert_type': 'expansion',
-                'sentiment': 'positive',
-                'is_sales_trigger': True
-            }
+                "title": f"{company_name} Expands to European Market",
+                "summary": f"{company_name} opens new office in London as part of European expansion.",
+                "source_name": "Business Insider",
+                "source_url": f"https://businessinsider.com/{domain}-expansion",
+                "published_at": (timezone.now() - timedelta(days=12)).isoformat(),
+                "alert_type": "expansion",
+                "sentiment": "positive",
+                "is_sales_trigger": True,
+            },
         ]
 
     def analyze_sentiment(self, text: str) -> str:
         """Analyze sentiment of news text"""
 
         # Simple keyword-based sentiment analysis
-        positive_words = ['growth', 'success', 'launch', 'expansion', 'profit', 'award']
-        negative_words = ['layoff', 'decline', 'loss', 'lawsuit', 'problem', 'crisis']
+        positive_words = ["growth", "success", "launch", "expansion", "profit", "award"]
+        negative_words = ["layoff", "decline", "loss", "lawsuit", "problem", "crisis"]
 
         text_lower = text.lower()
 
@@ -462,17 +520,23 @@ class NewsEnrichmentEngine:
         negative_count = sum(1 for word in negative_words if word in text_lower)
 
         if positive_count > negative_count:
-            return 'positive'
+            return "positive"
         elif negative_count > positive_count:
-            return 'negative'
-        return 'neutral'
+            return "negative"
+        return "neutral"
 
     def is_sales_trigger(self, alert_type: str, sentiment: str) -> bool:
         """Determine if news is a sales trigger"""
 
-        trigger_types = ['funding', 'expansion', 'product_launch', 'executive_change', 'acquisition']
+        trigger_types = [
+            "funding",
+            "expansion",
+            "product_launch",
+            "executive_change",
+            "acquisition",
+        ]
 
-        return alert_type in trigger_types and sentiment in ['positive', 'neutral']
+        return alert_type in trigger_types and sentiment in ["positive", "neutral"]
 
 
 class SocialProfileEngine:
@@ -483,26 +547,26 @@ class SocialProfileEngine:
 
         # In production, this would use LinkedIn API or scraping service
         return {
-            'platform': 'linkedin',
-            'profile_url': linkedin_url,
-            'display_name': 'Professional User',
-            'headline': 'Building amazing products',
-            'connections_count': 500,
-            'recent_posts': [],
-            'interests': ['Technology', 'Sales', 'Marketing']
+            "platform": "linkedin",
+            "profile_url": linkedin_url,
+            "display_name": "Professional User",
+            "headline": "Building amazing products",
+            "connections_count": 500,
+            "recent_posts": [],
+            "interests": ["Technology", "Sales", "Marketing"],
         }
 
     def enrich_twitter(self, twitter_handle: str) -> dict:
         """Enrich from Twitter profile"""
 
         return {
-            'platform': 'twitter',
-            'username': twitter_handle,
-            'display_name': 'Twitter User',
-            'bio': 'Tweets about tech and business',
-            'followers_count': 1000,
-            'following_count': 500,
-            'recent_posts': []
+            "platform": "twitter",
+            "username": twitter_handle,
+            "display_name": "Twitter User",
+            "bio": "Tweets about tech and business",
+            "followers_count": 1000,
+            "following_count": 500,
+            "recent_posts": [],
         }
 
 
@@ -510,20 +574,20 @@ def calculate_enrichment_score(profile) -> int:
     """Calculate enrichment completeness score (0-100)"""
 
     fields_weights = {
-        'first_name': 5,
-        'last_name': 5,
-        'title': 10,
-        'phone': 5,
-        'city': 3,
-        'country': 3,
-        'linkedin_profile': 10,
-        'twitter_handle': 5,
-        'employment_history': 15,
-        'education': 10,
-        'skills': 10,
-        'work_email': 8,
-        'seniority': 6,
-        'department': 5
+        "first_name": 5,
+        "last_name": 5,
+        "title": 10,
+        "phone": 5,
+        "city": 3,
+        "country": 3,
+        "linkedin_profile": 10,
+        "twitter_handle": 5,
+        "employment_history": 15,
+        "education": 10,
+        "skills": 10,
+        "work_email": 8,
+        "seniority": 6,
+        "department": 5,
     }
 
     score = 0
@@ -544,21 +608,21 @@ def calculate_company_enrichment_score(company) -> int:
     """Calculate company enrichment completeness score (0-100)"""
 
     fields_weights = {
-        'name': 10,
-        'description': 5,
-        'industry': 8,
-        'employee_count': 8,
-        'annual_revenue': 10,
-        'founded_year': 5,
-        'headquarters_city': 5,
-        'headquarters_country': 5,
-        'website': 5,
-        'linkedin_url': 5,
-        'logo_url': 3,
-        'technologies': 10,
-        'key_people': 8,
-        'funding_total': 8,
-        'phone': 5
+        "name": 10,
+        "description": 5,
+        "industry": 8,
+        "employee_count": 8,
+        "annual_revenue": 10,
+        "founded_year": 5,
+        "headquarters_city": 5,
+        "headquarters_country": 5,
+        "website": 5,
+        "linkedin_url": 5,
+        "logo_url": 3,
+        "technologies": 10,
+        "key_people": 8,
+        "funding_total": 8,
+        "phone": 5,
     }
 
     score = 0

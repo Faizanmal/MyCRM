@@ -23,21 +23,21 @@ class VaultConfig:
     """Vault configuration settings"""
 
     def __init__(self):
-        self.addr = os.getenv('VAULT_ADDR', 'http://127.0.0.1:8200')
-        self.token = os.getenv('VAULT_TOKEN')
-        self.role_id = os.getenv('VAULT_ROLE_ID')
-        self.secret_id = os.getenv('VAULT_SECRET_ID')
-        self.namespace = os.getenv('VAULT_NAMESPACE', 'mycrm')
-        self.mount_point = os.getenv('VAULT_MOUNT_POINT', 'secret')
-        self.transit_mount = os.getenv('VAULT_TRANSIT_MOUNT', 'transit')
-        self.database_mount = os.getenv('VAULT_DATABASE_MOUNT', 'database')
-        self.pki_mount = os.getenv('VAULT_PKI_MOUNT', 'pki')
+        self.addr = os.getenv("VAULT_ADDR", "http://127.0.0.1:8200")
+        self.token = os.getenv("VAULT_TOKEN")
+        self.role_id = os.getenv("VAULT_ROLE_ID")
+        self.secret_id = os.getenv("VAULT_SECRET_ID")
+        self.namespace = os.getenv("VAULT_NAMESPACE", "mycrm")
+        self.mount_point = os.getenv("VAULT_MOUNT_POINT", "secret")
+        self.transit_mount = os.getenv("VAULT_TRANSIT_MOUNT", "transit")
+        self.database_mount = os.getenv("VAULT_DATABASE_MOUNT", "database")
+        self.pki_mount = os.getenv("VAULT_PKI_MOUNT", "pki")
 
         # TLS settings
-        self.ca_cert = os.getenv('VAULT_CACERT')
-        self.client_cert = os.getenv('VAULT_CLIENT_CERT')
-        self.client_key = os.getenv('VAULT_CLIENT_KEY')
-        self.skip_verify = os.getenv('VAULT_SKIP_VERIFY', 'false').lower() == 'true'
+        self.ca_cert = os.getenv("VAULT_CACERT")
+        self.client_cert = os.getenv("VAULT_CLIENT_CERT")
+        self.client_key = os.getenv("VAULT_CLIENT_KEY")
+        self.skip_verify = os.getenv("VAULT_SKIP_VERIFY", "false").lower() == "true"
 
 
 class VaultClient:
@@ -55,12 +55,12 @@ class VaultClient:
     def _get_headers(self) -> dict[str, str]:
         """Get request headers with token"""
         headers = {
-            'Content-Type': 'application/json',
+            "Content-Type": "application/json",
         }
         if self._token:
-            headers['X-Vault-Token'] = self._token
+            headers["X-Vault-Token"] = self._token
         if self.config.namespace:
-            headers['X-Vault-Namespace'] = self.config.namespace
+            headers["X-Vault-Namespace"] = self.config.namespace
         return headers
 
     def _request(self, method: str, path: str, data: dict | None = None) -> dict:
@@ -69,7 +69,9 @@ class VaultClient:
 
         url = f"{self.config.addr}/v1/{path}"
 
-        verify = self.config.ca_cert if self.config.ca_cert else not self.config.skip_verify
+        verify = (
+            self.config.ca_cert if self.config.ca_cert else not self.config.skip_verify
+        )
         cert = None
         if self.config.client_cert and self.config.client_key:
             cert = (self.config.client_cert, self.config.client_key)
@@ -82,7 +84,7 @@ class VaultClient:
                 json=data,
                 verify=verify,
                 cert=cert,
-                timeout=30
+                timeout=30,
             )
             response.raise_for_status()
             return response.json() if response.text else {}
@@ -95,14 +97,11 @@ class VaultClient:
         if not self.config.role_id or not self.config.secret_id:
             raise VaultError("AppRole credentials not configured")
 
-        data = {
-            'role_id': self.config.role_id,
-            'secret_id': self.config.secret_id
-        }
+        data = {"role_id": self.config.role_id, "secret_id": self.config.secret_id}
 
-        response = self._request('POST', 'auth/approle/login', data)
-        self._token = response['auth']['client_token']
-        lease_duration = response['auth']['lease_duration']
+        response = self._request("POST", "auth/approle/login", data)
+        self._token = response["auth"]["client_token"]
+        lease_duration = response["auth"]["lease_duration"]
         self._token_expires = datetime.now() + timedelta(seconds=lease_duration - 60)
 
         logger.info("Successfully authenticated with Vault using AppRole")
@@ -110,7 +109,7 @@ class VaultClient:
 
     def authenticate_kubernetes(self, role: str) -> str:
         """Authenticate using Kubernetes service account"""
-        jwt_path = '/var/run/secrets/kubernetes.io/serviceaccount/token'
+        jwt_path = "/var/run/secrets/kubernetes.io/serviceaccount/token"
 
         try:
             with open(jwt_path) as f:
@@ -118,14 +117,11 @@ class VaultClient:
         except FileNotFoundError:
             raise VaultError("Kubernetes service account token not found")
 
-        data = {
-            'role': role,
-            'jwt': jwt
-        }
+        data = {"role": role, "jwt": jwt}
 
-        response = self._request('POST', 'auth/kubernetes/login', data)
-        self._token = response['auth']['client_token']
-        lease_duration = response['auth']['lease_duration']
+        response = self._request("POST", "auth/kubernetes/login", data)
+        self._token = response["auth"]["client_token"]
+        lease_duration = response["auth"]["lease_duration"]
         self._token_expires = datetime.now() + timedelta(seconds=lease_duration - 60)
 
         logger.info("Successfully authenticated with Vault using Kubernetes")
@@ -134,15 +130,19 @@ class VaultClient:
     def ensure_authenticated(self):
         """Ensure we have a valid token"""
         with self._lock:
-            if self._token and self._token_expires and datetime.now() < self._token_expires:
+            if (
+                self._token
+                and self._token_expires
+                and datetime.now() < self._token_expires
+            ):
                 return
 
             # Try AppRole first
             if self.config.role_id and self.config.secret_id:
                 self.authenticate_approle()
             # Then try Kubernetes
-            elif os.path.exists('/var/run/secrets/kubernetes.io/serviceaccount/token'):
-                self.authenticate_kubernetes(os.getenv('VAULT_K8S_ROLE', 'mycrm'))
+            elif os.path.exists("/var/run/secrets/kubernetes.io/serviceaccount/token"):
+                self.authenticate_kubernetes(os.getenv("VAULT_K8S_ROLE", "mycrm"))
             elif self.config.token:
                 self._token = self.config.token
             else:
@@ -151,6 +151,7 @@ class VaultClient:
 
 class VaultError(Exception):
     """Vault-related errors"""
+
     pass
 
 
@@ -199,7 +200,7 @@ class VaultManager:
         self.config = VaultConfig()
         self.client = VaultClient(self.config)
         self._secret_cache = {}
-        self._cache_ttl = int(os.getenv('VAULT_CACHE_TTL', '300'))
+        self._cache_ttl = int(os.getenv("VAULT_CACHE_TTL", "300"))
         self._leases = {}
         self._initialized = True
 
@@ -235,8 +236,8 @@ class VaultManager:
             api_path += f"?version={version}"
 
         try:
-            response = self.client._request('GET', api_path)
-            data = response.get('data', {}).get('data', {})
+            response = self.client._request("GET", api_path)
+            data = response.get("data", {}).get("data", {})
 
             # Cache the result
             self._secret_cache[cache_key] = (datetime.now(), data)
@@ -247,7 +248,9 @@ class VaultManager:
             logger.error(f"Failed to get secret at {path}: {e}")
             raise VaultError(f"Failed to get secret: {e}")
 
-    def set_secret(self, path: str, data: dict[str, Any], cas: int | None = None) -> dict:
+    def set_secret(
+        self, path: str, data: dict[str, Any], cas: int | None = None
+    ) -> dict:
         """
         Write a secret to KV v2 secrets engine
 
@@ -263,12 +266,12 @@ class VaultManager:
 
         api_path = f"{self.config.mount_point}/data/{path}"
 
-        payload = {'data': data}
+        payload = {"data": data}
         if cas is not None:
-            payload['options'] = {'cas': cas}
+            payload["options"] = {"cas": cas}
 
         try:
-            response = self.client._request('POST', api_path, payload)
+            response = self.client._request("POST", api_path, payload)
 
             # Invalidate cache
             for key in list(self._secret_cache.keys()):
@@ -276,7 +279,7 @@ class VaultManager:
                     del self._secret_cache[key]
 
             logger.info(f"Written secret to path: {path}")
-            return response.get('data', {})
+            return response.get("data", {})
         except Exception as e:
             logger.error(f"Failed to write secret at {path}: {e}")
             raise VaultError(f"Failed to write secret: {e}")
@@ -293,11 +296,11 @@ class VaultManager:
 
         if versions:
             api_path = f"{self.config.mount_point}/delete/{path}"
-            payload = {'versions': versions}
-            self.client._request('POST', api_path, payload)
+            payload = {"versions": versions}
+            self.client._request("POST", api_path, payload)
         else:
             api_path = f"{self.config.mount_point}/data/{path}"
-            self.client._request('DELETE', api_path)
+            self.client._request("DELETE", api_path)
 
         # Invalidate cache
         for key in list(self._secret_cache.keys()):
@@ -306,15 +309,15 @@ class VaultManager:
 
         logger.info(f"Deleted secret at path: {path}")
 
-    def list_secrets(self, path: str = '') -> list[str]:
+    def list_secrets(self, path: str = "") -> list[str]:
         """List secrets at a path"""
         self.client.ensure_authenticated()
 
         api_path = f"{self.config.mount_point}/metadata/{path}"
 
         try:
-            response = self.client._request('LIST', api_path)
-            return response.get('data', {}).get('keys', [])
+            response = self.client._request("LIST", api_path)
+            return response.get("data", {}).get("keys", [])
         except Exception as e:
             logger.error(f"Failed to list secrets at {path}: {e}")
             return []
@@ -337,14 +340,15 @@ class VaultManager:
         self.client.ensure_authenticated()
 
         import base64
+
         encoded = base64.b64encode(plaintext.encode()).decode()
 
         api_path = f"{self.config.transit_mount}/encrypt/{key_name}"
-        payload = {'plaintext': encoded}
+        payload = {"plaintext": encoded}
 
         try:
-            response = self.client._request('POST', api_path, payload)
-            return response['data']['ciphertext']
+            response = self.client._request("POST", api_path, payload)
+            return response["data"]["ciphertext"]
         except Exception as e:
             logger.error(f"Transit encryption failed: {e}")
             raise VaultError(f"Encryption failed: {e}")
@@ -365,17 +369,17 @@ class VaultManager:
         import base64
 
         api_path = f"{self.config.transit_mount}/decrypt/{key_name}"
-        payload = {'ciphertext': ciphertext}
+        payload = {"ciphertext": ciphertext}
 
         try:
-            response = self.client._request('POST', api_path, payload)
-            encoded = response['data']['plaintext']
+            response = self.client._request("POST", api_path, payload)
+            encoded = response["data"]["plaintext"]
             return base64.b64decode(encoded).decode()
         except Exception as e:
             logger.error(f"Transit decryption failed: {e}")
             raise VaultError(f"Decryption failed: {e}")
 
-    def create_transit_key(self, key_name: str, key_type: str = 'aes256-gcm96'):
+    def create_transit_key(self, key_name: str, key_type: str = "aes256-gcm96"):
         """
         Create a new transit encryption key
 
@@ -386,10 +390,10 @@ class VaultManager:
         self.client.ensure_authenticated()
 
         api_path = f"{self.config.transit_mount}/keys/{key_name}"
-        payload = {'type': key_type}
+        payload = {"type": key_type}
 
         try:
-            self.client._request('POST', api_path, payload)
+            self.client._request("POST", api_path, payload)
             logger.info(f"Created transit key: {key_name}")
         except Exception as e:
             logger.error(f"Failed to create transit key: {e}")
@@ -402,7 +406,7 @@ class VaultManager:
         api_path = f"{self.config.transit_mount}/keys/{key_name}/rotate"
 
         try:
-            self.client._request('POST', api_path)
+            self.client._request("POST", api_path)
             logger.info(f"Rotated transit key: {key_name}")
         except Exception as e:
             logger.error(f"Failed to rotate transit key: {e}")
@@ -427,20 +431,21 @@ class VaultManager:
         api_path = f"{self.config.database_mount}/creds/{role}"
 
         try:
-            response = self.client._request('GET', api_path)
+            response = self.client._request("GET", api_path)
 
             creds = {
-                'username': response['data']['username'],
-                'password': response['data']['password'],
-                'lease_id': response['lease_id'],
-                'lease_duration': response['lease_duration']
+                "username": response["data"]["username"],
+                "password": response["data"]["password"],
+                "lease_id": response["lease_id"],
+                "lease_duration": response["lease_duration"],
             }
 
             # Track the lease
-            self._leases[response['lease_id']] = {
-                'type': 'database',
-                'role': role,
-                'expires': datetime.now() + timedelta(seconds=response['lease_duration'])
+            self._leases[response["lease_id"]] = {
+                "type": "database",
+                "role": role,
+                "expires": datetime.now()
+                + timedelta(seconds=response["lease_duration"]),
             }
 
             logger.info(f"Generated database credentials for role: {role}")
@@ -453,17 +458,16 @@ class VaultManager:
         """Renew a lease"""
         self.client.ensure_authenticated()
 
-        api_path = 'sys/leases/renew'
-        payload = {
-            'lease_id': lease_id,
-            'increment': increment
-        }
+        api_path = "sys/leases/renew"
+        payload = {"lease_id": lease_id, "increment": increment}
 
         try:
-            response = self.client._request('POST', api_path, payload)
+            response = self.client._request("POST", api_path, payload)
 
             if lease_id in self._leases:
-                self._leases[lease_id]['expires'] = datetime.now() + timedelta(seconds=response['lease_duration'])
+                self._leases[lease_id]["expires"] = datetime.now() + timedelta(
+                    seconds=response["lease_duration"]
+                )
 
             logger.info(f"Renewed lease: {lease_id}")
             return response
@@ -475,11 +479,11 @@ class VaultManager:
         """Revoke a lease"""
         self.client.ensure_authenticated()
 
-        api_path = 'sys/leases/revoke'
-        payload = {'lease_id': lease_id}
+        api_path = "sys/leases/revoke"
+        payload = {"lease_id": lease_id}
 
         try:
-            self.client._request('POST', api_path, payload)
+            self.client._request("POST", api_path, payload)
 
             if lease_id in self._leases:
                 del self._leases[lease_id]
@@ -493,8 +497,13 @@ class VaultManager:
     # PKI Certificates
     # =====================
 
-    def generate_certificate(self, role: str, common_name: str,
-                           ttl: str = '720h', alt_names: list[str] | None = None) -> dict:
+    def generate_certificate(
+        self,
+        role: str,
+        common_name: str,
+        ttl: str = "720h",
+        alt_names: list[str] | None = None,
+    ) -> dict:
         """
         Generate a PKI certificate
 
@@ -510,24 +519,21 @@ class VaultManager:
         self.client.ensure_authenticated()
 
         api_path = f"{self.config.pki_mount}/issue/{role}"
-        payload = {
-            'common_name': common_name,
-            'ttl': ttl
-        }
+        payload = {"common_name": common_name, "ttl": ttl}
 
         if alt_names:
-            payload['alt_names'] = ','.join(alt_names)
+            payload["alt_names"] = ",".join(alt_names)
 
         try:
-            response = self.client._request('POST', api_path, payload)
+            response = self.client._request("POST", api_path, payload)
 
             logger.info(f"Generated certificate for: {common_name}")
             return {
-                'certificate': response['data']['certificate'],
-                'private_key': response['data']['private_key'],
-                'ca_chain': response['data'].get('ca_chain', []),
-                'serial_number': response['data']['serial_number'],
-                'expiration': response['data']['expiration']
+                "certificate": response["data"]["certificate"],
+                "private_key": response["data"]["private_key"],
+                "ca_chain": response["data"].get("ca_chain", []),
+                "serial_number": response["data"]["serial_number"],
+                "expiration": response["data"]["expiration"],
             }
         except Exception as e:
             logger.error(f"Failed to generate certificate: {e}")
@@ -542,22 +548,16 @@ class VaultManager:
         import requests
 
         try:
-            response = requests.get(
-                f"{self.config.addr}/v1/sys/health",
-                timeout=5
-            )
+            response = requests.get(f"{self.config.addr}/v1/sys/health", timeout=5)
             return {
-                'initialized': response.json().get('initialized', False),
-                'sealed': response.json().get('sealed', True),
-                'standby': response.json().get('standby', False),
-                'version': response.json().get('version', 'unknown'),
-                'status': 'healthy' if response.status_code == 200 else 'unhealthy'
+                "initialized": response.json().get("initialized", False),
+                "sealed": response.json().get("sealed", True),
+                "standby": response.json().get("standby", False),
+                "version": response.json().get("version", "unknown"),
+                "status": "healthy" if response.status_code == 200 else "unhealthy",
             }
         except Exception as e:
-            return {
-                'status': 'unreachable',
-                'error': str(e)
-            }
+            return {"status": "unreachable", "error": str(e)}
 
     def get_django_settings(self) -> dict[str, Any]:
         """
@@ -565,7 +565,7 @@ class VaultManager:
         Useful for loading configuration at startup
         """
         try:
-            return self.get_secret('mycrm/django/settings')
+            return self.get_secret("mycrm/django/settings")
         except VaultError:
             logger.warning("Could not load Django settings from Vault, using defaults")
             return {}
@@ -573,7 +573,7 @@ class VaultManager:
     def get_api_keys(self) -> dict[str, str]:
         """Get all API keys from Vault"""
         try:
-            return self.get_secret('mycrm/api-keys')
+            return self.get_secret("mycrm/api-keys")
         except VaultError:
             logger.warning("Could not load API keys from Vault")
             return {}
@@ -624,7 +624,7 @@ class VaultDatabaseCredentials:
 
     def __enter__(self):
         self.creds = self.vault.get_database_credentials(self.role)
-        self.lease_id = self.creds['lease_id']
+        self.lease_id = self.creds["lease_id"]
         return self.creds
 
     def __exit__(self, exc_type, exc_val, exc_tb):

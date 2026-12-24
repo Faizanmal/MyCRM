@@ -1,1 +1,1 @@
-default_app_config = 'social_selling.apps.SocialSellingConfig'
+default_app_config = "social_selling.apps.SocialSellingConfig"

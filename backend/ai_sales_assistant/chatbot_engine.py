@@ -3,6 +3,8 @@ AI Sales Assistant - Conversational Chatbot Engine
 Handles natural language queries, CRM data analysis, and intelligent responses
 """
 
+# ruff: noqa: S311 - coaching tip selection is non-security randomness
+
 import json
 import os
 import re
@@ -17,18 +19,18 @@ class ChatbotEngine:
     """Core chatbot engine for CRM assistant"""
 
     def __init__(self):
-        self.openai_available = bool(os.environ.get('OPENAI_API_KEY'))
+        self.openai_available = bool(os.environ.get("OPENAI_API_KEY"))
         self.intent_handlers = {
-            'pipeline_query': self._handle_pipeline_query,
-            'deal_status': self._handle_deal_status,
-            'activity_summary': self._handle_activity_summary,
-            'forecast_query': self._handle_forecast_query,
-            'contact_lookup': self._handle_contact_lookup,
-            'task_query': self._handle_task_query,
-            'generate_content': self._handle_content_generation,
-            'coaching_request': self._handle_coaching_request,
-            'insight_request': self._handle_insight_request,
-            'action_suggestion': self._handle_action_suggestion,
+            "pipeline_query": self._handle_pipeline_query,
+            "deal_status": self._handle_deal_status,
+            "activity_summary": self._handle_activity_summary,
+            "forecast_query": self._handle_forecast_query,
+            "contact_lookup": self._handle_contact_lookup,
+            "task_query": self._handle_task_query,
+            "generate_content": self._handle_content_generation,
+            "coaching_request": self._handle_coaching_request,
+            "insight_request": self._handle_insight_request,
+            "action_suggestion": self._handle_action_suggestion,
         }
 
     def process_message(self, session, message: str, user) -> dict[str, Any]:
@@ -42,7 +44,9 @@ class ChatbotEngine:
 
         # Handle based on intent
         if intent in self.intent_handlers:
-            response = self.intent_handlers[intent](message, entities, crm_context, user)
+            response = self.intent_handlers[intent](
+                message, entities, crm_context, user
+            )
         else:
             response = self._handle_general_query(message, crm_context, user)
 
@@ -56,103 +60,103 @@ class ChatbotEngine:
 
         # Pipeline queries
         pipeline_patterns = [
-            r'pipeline|deals|opportunities',
-            r'how many deals|deal count',
-            r'pipeline value|total value',
-            r'stages?|funnel',
+            r"pipeline|deals|opportunities",
+            r"how many deals|deal count",
+            r"pipeline value|total value",
+            r"stages?|funnel",
         ]
         for pattern in pipeline_patterns:
             if re.search(pattern, message_lower):
-                return 'pipeline_query', entities
+                return "pipeline_query", entities
 
         # Deal status
         deal_patterns = [
-            r'deal\s+status|deal\s+update',
-            r'how is.+deal|deal.+doing',
-            r'risk.+deal|at.risk',
+            r"deal\s+status|deal\s+update",
+            r"how is.+deal|deal.+doing",
+            r"risk.+deal|at.risk",
         ]
         for pattern in deal_patterns:
             if re.search(pattern, message_lower):
-                return 'deal_status', entities
+                return "deal_status", entities
 
         # Activity summary
         activity_patterns = [
-            r'activities?|what.+(done|completed)',
-            r'my\s+(day|week|month)',
-            r'calls?|emails?|meetings?',
+            r"activities?|what.+(done|completed)",
+            r"my\s+(day|week|month)",
+            r"calls?|emails?|meetings?",
         ]
         for pattern in activity_patterns:
             if re.search(pattern, message_lower):
-                return 'activity_summary', entities
+                return "activity_summary", entities
 
         # Forecast
         forecast_patterns = [
-            r'forecast|prediction|quota',
-            r'will\s+(i|we)\s+(hit|make|reach)',
-            r'revenue|target',
+            r"forecast|prediction|quota",
+            r"will\s+(i|we)\s+(hit|make|reach)",
+            r"revenue|target",
         ]
         for pattern in forecast_patterns:
             if re.search(pattern, message_lower):
-                return 'forecast_query', entities
+                return "forecast_query", entities
 
         # Contact lookup
         contact_patterns = [
-            r'contact|person|who\s+is',
-            r'find\s+\w+|search\s+\w+',
+            r"contact|person|who\s+is",
+            r"find\s+\w+|search\s+\w+",
         ]
         for pattern in contact_patterns:
             if re.search(pattern, message_lower):
-                return 'contact_lookup', entities
+                return "contact_lookup", entities
 
         # Task queries
         task_patterns = [
-            r'tasks?|to.?do|pending',
-            r'what.+need|overdue',
+            r"tasks?|to.?do|pending",
+            r"what.+need|overdue",
         ]
         for pattern in task_patterns:
             if re.search(pattern, message_lower):
-                return 'task_query', entities
+                return "task_query", entities
 
         # Content generation
         content_patterns = [
-            r'write|draft|compose|generate',
-            r'email|script|message|post',
-            r'help\s+me\s+write',
+            r"write|draft|compose|generate",
+            r"email|script|message|post",
+            r"help\s+me\s+write",
         ]
         for pattern in content_patterns:
             if re.search(pattern, message_lower):
-                return 'generate_content', entities
+                return "generate_content", entities
 
         # Coaching
         coaching_patterns = [
-            r'advice|suggest|recommend|help',
-            r'how\s+(should|can|do)',
-            r'objection|handle|overcome',
+            r"advice|suggest|recommend|help",
+            r"how\s+(should|can|do)",
+            r"objection|handle|overcome",
         ]
         for pattern in coaching_patterns:
             if re.search(pattern, message_lower):
-                return 'coaching_request', entities
+                return "coaching_request", entities
 
         # Insights
         insight_patterns = [
-            r'insight|analysis|analyze|trend',
-            r'what\s+should\s+i\s+know',
-            r'important|priority',
+            r"insight|analysis|analyze|trend",
+            r"what\s+should\s+i\s+know",
+            r"important|priority",
         ]
         for pattern in insight_patterns:
             if re.search(pattern, message_lower):
-                return 'insight_request', entities
+                return "insight_request", entities
 
         # Actions
         action_patterns = [
-            r'what.+next|next.+action|should\s+i\s+do',
-            r'priorit|focus|urgent',
+            r"what.+next|next.+action|should\s+i\s+do",
+            r"priorit|focus|urgent",
         ]
         for pattern in action_patterns:
             if re.search(pattern, message_lower):
-                return 'action_suggestion', entities
+                return "action_suggestion", entities
 
-        return 'general', entities
+        return "general", entities
 
     def _build_crm_context(self, user, entities: dict) -> dict[str, Any]:
         """Build CRM context for the response"""
@@ -166,63 +170,65 @@ class ChatbotEngine:
         today - timedelta(days=30)
 
         context = {
-            'user': {
-                'name': user.get_full_name() or user.email,
-                'email': user.email,
+            "user": {
+                "name": user.get_full_name() or user.email,
+                "email": user.email,
             },
-            'pipeline': {},
-            'activities': {},
-            'tasks': {},
+            "pipeline": {},
+            "activities": {},
+            "tasks": {},
         }
 
         # Pipeline summary
         opportunities = Opportunity.objects.filter(owner=user, is_closed=False)
-        context['pipeline'] = {
-            'total_deals': opportunities.count(),
-            'total_value': float(opportunities.aggregate(Sum('amount'))['amount__sum'] or 0),
-            'by_stage': list(opportunities.values('stage').annotate(
-                count=Count('id'),
-                value=Sum('amount')
-            )),
-            'closing_this_month': opportunities.filter(
+        context["pipeline"] = {
+            "total_deals": opportunities.count(),
+            "total_value": float(
+                opportunities.aggregate(Sum("amount"))["amount__sum"] or 0
+            ),
+            "by_stage": list(
+                opportunities.values("stage").annotate(
+                    count=Count("id"), value=Sum("amount")
+                )
+            ),
+            "closing_this_month": opportunities.filter(
                 expected_close_date__month=today.month,
-                expected_close_date__year=today.year
+                expected_close_date__year=today.year,
             ).count(),
         }
 
         # Recent activities
         try:
             recent_activities = Activity.objects.filter(
-                user=user,
-                created_at__gte=week_ago
+                user=user, created_at__gte=week_ago
             ).count()
-            context['activities'] = {
-                'this_week': recent_activities,
+            context["activities"] = {
+                "this_week": recent_activities,
             }
         except Exception:
-            context['activities'] = {'this_week': 0}
+            context["activities"] = {"this_week": 0}
 
         # Tasks
         try:
             tasks = Task.objects.filter(assigned_to=user)
-            context['tasks'] = {
-                'pending': tasks.filter(status='pending').count(),
-                'overdue': tasks.filter(
-                    due_date__lt=today,
-                    status__in=['pending', 'in_progress']
+            context["tasks"] = {
+                "pending": tasks.filter(status="pending").count(),
+                "overdue": tasks.filter(
+                    due_date__lt=today, status__in=["pending", "in_progress"]
                 ).count(),
-                'due_today': tasks.filter(due_date=today).count(),
+                "due_today": tasks.filter(due_date=today).count(),
             }
         except Exception:
-            context['tasks'] = {'pending': 0, 'overdue': 0, 'due_today': 0}
+            context["tasks"] = {"pending": 0, "overdue": 0, "due_today": 0}
 
         return context
 
-    def _handle_pipeline_query(self, message: str, entities: dict,
-                                context: dict, user) -> dict[str, Any]:
+    def _handle_pipeline_query(
+        self, message: str, entities: dict, context: dict, user
+    ) -> dict[str, Any]:
         """Handle pipeline-related queries"""
 
-        pipeline = context['pipeline']
+        pipeline = context["pipeline"]
 
         response_text = f"""📊 **Your Pipeline Overview**
 
@@ -232,31 +238,34 @@ class ChatbotEngine:
 
 **By Stage:**"""
 
-        for stage in pipeline['by_stage']:
-            stage_name = stage['stage'].replace('_', ' ').title()
+        for stage in pipeline["by_stage"]:
+            stage_name = stage["stage"].replace("_", " ").title()
             response_text += f"\n• {stage_name}: {stage['count']} deals (${float(stage['value'] or 0):,.0f})"
 
         # Generate insights
         insights = []
-        if pipeline['closing_this_month'] > 0:
-            insights.append({
-                'type': 'info',
-                'text': f"You have {pipeline['closing_this_month']} deals expected to close this month."
-            })
+        if pipeline["closing_this_month"] > 0:
+            insights.append(
+                {
+                    "type": "info",
+                    "text": f"You have {pipeline['closing_this_month']} deals expected to close this month.",
+                }
+            )
 
         return {
-            'message_type': 'insight',
-            'content': response_text,
-            'metadata': {
-                'chart_type': 'pipeline_funnel',
-                'data': pipeline,
-                'insights': insights,
+            "message_type": "insight",
+            "content": response_text,
+            "metadata": {
+                "chart_type": "pipeline_funnel",
+                "data": pipeline,
+                "insights": insights,
             },
-            'attachments': [],
+            "attachments": [],
         }
 
-    def _handle_deal_status(self, message: str, entities: dict,
-                            context: dict, user) -> dict[str, Any]:
+    def _handle_deal_status(
+        self, message: str, entities: dict, context: dict, user
+    ) -> dict[str, Any]:
         """Handle deal status queries"""
 
         from opportunity_management.models import Opportunity
@@ -265,45 +274,50 @@ class ChatbotEngine:
         at_risk_deals = Opportunity.objects.filter(
             owner=user,
             is_closed=False,
-        ).order_by('-amount')[:5]
+        ).order_by("-amount")[:5]
 
         response_text = "🎯 **Deal Status Summary**\n\n"
 
         if at_risk_deals.exists():
             response_text += "**Top Active Deals:**\n"
             for deal in at_risk_deals:
-                response_text += f"• **{deal.name}**: ${float(deal.amount):,.0f} - {deal.stage}\n"
+                response_text += (
+                    f"• **{deal.name}**: ${float(deal.amount):,.0f} - {deal.stage}\n"
+                )
         else:
             response_text += "No active deals found."
 
         # Generate actions
         actions = []
         for deal in at_risk_deals[:3]:
-            actions.append({
-                'type': 'review',
-                'title': f'Review {deal.name}',
-                'entity_type': 'opportunity',
-                'entity_id': str(deal.id),
-            })
+            actions.append(
+                {
+                    "type": "review",
+                    "title": f"Review {deal.name}",
+                    "entity_type": "opportunity",
+                    "entity_id": str(deal.id),
+                }
+            )
 
         return {
-            'message_type': 'insight',
-            'content': response_text,
-            'metadata': {
-                'actions': actions,
+            "message_type": "insight",
+            "content": response_text,
+            "metadata": {
+                "actions": actions,
             },
-            'attachments': [
-                {'type': 'opportunity', 'id': str(d.id), 'name': d.name}
+            "attachments": [
+                {"type": "opportunity", "id": str(d.id), "name": d.name}
                 for d in at_risk_deals
             ],
         }
 
-    def _handle_activity_summary(self, message: str, entities: dict,
-                                  context: dict, user) -> dict[str, Any]:
+    def _handle_activity_summary(
+        self, message: str, entities: dict, context: dict, user
+    ) -> dict[str, Any]:
         """Handle activity summary queries"""
 
-        activities = context['activities']
-        tasks = context['tasks']
+        activities = context["activities"]
+        tasks = context["tasks"]
 
         response_text = f"""📅 **Your Activity Summary**
 
@@ -316,21 +330,24 @@ class ChatbotEngine:
 • Overdue: {tasks['overdue']}
 """
 
-        if tasks['overdue'] > 0:
-            response_text += f"\n⚠️ You have {tasks['overdue']} overdue tasks that need attention."
+        if tasks["overdue"] > 0:
+            response_text += (
+                f"\n⚠️ You have {tasks['overdue']} overdue tasks that need attention."
+            )
 
         return {
-            'message_type': 'insight',
-            'content': response_text,
-            'metadata': {
-                'activities': activities,
-                'tasks': tasks,
+            "message_type": "insight",
+            "content": response_text,
+            "metadata": {
+                "activities": activities,
+                "tasks": tasks,
             },
-            'attachments': [],
+            "attachments": [],
         }
 
-    def _handle_forecast_query(self, message: str, entities: dict,
-                               context: dict, user) -> dict[str, Any]:
+    def _handle_forecast_query(
+        self, message: str, entities: dict, context: dict, user
+    ) -> dict[str, Any]:
         """Handle forecast and quota queries"""
 
         from revenue_intelligence.models import RevenueTarget
@@ -340,14 +357,13 @@ class ChatbotEngine:
         # Get current quota
         try:
             target = RevenueTarget.objects.filter(
-                user=user,
-                period='monthly',
-                start_date__lte=today,
-                end_date__gte=today
+                user=user, period="monthly", start_date__lte=today, end_date__gte=today
             ).first()
 
             if target:
-                progress = (float(target.achieved_amount) / float(target.target_amount)) * 100
+                progress = (
+                    float(target.achieved_amount) / float(target.target_amount)
+                ) * 100
                 response_text = f"""📈 **Forecast & Quota Status**
 
 **Monthly Target:** ${float(target.target_amount):,.0f}
@@ -358,7 +374,7 @@ class ChatbotEngine:
 """
             else:
                 # Calculate from pipeline
-                pipeline_value = context['pipeline']['total_value']
+                pipeline_value = context["pipeline"]["total_value"]
                 response_text = f"""📈 **Pipeline Forecast**
 
 **Total Pipeline Value:** ${pipeline_value:,.0f}
@@ -367,34 +383,44 @@ class ChatbotEngine:
 💡 _Set up revenue targets for more detailed forecasting._
 """
         except Exception:
-            response_text = "Unable to load forecast data. Please check your revenue targets."
+            response_text = (
+                "Unable to load forecast data. Please check your revenue targets."
+            )
 
         return {
-            'message_type': 'insight',
-            'content': response_text,
-            'metadata': {
-                'chart_type': 'forecast_gauge',
+            "message_type": "insight",
+            "content": response_text,
+            "metadata": {
+                "chart_type": "forecast_gauge",
             },
-            'attachments': [],
+            "attachments": [],
         }
 
-    def _handle_contact_lookup(self, message: str, entities: dict,
-                               context: dict, user) -> dict[str, Any]:
+    def _handle_contact_lookup(
+        self, message: str, entities: dict, context: dict, user
+    ) -> dict[str, Any]:
         """Handle contact search and lookup"""
 
         from contact_management.models import Contact
 
         # Extract potential name from message
         # Simple extraction - in production would use NER
-        words = message.lower().replace('find', '').replace('search', '').replace('contact', '').strip().split()
-        search_term = ' '.join(words) if words else ''
+        words = (
+            message.lower()
+            .replace("find", "")
+            .replace("search", "")
+            .replace("contact", "")
+            .strip()
+            .split()
+        )
+        search_term = " ".join(words) if words else ""
 
         if search_term:
             contacts = Contact.objects.filter(
-                Q(first_name__icontains=search_term) |
-                Q(last_name__icontains=search_term) |
-                Q(company__icontains=search_term) |
-                Q(email__icontains=search_term)
+                Q(first_name__icontains=search_term)
+                | Q(last_name__icontains=search_term)
+                | Q(company__icontains=search_term)
+                | Q(email__icontains=search_term)
             )[:5]
 
             if contacts.exists():
@@ -410,14 +436,15 @@ class ChatbotEngine:
             response_text = "Please specify a name, company, or email to search for."
 
         return {
-            'message_type': 'text',
-            'content': response_text,
-            'metadata': {},
-            'attachments': [],
+            "message_type": "text",
+            "content": response_text,
+            "metadata": {},
+            "attachments": [],
         }
 
-    def _handle_task_query(self, message: str, entities: dict,
-                           context: dict, user) -> dict[str, Any]:
+    def _handle_task_query(
+        self, message: str, entities: dict, context: dict, user
+    ) -> dict[str, Any]:
         """Handle task-related queries"""
 
         from task_management.models import Task
@@ -426,9 +453,8 @@ class ChatbotEngine:
 
         # Get upcoming tasks
         tasks = Task.objects.filter(
-            assigned_to=user,
-            status__in=['pending', 'in_progress']
-        ).order_by('due_date')[:10]
+            assigned_to=user, status__in=["pending", "in_progress"]
+        ).order_by("due_date")[:10]
 
         response_text = "✅ **Your Tasks**\n\n"
 
@@ -469,17 +495,18 @@ class ChatbotEngine:
             response_text += "🎉 No pending tasks!"
 
         return {
-            'message_type': 'insight',
-            'content': response_text,
-            'metadata': {
-                'overdue_count': len(overdue),
-                'due_today_count': len(due_today),
+            "message_type": "insight",
+            "content": response_text,
+            "metadata": {
+                "overdue_count": len(overdue),
+                "due_today_count": len(due_today),
             },
-            'attachments': [],
+            "attachments": [],
         }
 
-    def _handle_content_generation(self, message: str, entities: dict,
-                                   context: dict, user) -> dict[str, Any]:
+    def _handle_content_generation(
+        self, message: str, entities: dict, context: dict, user
+    ) -> dict[str, Any]:
         """Handle content generation requests"""
 
         response_text = """✍️ **Content Generation**
@@ -496,20 +523,21 @@ _Example: "Write a follow-up email for the Acme Corp deal"_
 """
 
         return {
-            'message_type': 'suggestion',
-            'content': response_text,
-            'metadata': {
-                'quick_actions': [
-                    {'label': 'Write Email', 'action': 'generate_email'},
-                    {'label': 'Create Script', 'action': 'generate_script'},
-                    {'label': 'Social Post', 'action': 'generate_social'},
+            "message_type": "suggestion",
+            "content": response_text,
+            "metadata": {
+                "quick_actions": [
+                    {"label": "Write Email", "action": "generate_email"},
+                    {"label": "Create Script", "action": "generate_script"},
+                    {"label": "Social Post", "action": "generate_social"},
                 ],
             },
-            'attachments': [],
+            "attachments": [],
         }
 
-    def _handle_coaching_request(self, message: str, entities: dict,
-                                  context: dict, user) -> dict[str, Any]:
+    def _handle_coaching_request(
+        self, message: str, entities: dict, context: dict, user
+    ) -> dict[str, Any]:
         """Handle sales coaching requests"""
 
         # In production, this would use GPT-4 for personalized advice
@@ -520,6 +548,7 @@ _Example: "Write a follow-up email for the Acme Corp deal"_
         ]
 
         import random
+
         tip = random.choice(coaching_tips)
 
         response_text = f"""🎯 **Sales Coaching**
@@ -530,50 +559,58 @@ _Example: "Write a follow-up email for the Acme Corp deal"_
 """
 
         return {
-            'message_type': 'insight',
-            'content': response_text,
-            'metadata': {},
-            'attachments': [],
+            "message_type": "insight",
+            "content": response_text,
+            "metadata": {},
+            "attachments": [],
         }
 
-    def _handle_insight_request(self, message: str, entities: dict,
-                                 context: dict, user) -> dict[str, Any]:
+    def _handle_insight_request(
+        self, message: str, entities: dict, context: dict, user
+    ) -> dict[str, Any]:
         """Handle insight and analysis requests"""
 
-        pipeline = context['pipeline']
-        tasks = context['tasks']
+        pipeline = context["pipeline"]
+        tasks = context["tasks"]
 
         insights = []
 
         # Generate insights based on data
-        if pipeline['total_deals'] > 0:
-            avg_deal = pipeline['total_value'] / pipeline['total_deals']
+        if pipeline["total_deals"] > 0:
+            avg_deal = pipeline["total_value"] / pipeline["total_deals"]
             insights.append(f"Your average deal size is ${avg_deal:,.0f}")
 
-        if tasks['overdue'] > 0:
-            insights.append(f"⚠️ You have {tasks['overdue']} overdue tasks that may be impacting deals")
+        if tasks["overdue"] > 0:
+            insights.append(
+                f"⚠️ You have {tasks['overdue']} overdue tasks that may be impacting deals"
+            )
 
-        if pipeline['closing_this_month'] > 0:
-            insights.append(f"Focus on {pipeline['closing_this_month']} deals closing this month")
+        if pipeline["closing_this_month"] > 0:
+            insights.append(
+                f"Focus on {pipeline['closing_this_month']} deals closing this month"
+            )
 
         response_text = "💡 **Key Insights**\n\n"
         for insight in insights:
             response_text += f"• {insight}\n"
 
         if not insights:
-            response_text += "No significant insights at this time. Keep up the good work!"
+            response_text += (
+                "No significant insights at this time. Keep up the good work!"
+            )
 
         return {
-            'message_type': 'insight',
-            'content': response_text,
-            'metadata': {
-                'insights': insights,
+            "message_type": "insight",
+            "content": response_text,
+            "metadata": {
+                "insights": insights,
             },
-            'attachments': [],
+            "attachments": [],
         }
 
-    def _handle_action_suggestion(self, message: str, entities: dict,
-                                   context: dict, user) -> dict[str, Any]:
+    def _handle_action_suggestion(
+        self, message: str, entities: dict, context: dict, user
+    ) -> dict[str, Any]:
         """Handle next action suggestions"""
 
         from opportunity_management.models import Opportunity
@@ -583,62 +620,70 @@ _Example: "Write a follow-up email for the Acme Corp deal"_
         actions = []
 
         # Check for overdue tasks
-        if context['tasks']['overdue'] > 0:
-            actions.append({
-                'priority': 'high',
-                'action': f"Complete {context['tasks']['overdue']} overdue tasks",
-                'reason': "Overdue tasks can impact deal momentum",
-            })
+        if context["tasks"]["overdue"] > 0:
+            actions.append(
+                {
+                    "priority": "high",
+                    "action": f"Complete {context['tasks']['overdue']} overdue tasks",
+                    "reason": "Overdue tasks can impact deal momentum",
+                }
+            )
 
         # Check for stale deals
         stale_deals = Opportunity.objects.filter(
             owner=user,
             is_closed=False,
-            updated_at__lt=timezone.now() - timedelta(days=7)
+            updated_at__lt=timezone.now() - timedelta(days=7),
         ).count()
 
         if stale_deals > 0:
-            actions.append({
-                'priority': 'medium',
-                'action': f"Update {stale_deals} deals with no recent activity",
-                'reason': "Regular updates keep deals on track",
-            })
+            actions.append(
+                {
+                    "priority": "medium",
+                    "action": f"Update {stale_deals} deals with no recent activity",
+                    "reason": "Regular updates keep deals on track",
+                }
+            )
 
         # Check for deals closing soon
-        if context['pipeline']['closing_this_month'] > 0:
-            actions.append({
-                'priority': 'high',
-                'action': f"Review {context['pipeline']['closing_this_month']} deals closing this month",
-                'reason': "Ensure close dates are accurate",
-            })
+        if context["pipeline"]["closing_this_month"] > 0:
+            actions.append(
+                {
+                    "priority": "high",
+                    "action": f"Review {context['pipeline']['closing_this_month']} deals closing this month",
+                    "reason": "Ensure close dates are accurate",
+                }
+            )
 
         response_text = "🎯 **Recommended Actions**\n\n"
 
         for i, action in enumerate(actions, 1):
-            priority_emoji = '🔴' if action['priority'] == 'high' else '🟡'
+            priority_emoji = "🔴" if action["priority"] == "high" else "🟡"
             response_text += f"{i}. {priority_emoji} **{action['action']}**\n   _{action['reason']}_\n\n"
 
         if not actions:
             response_text += "✅ You're all caught up! No urgent actions needed."
 
         return {
-            'message_type': 'action',
-            'content': response_text,
-            'metadata': {
-                'actions': actions,
+            "message_type": "action",
+            "content": response_text,
+            "metadata": {
+                "actions": actions,
             },
-            'attachments': [],
+            "attachments": [],
         }
 
-    def _handle_general_query(self, message: str, context: dict, user) -> dict[str, Any]:
+    def _handle_general_query(
+        self, message: str, context: dict, user
+    ) -> dict[str, Any]:
         """Handle general queries using AI or fallback"""
 
         if self.openai_available:
             return self._generate_ai_response(message, context, user)
         else:
             return {
-                'message_type': 'text',
-                'content': """I can help you with:
+                "message_type": "text",
+                "content": """I can help you with:
 
 • **Pipeline queries** - "Show me my pipeline" or "How many deals do I have?"
 • **Deal status** - "What's the status of my deals?" or "Show at-risk deals"
@@ -648,11 +693,13 @@ _Example: "Write a follow-up email for the Acme Corp deal"_
 • **Coaching** - "How should I handle this objection?"
 
 What would you like to know?""",
-                'metadata': {},
-                'attachments': [],
+                "metadata": {},
+                "attachments": [],
             }
 
-    def _generate_ai_response(self, message: str, context: dict, user) -> dict[str, Any]:
+    def _generate_ai_response(
+        self, message: str, context: dict, user
+    ) -> dict[str, Any]:
         """Generate response using OpenAI"""
 
         try:
@@ -673,17 +720,17 @@ Be concise, helpful, and actionable. Use emojis sparingly for emphasis."""
                 model="gpt-4",
                 messages=[
                     {"role": "system", "content": system_prompt},
-                    {"role": "user", "content": message}
+                    {"role": "user", "content": message},
                 ],
                 max_tokens=500,
                 temperature=0.7,
             )
 
             return {
-                'message_type': 'text',
-                'content': response.choices[0].message.content,
-                'metadata': {},
-                'attachments': [],
+                "message_type": "text",
+                "content": response.choices[0].message.content,
+                "metadata": {},
+                "attachments": [],
             }
         except Exception:
             return self._handle_general_query(message, context, user)
@@ -706,111 +753,120 @@ class PredictiveDealEngine:
 
         # Stage-based probability
         stage_probabilities = {
-            'prospecting': 10,
-            'qualification': 20,
-            'needs_analysis': 40,
-            'proposal': 60,
-            'negotiation': 80,
-            'closed_won': 100,
-            'closed_lost': 0,
+            "prospecting": 10,
+            "qualification": 20,
+            "needs_analysis": 40,
+            "proposal": 60,
+            "negotiation": 80,
+            "closed_won": 100,
+            "closed_lost": 0,
         }
         stage_prob = stage_probabilities.get(opportunity.stage, 30)
-        factors['stage'] = stage_prob
+        factors["stage"] = stage_prob
 
         # Days in stage (negative if too long)
         days_in_stage = (timezone.now().date() - opportunity.updated_at.date()).days
         if days_in_stage > 30:
-            factors['velocity'] = -10
+            factors["velocity"] = -10
         elif days_in_stage > 14:
-            factors['velocity'] = -5
+            factors["velocity"] = -5
         else:
-            factors['velocity'] = 5
+            factors["velocity"] = 5
 
         # Deal size factor (larger deals need more attention)
-        avg_deal_size = Opportunity.objects.filter(
-            owner=opportunity.owner,
-            is_closed=True,
-            stage='closed_won'
-        ).aggregate(avg=Avg('amount'))['avg'] or opportunity.amount
+        avg_deal_size = (
+            Opportunity.objects.filter(
+                owner=opportunity.owner, is_closed=True, stage="closed_won"
+            ).aggregate(avg=Avg("amount"))["avg"]
+            or opportunity.amount
+        )
 
         if opportunity.amount > float(avg_deal_size) * 2:
-            factors['deal_size'] = -5
+            factors["deal_size"] = -5
         else:
-            factors['deal_size'] = 5
+            factors["deal_size"] = 5
 
         # Activity level
         try:
             recent_activities = Activity.objects.filter(
                 opportunity=opportunity,
-                created_at__gte=timezone.now() - timedelta(days=14)
+                created_at__gte=timezone.now() - timedelta(days=14),
             ).count()
             if recent_activities >= 3:
-                factors['engagement'] = 10
+                factors["engagement"] = 10
             elif recent_activities >= 1:
-                factors['engagement'] = 5
+                factors["engagement"] = 5
             else:
-                factors['engagement'] = -10
+                factors["engagement"] = -10
         except Exception:
-            factors['engagement'] = 0
+            factors["engagement"] = 0
 
         # Calculate final probability
-        base_prob = factors['stage']
-        adjustments = sum(v for k, v in factors.items() if k != 'stage')
+        base_prob = factors["stage"]
+        adjustments = sum(v for k, v in factors.items() if k != "stage")
         win_probability = max(5, min(95, base_prob + adjustments))
 
         # Determine risk level
         if win_probability >= 70:
-            risk_level = 'low'
+            risk_level = "low"
         elif win_probability >= 50:
-            risk_level = 'medium'
+            risk_level = "medium"
         elif win_probability >= 30:
-            risk_level = 'high'
+            risk_level = "high"
         else:
-            risk_level = 'critical'
+            risk_level = "critical"
 
         # Generate risk factors
         risk_factors = []
-        if factors['velocity'] < 0:
-            risk_factors.append({
-                'factor': 'Stalled Deal',
-                'description': f'Deal has been in {opportunity.stage} for {days_in_stage} days',
-                'impact': 'medium',
-            })
+        if factors["velocity"] < 0:
+            risk_factors.append(
+                {
+                    "factor": "Stalled Deal",
+                    "description": f"Deal has been in {opportunity.stage} for {days_in_stage} days",
+                    "impact": "medium",
+                }
+            )
 
-        if factors.get('engagement', 0) < 0:
-            risk_factors.append({
-                'factor': 'Low Engagement',
-                'description': 'No recent activities logged',
-                'impact': 'high',
-            })
+        if factors.get("engagement", 0) < 0:
+            risk_factors.append(
+                {
+                    "factor": "Low Engagement",
+                    "description": "No recent activities logged",
+                    "impact": "high",
+                }
+            )
 
         # Generate recommended actions
         recommended_actions = []
-        if factors['velocity'] < 0:
-            recommended_actions.append({
-                'action': 'Schedule a check-in call',
-                'priority': 'high',
-                'reason': 'Re-engage the prospect and move the deal forward',
-            })
+        if factors["velocity"] < 0:
+            recommended_actions.append(
+                {
+                    "action": "Schedule a check-in call",
+                    "priority": "high",
+                    "reason": "Re-engage the prospect and move the deal forward",
+                }
+            )
 
-        if factors.get('engagement', 0) < 0:
-            recommended_actions.append({
-                'action': 'Send a value-add email',
-                'priority': 'medium',
-                'reason': 'Maintain visibility and demonstrate ongoing value',
-            })
+        if factors.get("engagement", 0) < 0:
+            recommended_actions.append(
+                {
+                    "action": "Send a value-add email",
+                    "priority": "medium",
+                    "reason": "Maintain visibility and demonstrate ongoing value",
+                }
+            )
 
         return {
-            'win_probability': win_probability,
-            'probability_factors': factors,
-            'risk_level': risk_level,
-            'risk_factors': risk_factors,
-            'recommended_actions': recommended_actions,
-            'deal_health_score': int(win_probability * 0.7 + 30),
-            'velocity_score': max(0, 100 + factors['velocity'] * 5),
-            'engagement_score': max(0, 50 + factors.get('engagement', 0) * 5),
-            'model_version': self.model_version,
-            'confidence_score': 0.75,
+            "win_probability": win_probability,
+            "probability_factors": factors,
+            "risk_level": risk_level,
+            "risk_factors": risk_factors,
+            "recommended_actions": recommended_actions,
+            "deal_health_score": int(win_probability * 0.7 + 30),
+            "velocity_score": max(0, 100 + factors["velocity"] * 5),
+            "engagement_score": max(0, 50 + factors.get("engagement", 0) * 5),
+            "model_version": self.model_version,
+            "confidence_score": 0.75,
         }
 
     def batch_analyze(self, opportunities) -> list[dict[str, Any]]:
@@ -822,19 +878,20 @@ class SmartContentGenerator:
     """AI-powered content generation for sales"""
 
     def __init__(self):
-        self.openai_available = bool(os.environ.get('OPENAI_API_KEY'))
+        self.openai_available = bool(os.environ.get("OPENAI_API_KEY"))
 
-    def generate_content(self, content_type: str, context: dict,
-                        tone: str = 'professional') -> dict[str, Any]:
+    def generate_content(
+        self, content_type: str, context: dict, tone: str = "professional"
+    ) -> dict[str, Any]:
         """Generate personalized content"""
 
         generators = {
-            'email': self._generate_email,
-            'call_script': self._generate_call_script,
-            'objection_response': self._generate_objection_response,
-            'social_post': self._generate_social_post,
-            'linkedin_message': self._generate_linkedin_message,
-            'sms': self._generate_sms,
+            "email": self._generate_email,
+            "call_script": self._generate_call_script,
+            "objection_response": self._generate_objection_response,
+            "social_post": self._generate_social_post,
+            "linkedin_message": self._generate_linkedin_message,
+            "sms": self._generate_sms,
         }
 
         generator = generators.get(content_type, self._generate_generic)
@@ -843,11 +900,11 @@ class SmartContentGenerator:
     def _generate_email(self, context: dict, tone: str) -> dict[str, Any]:
         """Generate email content"""
 
-        contact_name = context.get('contact_name', 'there')
-        company = context.get('company', 'your company')
+        contact_name = context.get("contact_name", "there")
+        company = context.get("company", "your company")
 
         if self.openai_available:
-            return self._ai_generate('email', context, tone)
+            return self._ai_generate("email", context, tone)
 
         # Template fallback
         subject = "Following up on our conversation"
@@ -862,17 +919,17 @@ Would you be available for a quick call this week to discuss next steps?
 Best regards"""
 
         return {
-            'title': subject,
-            'content': body,
-            'variations': [],
-            'personalization_score': 0.3,
-            'personalization_elements': ['contact_name', 'company'],
+            "title": subject,
+            "content": body,
+            "variations": [],
+            "personalization_score": 0.3,
+            "personalization_elements": ["contact_name", "company"],
         }
 
     def _generate_call_script(self, context: dict, tone: str) -> dict[str, Any]:
         """Generate call script"""
 
-        contact_name = context.get('contact_name', 'the prospect')
+        contact_name = context.get("contact_name", "the prospect")
 
         script = """**Opening:**
 "Hi, this is [Your Name] from [Company]. How are you today?"
@@ -897,20 +954,20 @@ Best regards"""
 """
 
         return {
-            'title': f'Call Script for {contact_name}',
-            'content': script,
-            'variations': [],
-            'personalization_score': 0.5,
-            'personalization_elements': ['contact_name'],
+            "title": f"Call Script for {contact_name}",
+            "content": script,
+            "variations": [],
+            "personalization_score": 0.5,
+            "personalization_elements": ["contact_name"],
         }
 
     def _generate_objection_response(self, context: dict, tone: str) -> dict[str, Any]:
         """Generate objection handling response"""
 
-        objection = context.get('objection', 'price concern')
+        objection = context.get("objection", "price concern")
 
         responses = {
-            'price': """**When they say "It's too expensive":**
+            "price": """**When they say "It's too expensive":**
 
 1. **Acknowledge:** "I understand budget is a concern."
 
@@ -920,7 +977,7 @@ Best regards"""
 
 4. **Options:** "We do have flexible payment options. Would spreading the investment help?"
 """,
-            'timing': """**When they say "Not the right time":**
+            "timing": """**When they say "Not the right time":**
 
 1. **Acknowledge:** "I appreciate you being upfront about timing."
 
@@ -933,24 +990,24 @@ Best regards"""
         }
 
         # Find matching response
-        content = responses.get('price', responses['price'])
+        content = responses.get("price", responses["price"])
         for key, response in responses.items():
             if key in objection.lower():
                 content = response
                 break
 
         return {
-            'title': f'Response to: {objection}',
-            'content': content,
-            'variations': [],
-            'personalization_score': 0.4,
-            'personalization_elements': ['objection'],
+            "title": f"Response to: {objection}",
+            "content": content,
+            "variations": [],
+            "personalization_score": 0.4,
+            "personalization_elements": ["objection"],
         }
 
     def _generate_social_post(self, context: dict, tone: str) -> dict[str, Any]:
         """Generate social media post"""
 
-        topic = context.get('topic', 'sales tips')
+        topic = context.get("topic", "sales tips")
 
         post = f"""🚀 {topic.title()}
 
@@ -964,17 +1021,17 @@ What's your experience with this? Drop a comment below! 👇
 """
 
         return {
-            'title': f'Social Post: {topic}',
-            'content': post,
-            'variations': [],
-            'personalization_score': 0.2,
-            'personalization_elements': ['topic'],
+            "title": f"Social Post: {topic}",
+            "content": post,
+            "variations": [],
+            "personalization_score": 0.2,
+            "personalization_elements": ["topic"],
         }
 
     def _generate_linkedin_message(self, context: dict, tone: str) -> dict[str, Any]:
         """Generate LinkedIn message"""
 
-        contact_name = context.get('contact_name', 'there')
+        contact_name = context.get("contact_name", "there")
 
         message = f"""Hi {contact_name},
 
@@ -988,40 +1045,42 @@ Looking forward to connecting!
 """
 
         return {
-            'title': f'LinkedIn Message to {contact_name}',
-            'content': message,
-            'variations': [],
-            'personalization_score': 0.4,
-            'personalization_elements': ['contact_name'],
+            "title": f"LinkedIn Message to {contact_name}",
+            "content": message,
+            "variations": [],
+            "personalization_score": 0.4,
+            "personalization_elements": ["contact_name"],
         }
 
     def _generate_sms(self, context: dict, tone: str) -> dict[str, Any]:
         """Generate SMS message"""
 
-        contact_name = context.get('contact_name', 'Hi')
+        contact_name = context.get("contact_name", "Hi")
 
         message = f"""Hi {contact_name}, this is [Your Name] from [Company]. Following up on [topic]. Do you have 5 min to chat today? Reply YES and I'll call you."""
 
         return {
-            'title': f'SMS to {contact_name}',
-            'content': message,
-            'variations': [],
-            'personalization_score': 0.3,
-            'personalization_elements': ['contact_name'],
+            "title": f"SMS to {contact_name}",
+            "content": message,
+            "variations": [],
+            "personalization_score": 0.3,
+            "personalization_elements": ["contact_name"],
         }
 
     def _generate_generic(self, context: dict, tone: str) -> dict[str, Any]:
         """Generate generic content"""
 
         return {
-            'title': 'Generated Content',
-            'content': 'Please specify the content type you need.',
-            'variations': [],
-            'personalization_score': 0,
-            'personalization_elements': [],
+            "title": "Generated Content",
+            "content": "Please specify the content type you need.",
+            "variations": [],
+            "personalization_score": 0,
+            "personalization_elements": [],
         }
 
-    def _ai_generate(self, content_type: str, context: dict, tone: str) -> dict[str, Any]:
+    def _ai_generate(
+        self, content_type: str, context: dict, tone: str
+    ) -> dict[str, Any]:
         """Generate content using AI"""
 
         try:
@@ -1042,8 +1101,11 @@ Requirements:
             response = client.chat.completions.create(
                 model="gpt-4",
                 messages=[
-                    {"role": "system", "content": "You are an expert sales copywriter."},
-                    {"role": "user", "content": prompt}
+                    {
+                        "role": "system",
+                        "content": "You are an expert sales copywriter.",
+                    },
+                    {"role": "user", "content": prompt},
                 ],
                 max_tokens=500,
                 temperature=0.7,
@@ -1052,11 +1114,11 @@ Requirements:
             content = response.choices[0].message.content
 
             return {
-                'title': f'{content_type.replace("_", " ").title()}',
-                'content': content,
-                'variations': [],
-                'personalization_score': 0.8,
-                'personalization_elements': list(context.keys()),
+                "title": f'{content_type.replace("_", " ").title()}',
+                "content": content,
+                "variations": [],
+                "personalization_score": 0.8,
+                "personalization_elements": list(context.keys()),
             }
         except Exception:
             # Fallback to template

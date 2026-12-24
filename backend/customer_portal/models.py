@@ -17,11 +17,12 @@ class CustomerAccount(models.Model):
     Customer account for portal access - linked to Contact
     Provides separate authentication for customer portal
     """
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     contact = models.OneToOneField(
-        'contact_management.Contact',
+        "contact_management.Contact",
         on_delete=models.CASCADE,
-        related_name='portal_account'
+        related_name="portal_account",
     )
 
     # Authentication
@@ -33,8 +34,8 @@ class CustomerAccount(models.Model):
     # Portal settings
     portal_access_enabled = models.BooleanField(default=True)
     notification_preferences = models.JSONField(default=dict, blank=True)
-    timezone = models.CharField(max_length=50, default='UTC')
-    language = models.CharField(max_length=10, default='en')
+    timezone = models.CharField(max_length=50, default="UTC")
+    language = models.CharField(max_length=10, default="en")
 
     # Security
     last_login = models.DateTimeField(null=True, blank=True)
@@ -48,11 +49,11 @@ class CustomerAccount(models.Model):
 
     # Branding (for white-label)
     tenant = models.ForeignKey(
-        'multi_tenant.Organization',
+        "multi_tenant.Organization",
         on_delete=models.CASCADE,
         null=True,
         blank=True,
-        related_name='customer_accounts'
+        related_name="customer_accounts",
     )
 
     # Timestamps
@@ -60,10 +61,10 @@ class CustomerAccount(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'customer_portal_accounts'
-        verbose_name = 'Customer Account'
-        verbose_name_plural = 'Customer Accounts'
-        ordering = ['-created_at']
+        db_table = "customer_portal_accounts"
+        verbose_name = "Customer Account"
+        verbose_name_plural = "Customer Accounts"
+        ordering = ["-created_at"]
 
     def __str__(self):
         return f"{self.email} - Portal Account"
@@ -75,36 +76,36 @@ class CustomerAccount(models.Model):
         self.last_login = timezone.now()
         self.login_count += 1
         self.failed_login_attempts = 0
-        self.save(update_fields=['last_login', 'login_count', 'failed_login_attempts'])
+        self.save(update_fields=["last_login", "login_count", "failed_login_attempts"])
 
 
 class SupportTicket(models.Model):
     """Customer support tickets submitted through the portal"""
 
     PRIORITY_CHOICES = [
-        ('low', 'Low'),
-        ('medium', 'Medium'),
-        ('high', 'High'),
-        ('urgent', 'Urgent'),
+        ("low", "Low"),
+        ("medium", "Medium"),
+        ("high", "High"),
+        ("urgent", "Urgent"),
     ]
 
     STATUS_CHOICES = [
-        ('open', 'Open'),
-        ('in_progress', 'In Progress'),
-        ('waiting_customer', 'Waiting on Customer'),
-        ('waiting_internal', 'Waiting on Internal'),
-        ('resolved', 'Resolved'),
-        ('closed', 'Closed'),
+        ("open", "Open"),
+        ("in_progress", "In Progress"),
+        ("waiting_customer", "Waiting on Customer"),
+        ("waiting_internal", "Waiting on Internal"),
+        ("resolved", "Resolved"),
+        ("closed", "Closed"),
     ]
 
     CATEGORY_CHOICES = [
-        ('general', 'General Inquiry'),
-        ('billing', 'Billing'),
-        ('technical', 'Technical Support'),
-        ('feature_request', 'Feature Request'),
-        ('bug_report', 'Bug Report'),
-        ('account', 'Account Issues'),
-        ('other', 'Other'),
+        ("general", "General Inquiry"),
+        ("billing", "Billing"),
+        ("technical", "Technical Support"),
+        ("feature_request", "Feature Request"),
+        ("bug_report", "Bug Report"),
+        ("account", "Account Issues"),
+        ("other", "Other"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -112,32 +113,34 @@ class SupportTicket(models.Model):
 
     # Relationships
     customer = models.ForeignKey(
-        CustomerAccount,
-        on_delete=models.CASCADE,
-        related_name='tickets'
+        CustomerAccount, on_delete=models.CASCADE, related_name="tickets"
     )
     assigned_to = models.ForeignKey(
         User,
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='assigned_portal_tickets'
+        related_name="assigned_portal_tickets",
     )
 
     # Ticket details
     subject = models.CharField(max_length=255)
     description = models.TextField()
-    category = models.CharField(max_length=50, choices=CATEGORY_CHOICES, default='general')
-    priority = models.CharField(max_length=20, choices=PRIORITY_CHOICES, default='medium')
-    status = models.CharField(max_length=30, choices=STATUS_CHOICES, default='open')
+    category = models.CharField(
+        max_length=50, choices=CATEGORY_CHOICES, default="general"
+    )
+    priority = models.CharField(
+        max_length=20, choices=PRIORITY_CHOICES, default="medium"
+    )
+    status = models.CharField(max_length=30, choices=STATUS_CHOICES, default="open")
 
     # Related entities
     related_opportunity = models.ForeignKey(
-        'opportunity_management.Opportunity',
+        "opportunity_management.Opportunity",
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='support_tickets'
+        related_name="support_tickets",
     )
 
     # Resolution
@@ -148,7 +151,7 @@ class SupportTicket(models.Model):
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='resolved_tickets'
+        related_name="resolved_tickets",
     )
 
     # Satisfaction
@@ -165,14 +168,14 @@ class SupportTicket(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'customer_portal_tickets'
-        verbose_name = 'Support Ticket'
-        verbose_name_plural = 'Support Tickets'
-        ordering = ['-created_at']
+        db_table = "customer_portal_tickets"
+        verbose_name = "Support Ticket"
+        verbose_name_plural = "Support Tickets"
+        ordering = ["-created_at"]
         indexes = [
-            models.Index(fields=['status', '-created_at']),
-            models.Index(fields=['customer', '-created_at']),
-            models.Index(fields=['assigned_to', 'status']),
+            models.Index(fields=["status", "-created_at"]),
+            models.Index(fields=["customer", "-created_at"]),
+            models.Index(fields=["assigned_to", "status"]),
         ]
 
     def __str__(self):
@@ -181,13 +184,15 @@ class SupportTicket(models.Model):
     def save(self, *args, **kwargs):
         if not self.ticket_number:
             # Generate ticket number
-            last_ticket = SupportTicket.objects.order_by('-created_at').first()
+            last_ticket = SupportTicket.objects.order_by("-created_at").first()
             if last_ticket and last_ticket.ticket_number:
                 try:
-                    last_num = int(last_ticket.ticket_number.replace('TKT-', ''))
+                    last_num = int(last_ticket.ticket_number.replace("TKT-", ""))
                     self.ticket_number = f"TKT-{last_num + 1:06d}"
                 except ValueError:
-                    self.ticket_number = f"TKT-{timezone.now().strftime('%Y%m%d%H%M%S')}"
+                    self.ticket_number = (
+                        f"TKT-{timezone.now().strftime('%Y%m%d%H%M%S')}"
+                    )
             else:
                 self.ticket_number = "TKT-000001"
         super().save(*args, **kwargs)
@@ -198,9 +203,7 @@ class TicketComment(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     ticket = models.ForeignKey(
-        SupportTicket,
-        on_delete=models.CASCADE,
-        related_name='comments'
+        SupportTicket, on_delete=models.CASCADE, related_name="comments"
     )
 
     # Author can be customer or internal user
@@ -209,18 +212,20 @@ class TicketComment(models.Model):
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='ticket_comments'
+        related_name="ticket_comments",
     )
     internal_user = models.ForeignKey(
         User,
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='ticket_comments'
+        related_name="ticket_comments",
     )
 
     content = models.TextField()
-    is_internal = models.BooleanField(default=False, help_text="Internal note not visible to customer")
+    is_internal = models.BooleanField(
+        default=False, help_text="Internal note not visible to customer"
+    )
 
     # Attachments
     attachments = models.JSONField(default=list, blank=True)
@@ -229,10 +234,10 @@ class TicketComment(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'customer_portal_ticket_comments'
-        verbose_name = 'Ticket Comment'
-        verbose_name_plural = 'Ticket Comments'
-        ordering = ['created_at']
+        db_table = "customer_portal_ticket_comments"
+        verbose_name = "Ticket Comment"
+        verbose_name_plural = "Ticket Comments"
+        ordering = ["created_at"]
 
     def __str__(self):
         return f"Comment on {self.ticket.ticket_number}"
@@ -242,39 +247,37 @@ class CustomerOrder(models.Model):
     """Customer orders visible in the portal"""
 
     STATUS_CHOICES = [
-        ('pending', 'Pending'),
-        ('processing', 'Processing'),
-        ('shipped', 'Shipped'),
-        ('delivered', 'Delivered'),
-        ('cancelled', 'Cancelled'),
-        ('refunded', 'Refunded'),
+        ("pending", "Pending"),
+        ("processing", "Processing"),
+        ("shipped", "Shipped"),
+        ("delivered", "Delivered"),
+        ("cancelled", "Cancelled"),
+        ("refunded", "Refunded"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     order_number = models.CharField(max_length=50, unique=True)
 
     customer = models.ForeignKey(
-        CustomerAccount,
-        on_delete=models.CASCADE,
-        related_name='orders'
+        CustomerAccount, on_delete=models.CASCADE, related_name="orders"
     )
     opportunity = models.ForeignKey(
-        'opportunity_management.Opportunity',
+        "opportunity_management.Opportunity",
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='customer_orders'
+        related_name="customer_orders",
     )
 
     # Order details
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending")
     items = models.JSONField(default=list)
     subtotal = models.DecimalField(max_digits=12, decimal_places=2)
     tax = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     shipping = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     discount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     total = models.DecimalField(max_digits=12, decimal_places=2)
-    currency = models.CharField(max_length=3, default='USD')
+    currency = models.CharField(max_length=3, default="USD")
 
     # Shipping
     shipping_address = models.JSONField(default=dict, blank=True)
@@ -294,10 +297,10 @@ class CustomerOrder(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'customer_portal_orders'
-        verbose_name = 'Customer Order'
-        verbose_name_plural = 'Customer Orders'
-        ordering = ['-ordered_at']
+        db_table = "customer_portal_orders"
+        verbose_name = "Customer Order"
+        verbose_name_plural = "Customer Orders"
+        ordering = ["-ordered_at"]
 
     def __str__(self):
         return f"Order #{self.order_number}"
@@ -307,9 +310,9 @@ class KnowledgeBaseArticle(models.Model):
     """Self-service knowledge base articles"""
 
     STATUS_CHOICES = [
-        ('draft', 'Draft'),
-        ('published', 'Published'),
-        ('archived', 'Archived'),
+        ("draft", "Draft"),
+        ("published", "Published"),
+        ("archived", "Archived"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -322,7 +325,7 @@ class KnowledgeBaseArticle(models.Model):
     category = models.CharField(max_length=100)
     tags = models.JSONField(default=list, blank=True)
 
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='draft')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="draft")
     is_featured = models.BooleanField(default=False)
 
     # Analytics
@@ -336,10 +339,7 @@ class KnowledgeBaseArticle(models.Model):
 
     # Authorship
     author = models.ForeignKey(
-        User,
-        on_delete=models.SET_NULL,
-        null=True,
-        related_name='kb_articles'
+        User, on_delete=models.SET_NULL, null=True, related_name="kb_articles"
     )
 
     published_at = models.DateTimeField(null=True, blank=True)
@@ -347,10 +347,10 @@ class KnowledgeBaseArticle(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'customer_portal_kb_articles'
-        verbose_name = 'Knowledge Base Article'
-        verbose_name_plural = 'Knowledge Base Articles'
-        ordering = ['-published_at']
+        db_table = "customer_portal_kb_articles"
+        verbose_name = "Knowledge Base Article"
+        verbose_name_plural = "Knowledge Base Articles"
+        ordering = ["-published_at"]
 
     def __str__(self):
         return self.title
@@ -361,9 +361,7 @@ class PortalSession(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     customer = models.ForeignKey(
-        CustomerAccount,
-        on_delete=models.CASCADE,
-        related_name='sessions'
+        CustomerAccount, on_delete=models.CASCADE, related_name="sessions"
     )
 
     session_token = models.CharField(max_length=255, unique=True)
@@ -382,10 +380,10 @@ class PortalSession(models.Model):
     last_activity = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'customer_portal_sessions'
-        verbose_name = 'Portal Session'
-        verbose_name_plural = 'Portal Sessions'
-        ordering = ['-created_at']
+        db_table = "customer_portal_sessions"
+        verbose_name = "Portal Session"
+        verbose_name_plural = "Portal Sessions"
+        ordering = ["-created_at"]
 
     def __str__(self):
         return f"Session for {self.customer.email}"
@@ -398,18 +396,16 @@ class PortalNotification(models.Model):
     """Notifications for customer portal users"""
 
     TYPE_CHOICES = [
-        ('ticket_update', 'Ticket Update'),
-        ('order_update', 'Order Update'),
-        ('new_article', 'New Article'),
-        ('announcement', 'Announcement'),
-        ('system', 'System'),
+        ("ticket_update", "Ticket Update"),
+        ("order_update", "Order Update"),
+        ("new_article", "New Article"),
+        ("announcement", "Announcement"),
+        ("system", "System"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     customer = models.ForeignKey(
-        CustomerAccount,
-        on_delete=models.CASCADE,
-        related_name='notifications'
+        CustomerAccount, on_delete=models.CASCADE, related_name="notifications"
     )
 
     notification_type = models.CharField(max_length=30, choices=TYPE_CHOICES)
@@ -423,10 +419,10 @@ class PortalNotification(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'customer_portal_notifications'
-        verbose_name = 'Portal Notification'
-        verbose_name_plural = 'Portal Notifications'
-        ordering = ['-created_at']
+        db_table = "customer_portal_notifications"
+        verbose_name = "Portal Notification"
+        verbose_name_plural = "Portal Notifications"
+        ordering = ["-created_at"]
 
     def __str__(self):
         return f"{self.notification_type}: {self.title}"

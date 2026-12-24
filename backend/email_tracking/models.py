@@ -18,21 +18,23 @@ class TrackedEmail(models.Model):
     """Individual tracked emails"""
 
     STATUS_CHOICES = [
-        ('draft', 'Draft'),
-        ('scheduled', 'Scheduled'),
-        ('sent', 'Sent'),
-        ('delivered', 'Delivered'),
-        ('opened', 'Opened'),
-        ('clicked', 'Clicked'),
-        ('replied', 'Replied'),
-        ('bounced', 'Bounced'),
-        ('failed', 'Failed'),
+        ("draft", "Draft"),
+        ("scheduled", "Scheduled"),
+        ("sent", "Sent"),
+        ("delivered", "Delivered"),
+        ("opened", "Opened"),
+        ("clicked", "Clicked"),
+        ("replied", "Replied"),
+        ("bounced", "Bounced"),
+        ("failed", "Failed"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     # Sender info
-    sender = models.ForeignKey(User, on_delete=models.CASCADE, related_name='sent_tracked_emails')
+    sender = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="sent_tracked_emails"
+    )
     from_email = models.EmailField()
     from_name = models.CharField(max_length=200, blank=True)
 
@@ -40,20 +42,20 @@ class TrackedEmail(models.Model):
     to_email = models.EmailField()
     to_name = models.CharField(max_length=200, blank=True)
     contact = models.ForeignKey(
-        'contact_management.Contact',
+        "contact_management.Contact",
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='tracked_emails'
+        related_name="tracked_emails",
     )
 
     # Related objects
     opportunity = models.ForeignKey(
-        'opportunity_management.Opportunity',
+        "opportunity_management.Opportunity",
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='emails'
+        related_name="emails",
     )
 
     # Email content
@@ -63,15 +65,12 @@ class TrackedEmail(models.Model):
 
     # Template used
     template = models.ForeignKey(
-        'EmailTemplate',
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True
+        "EmailTemplate", on_delete=models.SET_NULL, null=True, blank=True
     )
 
     # Tracking
     tracking_id = models.CharField(max_length=64, unique=True, db_index=True)
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='draft')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="draft")
 
     # Scheduling
     scheduled_at = models.DateTimeField(null=True, blank=True)
@@ -91,11 +90,7 @@ class TrackedEmail(models.Model):
     # Thread tracking
     thread_id = models.CharField(max_length=200, blank=True, db_index=True)
     in_reply_to = models.ForeignKey(
-        'self',
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name='replies'
+        "self", on_delete=models.SET_NULL, null=True, blank=True, related_name="replies"
     )
 
     # Metadata
@@ -104,12 +99,12 @@ class TrackedEmail(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'tracked_emails'
-        ordering = ['-created_at']
+        db_table = "tracked_emails"
+        ordering = ["-created_at"]
         indexes = [
-            models.Index(fields=['sender', 'status']),
-            models.Index(fields=['to_email']),
-            models.Index(fields=['sent_at']),
+            models.Index(fields=["sender", "status"]),
+            models.Index(fields=["to_email"]),
+            models.Index(fields=["sent_at"]),
         ]
 
     def __str__(self):
@@ -137,7 +132,7 @@ class TrackedEmail(models.Model):
     def engagement_score(self):
         """Calculate engagement score for this email"""
         score = 0
-        if self.status == 'delivered':
+        if self.status == "delivered":
             score += 10
         if self.is_opened:
             score += 30
@@ -145,7 +140,7 @@ class TrackedEmail(models.Model):
             score += min(self.open_count * 5, 20)  # Multiple opens
         if self.is_clicked:
             score += 40
-        if self.status == 'replied':
+        if self.status == "replied":
             score += 50
         return min(score, 100)
 
@@ -154,19 +149,21 @@ class EmailEvent(models.Model):
     """Track individual email events (opens, clicks, etc.)"""
 
     EVENT_TYPES = [
-        ('sent', 'Sent'),
-        ('delivered', 'Delivered'),
-        ('open', 'Opened'),
-        ('click', 'Clicked'),
-        ('reply', 'Replied'),
-        ('bounce', 'Bounced'),
-        ('unsubscribe', 'Unsubscribed'),
-        ('spam', 'Marked as Spam'),
+        ("sent", "Sent"),
+        ("delivered", "Delivered"),
+        ("open", "Opened"),
+        ("click", "Clicked"),
+        ("reply", "Replied"),
+        ("bounce", "Bounced"),
+        ("unsubscribe", "Unsubscribed"),
+        ("spam", "Marked as Spam"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
-    email = models.ForeignKey(TrackedEmail, on_delete=models.CASCADE, related_name='events')
+    email = models.ForeignKey(
+        TrackedEmail, on_delete=models.CASCADE, related_name="events"
+    )
     event_type = models.CharField(max_length=20, choices=EVENT_TYPES)
     timestamp = models.DateTimeField(default=timezone.now)
 
@@ -187,11 +184,11 @@ class EmailEvent(models.Model):
     metadata = models.JSONField(default=dict, blank=True)
 
     class Meta:
-        db_table = 'email_events'
-        ordering = ['-timestamp']
+        db_table = "email_events"
+        ordering = ["-timestamp"]
         indexes = [
-            models.Index(fields=['email', 'event_type']),
-            models.Index(fields=['timestamp']),
+            models.Index(fields=["email", "event_type"]),
+            models.Index(fields=["timestamp"]),
         ]
 
     def __str__(self):
@@ -202,20 +199,22 @@ class EmailTemplate(models.Model):
     """Reusable email templates with tracking"""
 
     CATEGORY_CHOICES = [
-        ('outreach', 'Outreach'),
-        ('follow_up', 'Follow Up'),
-        ('proposal', 'Proposal'),
-        ('meeting', 'Meeting'),
-        ('thank_you', 'Thank You'),
-        ('nurture', 'Nurture'),
-        ('custom', 'Custom'),
+        ("outreach", "Outreach"),
+        ("follow_up", "Follow Up"),
+        ("proposal", "Proposal"),
+        ("meeting", "Meeting"),
+        ("thank_you", "Thank You"),
+        ("nurture", "Nurture"),
+        ("custom", "Custom"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     name = models.CharField(max_length=200)
     description = models.TextField(blank=True)
-    category = models.CharField(max_length=50, choices=CATEGORY_CHOICES, default='custom')
+    category = models.CharField(
+        max_length=50, choices=CATEGORY_CHOICES, default="custom"
+    )
 
     subject = models.CharField(max_length=500)
     body_text = models.TextField(blank=True)
@@ -225,7 +224,9 @@ class EmailTemplate(models.Model):
     variables = models.JSONField(default=list, help_text="List of template variables")
 
     # Ownership
-    owner = models.ForeignKey(User, on_delete=models.CASCADE, related_name='email_templates')
+    owner = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="email_templates"
+    )
     is_shared = models.BooleanField(default=False)
 
     # Performance metrics
@@ -240,8 +241,8 @@ class EmailTemplate(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'email_templates'
-        ordering = ['-times_used', 'name']
+        db_table = "email_templates"
+        ordering = ["-times_used", "name"]
 
     def __str__(self):
         return self.name
@@ -251,10 +252,10 @@ class EmailSequence(models.Model):
     """Automated email sequences (like HubSpot Sequences)"""
 
     STATUS_CHOICES = [
-        ('draft', 'Draft'),
-        ('active', 'Active'),
-        ('paused', 'Paused'),
-        ('completed', 'Completed'),
+        ("draft", "Draft"),
+        ("active", "Active"),
+        ("paused", "Paused"),
+        ("completed", "Completed"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -262,14 +263,16 @@ class EmailSequence(models.Model):
     name = models.CharField(max_length=200)
     description = models.TextField(blank=True)
 
-    owner = models.ForeignKey(User, on_delete=models.CASCADE, related_name='tracking_email_sequences')
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='draft')
+    owner = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="tracking_email_sequences"
+    )
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="draft")
 
     # Sequence settings
-    send_window_start = models.TimeField(default='09:00')  # Don't send before this time
-    send_window_end = models.TimeField(default='18:00')  # Don't send after this time
+    send_window_start = models.TimeField(default="09:00")  # Don't send before this time
+    send_window_end = models.TimeField(default="18:00")  # Don't send after this time
     send_on_weekends = models.BooleanField(default=False)
-    timezone = models.CharField(max_length=50, default='UTC')
+    timezone = models.CharField(max_length=50, default="UTC")
 
     # Exit conditions
     exit_on_reply = models.BooleanField(default=True)
@@ -285,8 +288,8 @@ class EmailSequence(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'tracking_email_sequences'
-        ordering = ['-created_at']
+        db_table = "tracking_email_sequences"
+        ordering = ["-created_at"]
 
     def __str__(self):
         return self.name
@@ -302,19 +305,23 @@ class SequenceStep(models.Model):
     """Individual steps in an email sequence"""
 
     STEP_TYPES = [
-        ('email', 'Send Email'),
-        ('task', 'Create Task'),
-        ('wait', 'Wait'),
+        ("email", "Send Email"),
+        ("task", "Create Task"),
+        ("wait", "Wait"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
-    sequence = models.ForeignKey(EmailSequence, on_delete=models.CASCADE, related_name='steps')
+    sequence = models.ForeignKey(
+        EmailSequence, on_delete=models.CASCADE, related_name="steps"
+    )
     order = models.IntegerField()
-    step_type = models.CharField(max_length=20, choices=STEP_TYPES, default='email')
+    step_type = models.CharField(max_length=20, choices=STEP_TYPES, default="email")
 
     # For email steps
-    template = models.ForeignKey(EmailTemplate, on_delete=models.SET_NULL, null=True, blank=True)
+    template = models.ForeignKey(
+        EmailTemplate, on_delete=models.SET_NULL, null=True, blank=True
+    )
     subject_override = models.CharField(max_length=500, blank=True)
     body_override = models.TextField(blank=True)
 
@@ -335,9 +342,9 @@ class SequenceStep(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'sequence_steps'
-        ordering = ['sequence', 'order']
-        unique_together = ['sequence', 'order']
+        db_table = "sequence_steps"
+        ordering = ["sequence", "order"]
+        unique_together = ["sequence", "order"]
 
     def __str__(self):
         return f"{self.sequence.name} - Step {self.order}"
@@ -359,26 +366,28 @@ class SequenceEnrollment(models.Model):
     """Track contacts enrolled in sequences"""
 
     STATUS_CHOICES = [
-        ('active', 'Active'),
-        ('paused', 'Paused'),
-        ('completed', 'Completed'),
-        ('replied', 'Replied'),
-        ('unsubscribed', 'Unsubscribed'),
-        ('bounced', 'Bounced'),
-        ('manually_removed', 'Manually Removed'),
+        ("active", "Active"),
+        ("paused", "Paused"),
+        ("completed", "Completed"),
+        ("replied", "Replied"),
+        ("unsubscribed", "Unsubscribed"),
+        ("bounced", "Bounced"),
+        ("manually_removed", "Manually Removed"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
-    sequence = models.ForeignKey(EmailSequence, on_delete=models.CASCADE, related_name='enrollments')
+    sequence = models.ForeignKey(
+        EmailSequence, on_delete=models.CASCADE, related_name="enrollments"
+    )
     contact = models.ForeignKey(
-        'contact_management.Contact',
+        "contact_management.Contact",
         on_delete=models.CASCADE,
-        related_name='tracking_sequence_enrollments'
+        related_name="tracking_sequence_enrollments",
     )
 
     enrolled_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='active')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="active")
 
     # Progress
     current_step = models.IntegerField(default=1)
@@ -391,9 +400,9 @@ class SequenceEnrollment(models.Model):
     exit_reason = models.CharField(max_length=200, blank=True)
 
     class Meta:
-        db_table = 'sequence_enrollments'
-        ordering = ['-enrolled_at']
-        unique_together = ['sequence', 'contact']
+        db_table = "sequence_enrollments"
+        ordering = ["-enrolled_at"]
+        unique_together = ["sequence", "contact"]
 
     def __str__(self):
         return f"{self.contact.email} in {self.sequence.name}"
@@ -404,7 +413,9 @@ class EmailAnalytics(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='email_analytics')
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="email_analytics"
+    )
     date = models.DateField()
 
     # Counts
@@ -432,9 +443,9 @@ class EmailAnalytics(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'email_analytics'
-        ordering = ['-date']
-        unique_together = ['user', 'date']
+        db_table = "email_analytics"
+        ordering = ["-date"]
+        unique_together = ["user", "date"]
 
     def __str__(self):
         return f"{self.user.username} - {self.date}"

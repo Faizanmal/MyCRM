@@ -24,16 +24,18 @@ logger = logging.getLogger(__name__)
 
 class AIProvider(Enum):
     """Supported AI providers"""
-    OPENAI = 'openai'
-    AZURE_OPENAI = 'azure_openai'
-    ANTHROPIC = 'anthropic'
+
+    OPENAI = "openai"
+    AZURE_OPENAI = "azure_openai"
+    ANTHROPIC = "anthropic"
 
 
 @dataclass
 class AIConfig:
     """AI service configuration"""
+
     provider: AIProvider = AIProvider.OPENAI
-    model: str = 'gpt-4-turbo-preview'
+    model: str = "gpt-4-turbo-preview"
     temperature: float = 0.7
     max_tokens: int = 2000
     api_key: str | None = None
@@ -42,19 +44,19 @@ class AIConfig:
     azure_deployment: str | None = None
 
     @classmethod
-    def from_env(cls) -> 'AIConfig':
+    def from_env(cls) -> "AIConfig":
         """Load configuration from environment"""
-        provider = AIProvider(os.getenv('AI_PROVIDER', 'openai'))
+        provider = AIProvider(os.getenv("AI_PROVIDER", "openai"))
 
         return cls(
             provider=provider,
-            model=os.getenv('AI_MODEL', 'gpt-4-turbo-preview'),
-            temperature=float(os.getenv('AI_TEMPERATURE', '0.7')),
-            max_tokens=int(os.getenv('AI_MAX_TOKENS', '2000')),
-            api_key=os.getenv('OPENAI_API_KEY') or os.getenv('AZURE_OPENAI_API_KEY'),
-            organization=os.getenv('OPENAI_ORG_ID'),
-            azure_endpoint=os.getenv('AZURE_OPENAI_ENDPOINT'),
-            azure_deployment=os.getenv('AZURE_OPENAI_DEPLOYMENT')
+            model=os.getenv("AI_MODEL", "gpt-4-turbo-preview"),
+            temperature=float(os.getenv("AI_TEMPERATURE", "0.7")),
+            max_tokens=int(os.getenv("AI_MAX_TOKENS", "2000")),
+            api_key=os.getenv("OPENAI_API_KEY") or os.getenv("AZURE_OPENAI_API_KEY"),
+            organization=os.getenv("OPENAI_ORG_ID"),
+            azure_endpoint=os.getenv("AZURE_OPENAI_ENDPOINT"),
+            azure_deployment=os.getenv("AZURE_OPENAI_DEPLOYMENT"),
         )
 
 
@@ -83,8 +85,7 @@ class AIClient:
             from openai import OpenAI
 
             self._client = OpenAI(
-                api_key=self.config.api_key,
-                organization=self.config.organization
+                api_key=self.config.api_key, organization=self.config.organization
             )
             logger.info("OpenAI client initialized")
         except ImportError:
@@ -99,7 +100,7 @@ class AIClient:
             self._client = AzureOpenAI(
                 api_key=self.config.api_key,
                 azure_endpoint=self.config.azure_endpoint,
-                api_version="2024-02-15-preview"
+                api_version="2024-02-15-preview",
             )
             logger.info("Azure OpenAI client initialized")
         except ImportError:
@@ -128,30 +129,36 @@ class AIClient:
         Returns:
             Generated text response
         """
-        temperature = kwargs.get('temperature', self.config.temperature)
-        max_tokens = kwargs.get('max_tokens', self.config.max_tokens)
+        temperature = kwargs.get("temperature", self.config.temperature)
+        max_tokens = kwargs.get("max_tokens", self.config.max_tokens)
 
         if self.config.provider in [AIProvider.OPENAI, AIProvider.AZURE_OPENAI]:
-            model = self.config.azure_deployment if self.config.provider == AIProvider.AZURE_OPENAI else self.config.model
+            model = (
+                self.config.azure_deployment
+                if self.config.provider == AIProvider.AZURE_OPENAI
+                else self.config.model
+            )
 
             response = self._client.chat.completions.create(
                 model=model,
                 messages=messages,
                 temperature=temperature,
-                max_tokens=max_tokens
+                max_tokens=max_tokens,
             )
             return response.choices[0].message.content
 
         elif self.config.provider == AIProvider.ANTHROPIC:
             # Convert messages format for Anthropic
-            system_msg = next((m['content'] for m in messages if m['role'] == 'system'), None)
-            anthropic_messages = [m for m in messages if m['role'] != 'system']
+            system_msg = next(
+                (m["content"] for m in messages if m["role"] == "system"), None
+            )
+            anthropic_messages = [m for m in messages if m["role"] != "system"]
 
             response = self._client.messages.create(
                 model=self.config.model,
                 max_tokens=max_tokens,
                 system=system_msg,
-                messages=anthropic_messages
+                messages=anthropic_messages,
             )
             return response.content[0].text
 
@@ -159,17 +166,19 @@ class AIClient:
         """Generate embedding for text"""
         if self.config.provider in [AIProvider.OPENAI, AIProvider.AZURE_OPENAI]:
             response = self._client.embeddings.create(
-                model='text-embedding-3-small',
-                input=text
+                model="text-embedding-3-small", input=text
             )
             return response.data[0].embedding
 
-        raise NotImplementedError(f"Embeddings not supported for {self.config.provider}")
+        raise NotImplementedError(
+            f"Embeddings not supported for {self.config.provider}"
+        )
 
 
 # =====================
 # Prompt Templates
 # =====================
+
 
 class PromptTemplates:
     """Collection of prompt templates for CRM operations"""
@@ -325,6 +334,7 @@ Analysis:"""
 # AI Services
 # =====================
 
+
 class EmailComposer:
     """AI-powered email composition service"""
 
@@ -335,8 +345,8 @@ class EmailComposer:
         self,
         contact: dict,
         purpose: str,
-        tone: str = 'professional',
-        key_points: list[str] | None = None
+        tone: str = "professional",
+        key_points: list[str] | None = None,
     ) -> dict[str, str]:
         """
         Compose a personalized email
@@ -356,12 +366,15 @@ class EmailComposer:
             contact_context=contact_context,
             purpose=purpose,
             tone=tone,
-            key_points='\n'.join(f"- {p}" for p in (key_points or []))
+            key_points="\n".join(f"- {p}" for p in (key_points or [])),
         )
 
         messages = [
-            {"role": "system", "content": "You are an expert B2B sales professional who writes compelling, personalized emails."},
-            {"role": "user", "content": prompt}
+            {
+                "role": "system",
+                "content": "You are an expert B2B sales professional who writes compelling, personalized emails.",
+            },
+            {"role": "user", "content": prompt},
         ]
 
         response = self.ai.chat(messages, temperature=0.7)
@@ -370,26 +383,27 @@ class EmailComposer:
         return self._parse_email_response(response)
 
     def compose_follow_up(
-        self,
-        opportunity: dict,
-        interactions: list[dict]
+        self, opportunity: dict, interactions: list[dict]
     ) -> dict[str, str]:
         """Compose a follow-up email for an opportunity"""
         interaction_summary = self._summarize_interactions(interactions)
 
-        last_contact = interactions[-1]['date'] if interactions else None
+        last_contact = interactions[-1]["date"] if interactions else None
         days_since = (timezone.now() - last_contact).days if last_contact else 0
 
         prompt = PromptTemplates.EMAIL_FOLLOW_UP.format(
             interaction_summary=interaction_summary,
             days_since_contact=days_since,
-            stage=opportunity.get('stage', 'Unknown'),
-            deal_value=f"${opportunity.get('value', 0):,.2f}"
+            stage=opportunity.get("stage", "Unknown"),
+            deal_value=f"${opportunity.get('value', 0):,.2f}",
         )
 
         messages = [
-            {"role": "system", "content": "You are an expert sales professional who writes effective follow-up emails that move deals forward."},
-            {"role": "user", "content": prompt}
+            {
+                "role": "system",
+                "content": "You are an expert sales professional who writes effective follow-up emails that move deals forward.",
+            },
+            {"role": "user", "content": prompt},
         ]
 
         response = self.ai.chat(messages, temperature=0.6)
@@ -399,18 +413,18 @@ class EmailComposer:
         """Build context string from contact data"""
         context_parts = []
 
-        if contact.get('name'):
+        if contact.get("name"):
             context_parts.append(f"Name: {contact['name']}")
-        if contact.get('title'):
+        if contact.get("title"):
             context_parts.append(f"Title: {contact['title']}")
-        if contact.get('company'):
+        if contact.get("company"):
             context_parts.append(f"Company: {contact['company']}")
-        if contact.get('industry'):
+        if contact.get("industry"):
             context_parts.append(f"Industry: {contact['industry']}")
-        if contact.get('notes'):
+        if contact.get("notes"):
             context_parts.append(f"Notes: {contact['notes']}")
 
-        return '\n'.join(context_parts)
+        return "\n".join(context_parts)
 
     def _summarize_interactions(self, interactions: list[dict]) -> str:
         """Summarize recent interactions"""
@@ -419,37 +433,39 @@ class EmailComposer:
 
         summaries = []
         for interaction in interactions[-5:]:  # Last 5 interactions
-            date = interaction.get('date', 'Unknown date')
-            action = interaction.get('type', 'interaction')
-            notes = interaction.get('notes', '')
+            date = interaction.get("date", "Unknown date")
+            action = interaction.get("type", "interaction")
+            notes = interaction.get("notes", "")
             summaries.append(f"- {date}: {action} - {notes[:100]}")
 
-        return '\n'.join(summaries)
+        return "\n".join(summaries)
 
     def _parse_email_response(self, response: str) -> dict[str, str]:
         """Parse AI response into subject and body"""
-        lines = response.strip().split('\n')
+        lines = response.strip().split("\n")
 
         subject = ""
         body_lines = []
         in_body = False
 
         for line in lines:
-            if line.lower().startswith('subject:'):
+            if line.lower().startswith("subject:"):
                 subject = line[8:].strip()
-            elif line.lower().startswith('body:'):
+            elif line.lower().startswith("body:"):
                 in_body = True
-            elif subject and (in_body or not line.lower().startswith('subject')):
+            elif subject and (in_body or not line.lower().startswith("subject")):
                 body_lines.append(line)
 
         # If no explicit subject found, generate one
         if not subject and body_lines:
-            subject = body_lines[0][:60] + "..." if len(body_lines[0]) > 60 else body_lines[0]
+            subject = (
+                body_lines[0][:60] + "..." if len(body_lines[0]) > 60 else body_lines[0]
+            )
             body_lines = body_lines[1:]
 
         return {
-            'subject': subject or "Following up",
-            'body': '\n'.join(body_lines).strip() or response
+            "subject": subject or "Following up",
+            "body": "\n".join(body_lines).strip() or response,
         }
 
 
@@ -470,48 +486,57 @@ class LeadResearcher:
             Research findings dict
         """
         prompt = PromptTemplates.LEAD_RESEARCH.format(
-            name=lead.get('name', 'Unknown'),
-            company=lead.get('company', 'Unknown'),
-            title=lead.get('title', 'Unknown'),
-            industry=lead.get('industry', 'Unknown')
+            name=lead.get("name", "Unknown"),
+            company=lead.get("company", "Unknown"),
+            title=lead.get("title", "Unknown"),
+            industry=lead.get("industry", "Unknown"),
         )
 
         messages = [
-            {"role": "system", "content": "You are a sales research analyst who provides actionable intelligence for sales teams."},
-            {"role": "user", "content": prompt}
+            {
+                "role": "system",
+                "content": "You are a sales research analyst who provides actionable intelligence for sales teams.",
+            },
+            {"role": "user", "content": prompt},
         ]
 
         response = self.ai.chat(messages, temperature=0.5)
 
         return {
-            'lead_id': lead.get('id'),
-            'research_summary': response,
-            'generated_at': timezone.now().isoformat(),
-            'cached_until': (timezone.now() + timedelta(days=7)).isoformat()
+            "lead_id": lead.get("id"),
+            "research_summary": response,
+            "generated_at": timezone.now().isoformat(),
+            "cached_until": (timezone.now() + timedelta(days=7)).isoformat(),
         }
 
     def get_personalization_hooks(self, lead: dict) -> list[str]:
         """Get personalization hooks for outreach"""
         messages = [
-            {"role": "system", "content": "You are an expert at finding personalization hooks for sales outreach."},
-            {"role": "user", "content": f"""Based on this lead profile, provide 5 personalization hooks for outreach:
+            {
+                "role": "system",
+                "content": "You are an expert at finding personalization hooks for sales outreach.",
+            },
+            {
+                "role": "user",
+                "content": f"""Based on this lead profile, provide 5 personalization hooks for outreach:
 
 Name: {lead.get('name')}
 Title: {lead.get('title')}
 Company: {lead.get('company')}
 Industry: {lead.get('industry')}
 
-Provide hooks as a numbered list:"""}
+Provide hooks as a numbered list:""",
+            },
         ]
 
         response = self.ai.chat(messages, temperature=0.7, max_tokens=500)
 
         # Parse numbered list
         hooks = []
-        for line in response.split('\n'):
+        for line in response.split("\n"):
             line = line.strip()
-            if line and (line[0].isdigit() or line.startswith('-')):
-                hooks.append(line.lstrip('0123456789.-) '))
+            if line and (line[0].isdigit() or line.startswith("-")):
+                hooks.append(line.lstrip("0123456789.-) "))
 
         return hooks[:5]
 
@@ -523,10 +548,7 @@ class MeetingPrepAssistant:
         self.ai = ai_client or AIClient()
 
     def prepare_meeting_brief(
-        self,
-        meeting: dict,
-        opportunity: dict,
-        interactions: list[dict]
+        self, meeting: dict, opportunity: dict, interactions: list[dict]
     ) -> dict:
         """
         Generate meeting preparation brief
@@ -542,26 +564,29 @@ class MeetingPrepAssistant:
         interaction_history = self._format_interactions(interactions)
 
         prompt = PromptTemplates.MEETING_PREP.format(
-            attendees=', '.join(meeting.get('attendees', [])),
-            company=opportunity.get('company', 'Unknown'),
-            opportunity=opportunity.get('name', 'Unknown'),
-            stage=opportunity.get('stage', 'Unknown'),
+            attendees=", ".join(meeting.get("attendees", [])),
+            company=opportunity.get("company", "Unknown"),
+            opportunity=opportunity.get("name", "Unknown"),
+            stage=opportunity.get("stage", "Unknown"),
             deal_value=f"${opportunity.get('value', 0):,.2f}",
-            interaction_history=interaction_history
+            interaction_history=interaction_history,
         )
 
         messages = [
-            {"role": "system", "content": "You are a sales strategist who prepares comprehensive meeting briefs for sales teams."},
-            {"role": "user", "content": prompt}
+            {
+                "role": "system",
+                "content": "You are a sales strategist who prepares comprehensive meeting briefs for sales teams.",
+            },
+            {"role": "user", "content": prompt},
         ]
 
         response = self.ai.chat(messages, temperature=0.5, max_tokens=2500)
 
         return {
-            'meeting_id': meeting.get('id'),
-            'opportunity_id': opportunity.get('id'),
-            'brief': response,
-            'generated_at': timezone.now().isoformat()
+            "meeting_id": meeting.get("id"),
+            "opportunity_id": opportunity.get("id"),
+            "brief": response,
+            "generated_at": timezone.now().isoformat(),
         }
 
     def _format_interactions(self, interactions: list[dict]) -> str:
@@ -575,7 +600,7 @@ class MeetingPrepAssistant:
                 f"- {i.get('date', 'N/A')}: {i.get('type', 'interaction')} - {i.get('summary', 'No summary')}"
             )
 
-        return '\n'.join(formatted)
+        return "\n".join(formatted)
 
 
 class DealCoach:
@@ -598,33 +623,36 @@ class DealCoach:
         activity_summary = self._summarize_activities(activities)
 
         # Calculate days in stage
-        stage_entered = opportunity.get('stage_entered_at', timezone.now())
+        stage_entered = opportunity.get("stage_entered_at", timezone.now())
         if isinstance(stage_entered, str):
             stage_entered = datetime.fromisoformat(stage_entered)
         days_in_stage = (timezone.now() - stage_entered).days
 
         prompt = PromptTemplates.DEAL_COACHING.format(
-            opportunity_name=opportunity.get('name', 'Unknown'),
+            opportunity_name=opportunity.get("name", "Unknown"),
             value=f"${opportunity.get('value', 0):,.2f}",
-            stage=opportunity.get('stage', 'Unknown'),
+            stage=opportunity.get("stage", "Unknown"),
             days_in_stage=days_in_stage,
-            win_probability=opportunity.get('win_probability', 50),
-            activity_summary=activity_summary
+            win_probability=opportunity.get("win_probability", 50),
+            activity_summary=activity_summary,
         )
 
         messages = [
-            {"role": "system", "content": "You are an experienced sales coach who provides actionable deal coaching to help reps win more deals."},
-            {"role": "user", "content": prompt}
+            {
+                "role": "system",
+                "content": "You are an experienced sales coach who provides actionable deal coaching to help reps win more deals.",
+            },
+            {"role": "user", "content": prompt},
         ]
 
         response = self.ai.chat(messages, temperature=0.5)
 
         return {
-            'opportunity_id': opportunity.get('id'),
-            'coaching': response,
-            'deal_health': self._extract_deal_health(response),
-            'top_risks': self._extract_risks(response),
-            'generated_at': timezone.now().isoformat()
+            "opportunity_id": opportunity.get("id"),
+            "coaching": response,
+            "deal_health": self._extract_deal_health(response),
+            "top_risks": self._extract_risks(response),
+            "generated_at": timezone.now().isoformat(),
         }
 
     def _summarize_activities(self, activities: list[dict]) -> str:
@@ -636,7 +664,7 @@ class DealCoach:
         activity_counts = {}
 
         for activity in activities:
-            activity_type = activity.get('type', 'other')
+            activity_type = activity.get("type", "other")
             activity_counts[activity_type] = activity_counts.get(activity_type, 0) + 1
 
         summary_parts.append(f"Total activities: {len(activities)}")
@@ -646,20 +674,18 @@ class DealCoach:
         # Last activity
         if activities:
             last = activities[-1]
-            summary_parts.append(f"\nMost recent: {last.get('type', 'activity')} on {last.get('date', 'N/A')}")
+            summary_parts.append(
+                f"\nMost recent: {last.get('type', 'activity')} on {last.get('date', 'N/A')}"
+            )
 
-        return '\n'.join(summary_parts)
+        return "\n".join(summary_parts)
 
     def _extract_deal_health(self, response: str) -> int:
         """Extract deal health score from response"""
         import re
 
         # Look for patterns like "Deal health: 7/10" or "health assessment: 7"
-        patterns = [
-            r'health[:\s]+(\d+)(?:/10)?',
-            r'(\d+)/10',
-            r'score[:\s]+(\d+)'
-        ]
+        patterns = [r"health[:\s]+(\d+)(?:/10)?", r"(\d+)/10", r"score[:\s]+(\d+)"]
 
         for pattern in patterns:
             match = re.search(pattern, response.lower())
@@ -675,18 +701,18 @@ class DealCoach:
         risks = []
 
         # Look for risk section
-        lines = response.split('\n')
+        lines = response.split("\n")
         in_risks = False
 
         for line in lines:
-            if 'risk' in line.lower() and ':' in line:
+            if "risk" in line.lower() and ":" in line:
                 in_risks = True
                 continue
 
             if in_risks:
                 line = line.strip()
-                if line.startswith(('-', '•', '*', '1', '2', '3')):
-                    risks.append(line.lstrip('-•*0123456789. '))
+                if line.startswith(("-", "•", "*", "1", "2", "3")):
+                    risks.append(line.lstrip("-•*0123456789. "))
                 elif line and not line[0].isalpha():
                     continue
                 elif len(risks) >= 3:
@@ -714,43 +740,47 @@ class SentimentAnalyzer:
         prompt = PromptTemplates.SENTIMENT_ANALYSIS.format(communication=text[:2000])
 
         messages = [
-            {"role": "system", "content": "You are an expert at analyzing customer communications for sentiment, urgency, and key themes."},
-            {"role": "user", "content": prompt}
+            {
+                "role": "system",
+                "content": "You are an expert at analyzing customer communications for sentiment, urgency, and key themes.",
+            },
+            {"role": "user", "content": prompt},
         ]
 
         response = self.ai.chat(messages, temperature=0.3, max_tokens=800)
 
         return {
-            'analysis': response,
-            'sentiment': self._extract_sentiment(response),
-            'urgency': self._extract_urgency(response),
-            'analyzed_at': timezone.now().isoformat()
+            "analysis": response,
+            "sentiment": self._extract_sentiment(response),
+            "urgency": self._extract_urgency(response),
+            "analyzed_at": timezone.now().isoformat(),
         }
 
     def _extract_sentiment(self, response: str) -> str:
         """Extract sentiment from response"""
         response_lower = response.lower()
 
-        if 'positive' in response_lower:
-            return 'positive'
-        elif 'negative' in response_lower:
-            return 'negative'
-        return 'neutral'
+        if "positive" in response_lower:
+            return "positive"
+        elif "negative" in response_lower:
+            return "negative"
+        return "neutral"
 
     def _extract_urgency(self, response: str) -> str:
         """Extract urgency level from response"""
         response_lower = response.lower()
 
-        if 'high' in response_lower and 'urgency' in response_lower:
-            return 'high'
-        elif 'low' in response_lower and 'urgency' in response_lower:
-            return 'low'
-        return 'medium'
+        if "high" in response_lower and "urgency" in response_lower:
+            return "high"
+        elif "low" in response_lower and "urgency" in response_lower:
+            return "low"
+        return "medium"
 
 
 # =====================
 # Unified AI Service
 # =====================
+
 
 class EnterpriseAIService:
     """
@@ -783,7 +813,9 @@ class EnterpriseAIService:
         """Compose a personalized email"""
         return self.email_composer.compose_email(contact, purpose, **kwargs)
 
-    def compose_follow_up(self, opportunity: dict, interactions: list[dict]) -> dict[str, str]:
+    def compose_follow_up(
+        self, opportunity: dict, interactions: list[dict]
+    ) -> dict[str, str]:
         """Compose a follow-up email"""
         return self.email_composer.compose_follow_up(opportunity, interactions)
 
@@ -799,9 +831,13 @@ class EnterpriseAIService:
         cache.set(cache_key, research, 86400 * 7)  # Cache for 7 days
         return research
 
-    def prepare_meeting(self, meeting: dict, opportunity: dict, interactions: list[dict]) -> dict:
+    def prepare_meeting(
+        self, meeting: dict, opportunity: dict, interactions: list[dict]
+    ) -> dict:
         """Prepare for a meeting"""
-        return self.meeting_assistant.prepare_meeting_brief(meeting, opportunity, interactions)
+        return self.meeting_assistant.prepare_meeting_brief(
+            meeting, opportunity, interactions
+        )
 
     def coach_deal(self, opportunity: dict, activities: list[dict]) -> dict:
         """Get deal coaching"""

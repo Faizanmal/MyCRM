@@ -18,30 +18,38 @@ from .models import (
 
 
 class SocialProfileSerializer(serializers.ModelSerializer):
-    platform_display = serializers.CharField(source='get_platform_display', read_only=True)
+    platform_display = serializers.CharField(
+        source="get_platform_display", read_only=True
+    )
 
     class Meta:
         model = SocialProfile
-        fields = '__all__'
-        read_only_fields = ['last_synced']
+        fields = "__all__"
+        read_only_fields = ["last_synced"]
 
 
 class SocialPostSerializer(serializers.ModelSerializer):
-    profile_name = serializers.CharField(source='profile.contact.full_name', read_only=True)
+    profile_name = serializers.CharField(
+        source="profile.contact.full_name", read_only=True
+    )
 
     class Meta:
         model = SocialPost
-        fields = '__all__'
+        fields = "__all__"
 
 
 class SocialEngagementSerializer(serializers.ModelSerializer):
-    engagement_type_display = serializers.CharField(source='get_engagement_type_display', read_only=True)
-    profile_name = serializers.CharField(source='profile.contact.full_name', read_only=True)
+    engagement_type_display = serializers.CharField(
+        source="get_engagement_type_display", read_only=True
+    )
+    profile_name = serializers.CharField(
+        source="profile.contact.full_name", read_only=True
+    )
 
     class Meta:
         model = SocialEngagement
-        fields = '__all__'
-        read_only_fields = ['user', 'completed_at']
+        fields = "__all__"
+        read_only_fields = ["user", "completed_at"]
 
 
 class LinkedInIntegrationSerializer(serializers.ModelSerializer):
@@ -50,54 +58,69 @@ class LinkedInIntegrationSerializer(serializers.ModelSerializer):
     class Meta:
         model = LinkedInIntegration
         fields = [
-            'id', 'linkedin_id', 'profile_url', 'auto_sync_connections',
-            'daily_engagement_limit', 'engagement_hours_start', 'engagement_hours_end',
-            'is_active', 'is_connected', 'created_at'
+            "id",
+            "linkedin_id",
+            "profile_url",
+            "auto_sync_connections",
+            "daily_engagement_limit",
+            "engagement_hours_start",
+            "engagement_hours_end",
+            "is_active",
+            "is_connected",
+            "created_at",
         ]
-        read_only_fields = ['linkedin_id', 'profile_url']
+        read_only_fields = ["linkedin_id", "profile_url"]
 
     def get_is_connected(self, obj):
         return obj.is_token_valid()
 
 
 class SocialSellingStepSerializer(serializers.ModelSerializer):
-    action_type_display = serializers.CharField(source='get_action_type_display', read_only=True)
+    action_type_display = serializers.CharField(
+        source="get_action_type_display", read_only=True
+    )
 
     class Meta:
         model = SocialSellingStep
-        fields = '__all__'
+        fields = "__all__"
 
 
 class SocialSellingSequenceSerializer(serializers.ModelSerializer):
     steps = SocialSellingStepSerializer(many=True, read_only=True)
-    prospects_count = serializers.IntegerField(source='prospects.count', read_only=True)
+    prospects_count = serializers.IntegerField(source="prospects.count", read_only=True)
     active_prospects_count = serializers.SerializerMethodField()
 
     class Meta:
         model = SocialSellingSequence
-        fields = '__all__'
-        read_only_fields = ['user']
+        fields = "__all__"
+        read_only_fields = ["user"]
 
     def get_active_prospects_count(self, obj):
-        return obj.prospects.filter(status='active').count()
+        return obj.prospects.filter(status="active").count()
 
 
 class ProspectInSequenceSerializer(serializers.ModelSerializer):
-    sequence_name = serializers.CharField(source='sequence.name', read_only=True)
-    contact_name = serializers.CharField(source='profile.contact.full_name', read_only=True)
+    sequence_name = serializers.CharField(source="sequence.name", read_only=True)
+    contact_name = serializers.CharField(
+        source="profile.contact.full_name", read_only=True
+    )
 
     class Meta:
         model = ProspectInSequence
-        fields = '__all__'
+        fields = "__all__"
 
 
 class SocialInsightSerializer(serializers.ModelSerializer):
-    insight_type_display = serializers.CharField(source='get_insight_type_display', read_only=True)
-    contact_name = serializers.CharField(source='profile.contact.full_name', read_only=True)
+    insight_type_display = serializers.CharField(
+        source="get_insight_type_display", read_only=True
+    )
+    contact_name = serializers.CharField(
+        source="profile.contact.full_name", read_only=True
+    )
 
     class Meta:
         model = SocialInsight
-        fields = '__all__'
+        fields = "__all__"
 
 
 class EngagementAnalyticsSerializer(serializers.ModelSerializer):
@@ -106,7 +129,7 @@ class EngagementAnalyticsSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = EngagementAnalytics
-        fields = '__all__'
+        fields = "__all__"
 
     def get_response_rate(self, obj):
         if obj.messages_sent > 0:
@@ -123,11 +146,12 @@ class EngagementAnalyticsSerializer(serializers.ModelSerializer):
 class CreateSocialProfileSerializer(serializers.ModelSerializer):
     class Meta:
         model = SocialProfile
-        fields = ['contact', 'platform', 'profile_url', 'username']
+        fields = ["contact", "platform", "profile_url", "username"]
 
 
 class BulkEngagementSerializer(serializers.Serializer):
     """Bulk schedule engagements"""
+
     profile_ids = serializers.ListField(child=serializers.IntegerField())
     engagement_type = serializers.ChoiceField(choices=SocialEngagement.ENGAGEMENT_TYPES)
     content = serializers.CharField(required=False, allow_blank=True)
@@ -137,5 +161,6 @@ class BulkEngagementSerializer(serializers.Serializer):
 
 class EnrollInSequenceSerializer(serializers.Serializer):
     """Enroll prospects in sequence"""
+
     profile_ids = serializers.ListField(child=serializers.IntegerField())
     sequence_id = serializers.IntegerField()

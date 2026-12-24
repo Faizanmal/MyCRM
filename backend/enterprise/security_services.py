@@ -37,7 +37,7 @@ class DeviceTrustService:
         device_fingerprint: str,
         user_agent: str,
         ip_address: str,
-        device_name: str = ''
+        device_name: str = "",
     ) -> dict:
         """Register a new device for the user"""
 
@@ -48,15 +48,16 @@ class DeviceTrustService:
             user=self.user,
             device_fingerprint=device_fingerprint,
             defaults={
-                'device_name': device_name or f"{device_info['browser']} on {device_info['os']}",
-                'device_type': device_info['device_type'],
-                'user_agent': user_agent,
-                'os_name': device_info['os'],
-                'os_version': device_info['os_version'],
-                'browser_name': device_info['browser'],
-                'browser_version': device_info['browser_version'],
-                'last_ip_address': ip_address,
-            }
+                "device_name": device_name
+                or f"{device_info['browser']} on {device_info['os']}",
+                "device_type": device_info["device_type"],
+                "user_agent": user_agent,
+                "os_name": device_info["os"],
+                "os_version": device_info["os_version"],
+                "browser_name": device_info["browser"],
+                "browser_version": device_info["browser_version"],
+                "last_ip_address": ip_address,
+            },
         )
 
         if not created:
@@ -65,18 +66,14 @@ class DeviceTrustService:
             device.save()
 
         return {
-            'id': str(device.id),
-            'device_name': device.device_name,
-            'is_trusted': device.is_trusted,
-            'trust_level': device.trust_level,
-            'is_new': created
+            "id": str(device.id),
+            "device_name": device.device_name,
+            "is_trusted": device.is_trusted,
+            "trust_level": device.trust_level,
+            "is_new": created,
         }
 
-    def verify_device(
-        self,
-        device_id: str,
-        verification_method: str = 'mfa'
-    ) -> dict:
+    def verify_device(self, device_id: str, verification_method: str = "mfa") -> dict:
         """Verify and trust a device"""
 
         try:
@@ -85,20 +82,20 @@ class DeviceTrustService:
             raise ValueError(f"Device {device_id} not found")
 
         device.is_trusted = True
-        device.trust_level = 'verified'
+        device.trust_level = "verified"
         device.verified_at = timezone.now()
         device.verified_via = verification_method
         device.trust_expires_at = timezone.now() + timedelta(days=30)
         device.save()
 
         return {
-            'id': str(device.id),
-            'is_trusted': True,
-            'trust_level': 'verified',
-            'expires_at': device.trust_expires_at.isoformat()
+            "id": str(device.id),
+            "is_trusted": True,
+            "trust_level": "verified",
+            "expires_at": device.trust_expires_at.isoformat(),
         }
 
-    def revoke_device(self, device_id: str, reason: str = '') -> dict:
+    def revoke_device(self, device_id: str, reason: str = "") -> dict:
         """Revoke trust for a device"""
 
         try:
@@ -113,39 +110,31 @@ class DeviceTrustService:
         device.save()
 
         # Terminate all sessions for this device
-        SecuritySession.objects.filter(
-            device=device,
-            status='active'
-        ).update(
-            status='terminated',
+        SecuritySession.objects.filter(device=device, status="active").update(
+            status="terminated",
             terminated_at=timezone.now(),
-            termination_reason='device_revoked'
+            termination_reason="device_revoked",
         )
 
-        return {
-            'id': str(device.id),
-            'is_revoked': True,
-            'sessions_terminated': True
-        }
+        return {"id": str(device.id), "is_revoked": True, "sessions_terminated": True}
 
     def get_trusted_devices(self) -> list[dict]:
         """Get all trusted devices for user"""
 
-        devices = DeviceTrust.objects.filter(
-            user=self.user,
-            is_revoked=False
-        ).order_by('-last_activity_at')
+        devices = DeviceTrust.objects.filter(user=self.user, is_revoked=False).order_by(
+            "-last_activity_at"
+        )
 
         return [
             {
-                'id': str(d.id),
-                'device_name': d.device_name,
-                'device_type': d.device_type,
-                'trust_level': d.trust_level,
-                'is_trusted': d.is_trusted,
-                'last_activity_at': d.last_activity_at.isoformat(),
-                'last_ip_address': d.last_ip_address,
-                'login_count': d.login_count
+                "id": str(d.id),
+                "device_name": d.device_name,
+                "device_type": d.device_type,
+                "trust_level": d.trust_level,
+                "is_trusted": d.is_trusted,
+                "last_activity_at": d.last_activity_at.isoformat(),
+                "last_ip_address": d.last_ip_address,
+                "login_count": d.login_count,
             }
             for d in devices
         ]
@@ -154,40 +143,40 @@ class DeviceTrustService:
         """Parse user agent string"""
 
         result = {
-            'device_type': 'desktop',
-            'os': 'Unknown',
-            'os_version': '',
-            'browser': 'Unknown',
-            'browser_version': ''
+            "device_type": "desktop",
+            "os": "Unknown",
+            "os_version": "",
+            "browser": "Unknown",
+            "browser_version": "",
         }
 
         # Detect device type
-        if 'Mobile' in user_agent or 'Android' in user_agent:
-            result['device_type'] = 'mobile'
-        elif 'Tablet' in user_agent or 'iPad' in user_agent:
-            result['device_type'] = 'tablet'
+        if "Mobile" in user_agent or "Android" in user_agent:
+            result["device_type"] = "mobile"
+        elif "Tablet" in user_agent or "iPad" in user_agent:
+            result["device_type"] = "tablet"
 
         # Detect OS
-        if 'Windows' in user_agent:
-            result['os'] = 'Windows'
-        elif 'Mac OS' in user_agent or 'Macintosh' in user_agent:
-            result['os'] = 'macOS'
-        elif 'Linux' in user_agent:
-            result['os'] = 'Linux'
-        elif 'Android' in user_agent:
-            result['os'] = 'Android'
-        elif 'iOS' in user_agent or 'iPhone' in user_agent:
-            result['os'] = 'iOS'
+        if "Windows" in user_agent:
+            result["os"] = "Windows"
+        elif "Mac OS" in user_agent or "Macintosh" in user_agent:
+            result["os"] = "macOS"
+        elif "Linux" in user_agent:
+            result["os"] = "Linux"
+        elif "Android" in user_agent:
+            result["os"] = "Android"
+        elif "iOS" in user_agent or "iPhone" in user_agent:
+            result["os"] = "iOS"
 
         # Detect browser
-        if 'Chrome' in user_agent:
-            result['browser'] = 'Chrome'
-        elif 'Firefox' in user_agent:
-            result['browser'] = 'Firefox'
-        elif 'Safari' in user_agent:
-            result['browser'] = 'Safari'
-        elif 'Edge' in user_agent:
-            result['browser'] = 'Edge'
+        if "Chrome" in user_agent:
+            result["browser"] = "Chrome"
+        elif "Firefox" in user_agent:
+            result["browser"] = "Firefox"
+        elif "Safari" in user_agent:
+            result["browser"] = "Safari"
+        elif "Edge" in user_agent:
+            result["browser"] = "Edge"
 
         return result
 
@@ -204,8 +193,8 @@ class ContinuousAuthService:
         session_key: str,
         ip_address: str,
         device: DeviceTrust | None = None,
-        auth_method: str = 'password',
-        mfa_verified: bool = False
+        auth_method: str = "password",
+        mfa_verified: bool = False,
     ) -> SecuritySession:
         """Create a new security session"""
 
@@ -225,7 +214,7 @@ class ContinuousAuthService:
             ip_address=ip_address,
             risk_score=risk_score,
             risk_factors=risk_factors,
-            expires_at=timezone.now() + timedelta(hours=24)
+            expires_at=timezone.now() + timedelta(hours=24),
         )
 
         return session
@@ -235,36 +224,31 @@ class ContinuousAuthService:
 
         try:
             session = SecuritySession.objects.get(
-                session_key=session_key,
-                user=self.user
+                session_key=session_key, user=self.user
             )
         except SecuritySession.DoesNotExist:
-            return {'valid': False, 'reason': 'session_not_found'}
+            return {"valid": False, "reason": "session_not_found"}
 
-        if session.status != 'active':
-            return {'valid': False, 'reason': f'session_{session.status}'}
+        if session.status != "active":
+            return {"valid": False, "reason": f"session_{session.status}"}
 
         if session.expires_at < timezone.now():
-            session.status = 'expired'
+            session.status = "expired"
             session.save()
-            return {'valid': False, 'reason': 'session_expired'}
+            return {"valid": False, "reason": "session_expired"}
 
         # Check for idle timeout (15 minutes)
         idle_threshold = timezone.now() - timedelta(minutes=15)
         if session.last_activity_at < idle_threshold:
-            session.status = 'idle'
+            session.status = "idle"
             session.save()
-            return {
-                'valid': True,
-                'requires_reauth': True,
-                'reason': 'session_idle'
-            }
+            return {"valid": True, "requires_reauth": True, "reason": "session_idle"}
 
         return {
-            'valid': True,
-            'session_id': str(session.id),
-            'auth_strength': session.auth_strength,
-            'risk_score': session.risk_score
+            "valid": True,
+            "session_id": str(session.id),
+            "auth_strength": session.auth_strength,
+            "risk_score": session.risk_score,
         }
 
     def step_up_auth(self, session_key: str) -> dict:
@@ -272,78 +256,63 @@ class ContinuousAuthService:
 
         try:
             session = SecuritySession.objects.get(
-                session_key=session_key,
-                user=self.user
+                session_key=session_key, user=self.user
             )
         except SecuritySession.DoesNotExist:
             raise ValueError("Session not found")
 
         return {
-            'session_id': str(session.id),
-            'current_auth_strength': session.auth_strength,
-            'required_auth_strength': 4,
-            'mfa_required': not session.mfa_verified,
-            'challenge_url': '/auth/challenge'
+            "session_id": str(session.id),
+            "current_auth_strength": session.auth_strength,
+            "required_auth_strength": 4,
+            "mfa_required": not session.mfa_verified,
+            "challenge_url": "/auth/challenge",
         }
 
-    def terminate_session(
-        self,
-        session_key: str,
-        reason: str = 'user_logout'
-    ) -> dict:
+    def terminate_session(self, session_key: str, reason: str = "user_logout") -> dict:
         """Terminate a session"""
 
         try:
             session = SecuritySession.objects.get(
-                session_key=session_key,
-                user=self.user
+                session_key=session_key, user=self.user
             )
         except SecuritySession.DoesNotExist:
             raise ValueError("Session not found")
 
-        session.status = 'terminated'
+        session.status = "terminated"
         session.terminated_at = timezone.now()
         session.termination_reason = reason
         session.save()
 
-        return {
-            'session_id': str(session.id),
-            'terminated': True
-        }
+        return {"session_id": str(session.id), "terminated": True}
 
     def terminate_all_sessions(self, except_current: str | None = None) -> dict:
         """Terminate all user sessions"""
 
-        sessions = SecuritySession.objects.filter(
-            user=self.user,
-            status='active'
-        )
+        sessions = SecuritySession.objects.filter(user=self.user, status="active")
 
         if except_current:
             sessions = sessions.exclude(session_key=except_current)
 
         count = sessions.update(
-            status='terminated',
+            status="terminated",
             terminated_at=timezone.now(),
-            termination_reason='user_terminated_all'
+            termination_reason="user_terminated_all",
         )
 
-        return {'terminated_count': count}
+        return {"terminated_count": count}
 
     def _calculate_auth_strength(
-        self,
-        auth_method: str,
-        mfa_verified: bool,
-        device: DeviceTrust | None
+        self, auth_method: str, mfa_verified: bool, device: DeviceTrust | None
     ) -> int:
         """Calculate authentication strength (1-5)"""
 
         strength = 1
 
         # Auth method
-        if auth_method == 'passkey':
+        if auth_method == "passkey":
             strength += 2
-        elif auth_method == 'sso':
+        elif auth_method == "sso":
             strength += 1
 
         # MFA
@@ -356,11 +325,7 @@ class ContinuousAuthService:
 
         return min(strength, 5)
 
-    def _assess_risk(
-        self,
-        ip_address: str,
-        device: DeviceTrust | None
-    ) -> tuple:
+    def _assess_risk(self, ip_address: str, device: DeviceTrust | None) -> tuple:
         """Assess risk score and factors"""
 
         risk_score = 0
@@ -369,7 +334,7 @@ class ContinuousAuthService:
         # New device
         if not device or not device.is_trusted:
             risk_score += 20
-            risk_factors.append('untrusted_device')
+            risk_factors.append("untrusted_device")
 
         # Check for known bad IPs (would use threat intelligence in production)
         # ...
@@ -378,7 +343,7 @@ class ContinuousAuthService:
         if device and device.last_ip_address and device.last_ip_address != ip_address:
             # Simplified check - in production, use geo-distance calculation
             risk_score += 10
-            risk_factors.append('location_change')
+            risk_factors.append("location_change")
 
         return risk_score, risk_factors
 
@@ -394,26 +359,26 @@ class AuditLogService:
         action_category: str,
         resource_type: str,
         resource_id: str,
-        ip_address: str = '',
+        ip_address: str = "",
         old_values: dict = None,
         new_values: dict = None,
         metadata: dict = None,
-        severity: str = 'info',
+        severity: str = "info",
         session: SecuritySession | None = None,
-        compliance_frameworks: list[str] = None
+        compliance_frameworks: list[str] = None,
     ) -> ImmutableAuditLog:
         """Create an immutable audit log entry"""
 
         # Get previous hash for chain
-        previous = ImmutableAuditLog.objects.order_by('-timestamp').first()
-        previous_hash = previous.log_hash if previous else ''
+        previous = ImmutableAuditLog.objects.order_by("-timestamp").first()
+        previous_hash = previous.log_hash if previous else ""
 
         log_entry = ImmutableAuditLog.objects.create(
             user=user,
-            user_email=user.email if user else 'system@crm.local',
-            user_role=getattr(user, 'role', 'unknown') if user else 'system',
+            user_email=user.email if user else "system@crm.local",
+            user_role=getattr(user, "role", "unknown") if user else "system",
             session=session,
-            ip_address=ip_address or 'unknown',
+            ip_address=ip_address or "unknown",
             action=action,
             action_category=action_category,
             severity=severity,
@@ -423,7 +388,7 @@ class AuditLogService:
             new_values=new_values or {},
             metadata=metadata or {},
             previous_hash=previous_hash,
-            compliance_frameworks=compliance_frameworks or []
+            compliance_frameworks=compliance_frameworks or [],
         )
 
         return log_entry
@@ -438,7 +403,7 @@ class AuditLogService:
         start_date: datetime | None = None,
         end_date: datetime | None = None,
         severity: str | None = None,
-        limit: int = 100
+        limit: int = 100,
     ) -> list[dict]:
         """Search audit logs"""
 
@@ -461,21 +426,21 @@ class AuditLogService:
         if severity:
             queryset = queryset.filter(severity=severity)
 
-        logs = queryset.order_by('-timestamp')[:limit]
+        logs = queryset.order_by("-timestamp")[:limit]
 
         return [
             {
-                'id': str(log.id),
-                'timestamp': log.timestamp.isoformat(),
-                'user_email': log.user_email,
-                'action': log.action,
-                'action_category': log.action_category,
-                'severity': log.severity,
-                'resource_type': log.resource_type,
-                'resource_id': log.resource_id,
-                'old_values': log.old_values,
-                'new_values': log.new_values,
-                'ip_address': log.ip_address
+                "id": str(log.id),
+                "timestamp": log.timestamp.isoformat(),
+                "user_email": log.user_email,
+                "action": log.action,
+                "action_category": log.action_category,
+                "severity": log.severity,
+                "resource_type": log.resource_type,
+                "resource_id": log.resource_id,
+                "old_values": log.old_values,
+                "new_values": log.new_values,
+                "ip_address": log.ip_address,
             }
             for log in logs
         ]
@@ -484,7 +449,7 @@ class AuditLogService:
     def verify_chain_integrity(start_id: str = None, end_id: str = None) -> dict:
         """Verify the integrity of the audit log chain"""
 
-        queryset = ImmutableAuditLog.objects.order_by('timestamp')
+        queryset = ImmutableAuditLog.objects.order_by("timestamp")
 
         if start_id:
             start_log = ImmutableAuditLog.objects.get(id=start_id)
@@ -501,36 +466,28 @@ class AuditLogService:
             # Verify hash
             expected_hash = log._generate_hash()
             if log.log_hash != expected_hash:
-                invalid_entries.append({
-                    'id': str(log.id),
-                    'reason': 'hash_mismatch'
-                })
+                invalid_entries.append({"id": str(log.id), "reason": "hash_mismatch"})
 
             # Verify chain
-            if i > 0 and log.previous_hash != logs[i-1].log_hash:
-                invalid_entries.append({
-                    'id': str(log.id),
-                    'reason': 'chain_broken'
-                })
+            if i > 0 and log.previous_hash != logs[i - 1].log_hash:
+                invalid_entries.append({"id": str(log.id), "reason": "chain_broken"})
 
         return {
-            'verified': len(invalid_entries) == 0,
-            'total_entries': len(logs),
-            'invalid_entries': invalid_entries
+            "verified": len(invalid_entries) == 0,
+            "total_entries": len(logs),
+            "invalid_entries": invalid_entries,
         }
 
     @staticmethod
     def generate_compliance_report(
-        framework: str,
-        start_date: datetime,
-        end_date: datetime
+        framework: str, start_date: datetime, end_date: datetime
     ) -> dict:
         """Generate compliance report for a framework"""
 
         logs = ImmutableAuditLog.objects.filter(
             timestamp__gte=start_date,
             timestamp__lte=end_date,
-            compliance_frameworks__contains=[framework]
+            compliance_frameworks__contains=[framework],
         )
 
         # Group by category
@@ -538,20 +495,17 @@ class AuditLogService:
         for log in logs:
             category = log.action_category
             if category not in by_category:
-                by_category[category] = {'count': 0, 'critical': 0}
-            by_category[category]['count'] += 1
-            if log.severity == 'critical':
-                by_category[category]['critical'] += 1
+                by_category[category] = {"count": 0, "critical": 0}
+            by_category[category]["count"] += 1
+            if log.severity == "critical":
+                by_category[category]["critical"] += 1
 
         return {
-            'framework': framework,
-            'period': {
-                'start': start_date.isoformat(),
-                'end': end_date.isoformat()
-            },
-            'total_events': logs.count(),
-            'by_category': by_category,
-            'generated_at': timezone.now().isoformat()
+            "framework": framework,
+            "period": {"start": start_date.isoformat(), "end": end_date.isoformat()},
+            "total_events": logs.count(),
+            "by_category": by_category,
+            "generated_at": timezone.now().isoformat(),
         }
 
 
@@ -566,14 +520,12 @@ class DLPService:
 
         classifications = DataClassification.objects.filter(
             patterns__len__gt=0
-        ) | DataClassification.objects.filter(
-            keywords__len__gt=0
-        )
+        ) | DataClassification.objects.filter(keywords__len__gt=0)
 
         matches = []
         highest_level = None
 
-        level_order = ['public', 'internal', 'confidential', 'restricted', 'top_secret']
+        level_order = ["public", "internal", "confidential", "restricted", "top_secret"]
 
         for classification in classifications:
             matched = False
@@ -592,19 +544,23 @@ class DLPService:
                     matched_patterns.append(f"keyword:{keyword}")
 
             if matched:
-                matches.append({
-                    'classification': classification.name,
-                    'level': classification.level,
-                    'patterns': matched_patterns
-                })
+                matches.append(
+                    {
+                        "classification": classification.name,
+                        "level": classification.level,
+                        "patterns": matched_patterns,
+                    }
+                )
 
-                if not highest_level or level_order.index(classification.level) > level_order.index(highest_level):
+                if not highest_level or level_order.index(
+                    classification.level
+                ) > level_order.index(highest_level):
                     highest_level = classification.level
 
         return {
-            'matches': matches,
-            'highest_level': highest_level,
-            'classification_count': len(matches)
+            "matches": matches,
+            "highest_level": highest_level,
+            "classification_count": len(matches),
         }
 
     def check_action(
@@ -612,58 +568,67 @@ class DLPService:
         action: str,
         resource_type: str,
         resource_id: str,
-        classification_level: str
+        classification_level: str,
     ) -> dict:
         """Check if an action is allowed by DLP policies"""
 
         # Get applicable policies
         policies = DLPPolicy.objects.filter(
-            is_active=True,
-            classifications__level=classification_level
-        ).order_by('-priority')
+            is_active=True, classifications__level=classification_level
+        ).order_by("-priority")
 
         for policy in policies:
             # Check if user is exempt
-            if self.user.id in policy.exempt_users.values_list('id', flat=True):
+            if self.user.id in policy.exempt_users.values_list("id", flat=True):
                 continue
 
             # Check action type
             action_map = {
-                'download': policy.on_download,
-                'export': policy.on_export,
-                'share': policy.on_share,
-                'email': policy.on_email,
-                'print': policy.on_print,
-                'copy': policy.on_copy,
+                "download": policy.on_download,
+                "export": policy.on_export,
+                "share": policy.on_share,
+                "email": policy.on_email,
+                "print": policy.on_print,
+                "copy": policy.on_copy,
             }
 
             if action_map.get(action, False):
                 # Policy applies
-                if policy.action == 'block':
+                if policy.action == "block":
                     # Log incident
                     self._create_incident(
-                        policy, action, resource_type, resource_id,
-                        classification_level, 'blocked'
+                        policy,
+                        action,
+                        resource_type,
+                        resource_id,
+                        classification_level,
+                        "blocked",
                     )
                     return {
-                        'allowed': False,
-                        'action': 'block',
-                        'message': policy.notification_template or 'This action is not allowed.'
+                        "allowed": False,
+                        "action": "block",
+                        "message": policy.notification_template
+                        or "This action is not allowed.",
                     }
 
-                elif policy.action == 'warn':
+                elif policy.action == "warn":
                     # Log incident but allow
                     self._create_incident(
-                        policy, action, resource_type, resource_id,
-                        classification_level, 'warned'
+                        policy,
+                        action,
+                        resource_type,
+                        resource_id,
+                        classification_level,
+                        "warned",
                     )
                     return {
-                        'allowed': True,
-                        'action': 'warn',
-                        'message': policy.notification_template or 'This action has been logged.'
+                        "allowed": True,
+                        "action": "warn",
+                        "message": policy.notification_template
+                        or "This action has been logged.",
                     }
 
-        return {'allowed': True, 'action': 'allow'}
+        return {"allowed": True, "action": "allow"}
 
     def _create_incident(
         self,
@@ -672,7 +637,7 @@ class DLPService:
         resource_type: str,
         resource_id: str,
         classification_level: str,
-        action_taken: str
+        action_taken: str,
     ):
         """Create a DLP incident"""
 
@@ -688,38 +653,32 @@ class DLPService:
             resource_type=resource_type,
             resource_id=resource_id,
             classification=classification,
-            detection_method='policy_check',
+            detection_method="policy_check",
             action_taken=action_taken,
-            was_blocked=action_taken == 'blocked'
+            was_blocked=action_taken == "blocked",
         )
 
-    def get_incidents(
-        self,
-        status: str | None = None,
-        days: int = 30
-    ) -> list[dict]:
+    def get_incidents(self, status: str | None = None, days: int = 30) -> list[dict]:
         """Get DLP incidents"""
 
         since = timezone.now() - timedelta(days=days)
 
-        queryset = DLPIncident.objects.filter(
-            occurred_at__gte=since
-        )
+        queryset = DLPIncident.objects.filter(occurred_at__gte=since)
 
         if status:
             queryset = queryset.filter(status=status)
 
-        incidents = queryset.order_by('-occurred_at')[:100]
+        incidents = queryset.order_by("-occurred_at")[:100]
 
         return [
             {
-                'id': str(i.id),
-                'user_email': i.user_email,
-                'action_attempted': i.action_attempted,
-                'resource_type': i.resource_type,
-                'status': i.status,
-                'was_blocked': i.was_blocked,
-                'occurred_at': i.occurred_at.isoformat()
+                "id": str(i.id),
+                "user_email": i.user_email,
+                "action_attempted": i.action_attempted,
+                "resource_type": i.resource_type,
+                "status": i.status,
+                "was_blocked": i.was_blocked,
+                "occurred_at": i.occurred_at.isoformat(),
             }
             for i in incidents
         ]
@@ -728,16 +687,11 @@ class DLPService:
 class AccessPolicyService:
     """Service for micro-segmentation access policies"""
 
-    def evaluate_access(
-        self,
-        user,
-        request_path: str,
-        request_context: dict
-    ) -> dict:
+    def evaluate_access(self, user, request_path: str, request_context: dict) -> dict:
         """Evaluate access based on policies"""
 
         # Get applicable policies
-        policies = AccessPolicy.objects.filter(is_active=True).order_by('-priority')
+        policies = AccessPolicy.objects.filter(is_active=True).order_by("-priority")
 
         for policy in policies:
             # Check if path matches
@@ -747,21 +701,21 @@ class AccessPolicyService:
             # Evaluate conditions
             result = self._evaluate_conditions(user, policy.conditions, request_context)
 
-            if result['matches']:
+            if result["matches"]:
                 return {
-                    'allowed': policy.effect == 'allow',
-                    'policy_id': str(policy.id),
-                    'policy_name': policy.name,
-                    'effect': policy.effect,
-                    'conditions_met': result['conditions_met']
+                    "allowed": policy.effect == "allow",
+                    "policy_id": str(policy.id),
+                    "policy_name": policy.name,
+                    "effect": policy.effect,
+                    "conditions_met": result["conditions_met"],
                 }
 
         # Default allow if no policies match
         return {
-            'allowed': True,
-            'policy_id': None,
-            'policy_name': 'default',
-            'effect': 'allow'
+            "allowed": True,
+            "policy_id": None,
+            "policy_name": "default",
+            "effect": "allow",
         }
 
     def _path_matches(self, path: str, patterns: list[str]) -> bool:
@@ -769,53 +723,48 @@ class AccessPolicyService:
 
         for pattern in patterns:
             # Convert glob-like pattern to regex
-            regex = pattern.replace('*', '.*').replace('?', '.')
-            if re.match(f'^{regex}$', path):
+            regex = pattern.replace("*", ".*").replace("?", ".")
+            if re.match(f"^{regex}$", path):
                 return True
 
         return False
 
-    def _evaluate_conditions(
-        self,
-        user,
-        conditions: dict,
-        context: dict
-    ) -> dict:
+    def _evaluate_conditions(self, user, conditions: dict, context: dict) -> dict:
         """Evaluate policy conditions"""
 
         conditions_met = []
 
         # Check roles
-        if 'roles' in conditions:
-            user_role = getattr(user, 'role', 'user')
-            if user_role in conditions['roles']:
-                conditions_met.append('role')
+        if "roles" in conditions:
+            user_role = getattr(user, "role", "user")
+            if user_role in conditions["roles"]:
+                conditions_met.append("role")
             else:
-                return {'matches': False, 'conditions_met': []}
+                return {"matches": False, "conditions_met": []}
 
         # Check IP ranges
-        if 'ip_ranges' in conditions:
-            client_ip = context.get('ip_address', '')
-            if self._ip_in_ranges(client_ip, conditions['ip_ranges']):
-                conditions_met.append('ip_range')
+        if "ip_ranges" in conditions:
+            client_ip = context.get("ip_address", "")
+            if self._ip_in_ranges(client_ip, conditions["ip_ranges"]):
+                conditions_met.append("ip_range")
             else:
-                return {'matches': False, 'conditions_met': []}
+                return {"matches": False, "conditions_met": []}
 
         # Check MFA
-        if conditions.get('mfa_required'):
-            if context.get('mfa_verified'):
-                conditions_met.append('mfa')
+        if conditions.get("mfa_required"):
+            if context.get("mfa_verified"):
+                conditions_met.append("mfa")
             else:
-                return {'matches': False, 'conditions_met': []}
+                return {"matches": False, "conditions_met": []}
 
         # Check device trust
-        if 'device_trust' in conditions:
-            if context.get('device_trust') == conditions['device_trust']:
-                conditions_met.append('device_trust')
+        if "device_trust" in conditions:
+            if context.get("device_trust") == conditions["device_trust"]:
+                conditions_met.append("device_trust")
             else:
-                return {'matches': False, 'conditions_met': []}
+                return {"matches": False, "conditions_met": []}
 
-        return {'matches': True, 'conditions_met': conditions_met}
+        return {"matches": True, "conditions_met": conditions_met}
 
     def _ip_in_ranges(self, ip: str, ranges: list[str]) -> bool:
         """Check if IP is in any of the ranges"""

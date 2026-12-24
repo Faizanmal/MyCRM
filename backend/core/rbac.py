@@ -20,103 +20,122 @@ class PermissionManager:
     # Define granular permissions
     PERMISSIONS = {
         # Contact Management
-        'contacts.view': 'View contacts',
-        'contacts.create': 'Create contacts',
-        'contacts.edit': 'Edit contacts',
-        'contacts.delete': 'Delete contacts',
-        'contacts.export': 'Export contacts',
-        'contacts.import': 'Import contacts',
-
+        "contacts.view": "View contacts",
+        "contacts.create": "Create contacts",
+        "contacts.edit": "Edit contacts",
+        "contacts.delete": "Delete contacts",
+        "contacts.export": "Export contacts",
+        "contacts.import": "Import contacts",
         # Lead Management
-        'leads.view': 'View leads',
-        'leads.create': 'Create leads',
-        'leads.edit': 'Edit leads',
-        'leads.delete': 'Delete leads',
-        'leads.assign': 'Assign leads',
-        'leads.convert': 'Convert leads',
-        'leads.export': 'Export leads',
-
+        "leads.view": "View leads",
+        "leads.create": "Create leads",
+        "leads.edit": "Edit leads",
+        "leads.delete": "Delete leads",
+        "leads.assign": "Assign leads",
+        "leads.convert": "Convert leads",
+        "leads.export": "Export leads",
         # Opportunity Management
-        'opportunities.view': 'View opportunities',
-        'opportunities.create': 'Create opportunities',
-        'opportunities.edit': 'Edit opportunities',
-        'opportunities.delete': 'Delete opportunities',
-        'opportunities.close': 'Close opportunities',
-        'opportunities.forecast': 'View forecasting',
-
+        "opportunities.view": "View opportunities",
+        "opportunities.create": "Create opportunities",
+        "opportunities.edit": "Edit opportunities",
+        "opportunities.delete": "Delete opportunities",
+        "opportunities.close": "Close opportunities",
+        "opportunities.forecast": "View forecasting",
         # Task Management
-        'tasks.view': 'View tasks',
-        'tasks.create': 'Create tasks',
-        'tasks.edit': 'Edit tasks',
-        'tasks.delete': 'Delete tasks',
-        'tasks.assign': 'Assign tasks',
-
+        "tasks.view": "View tasks",
+        "tasks.create": "Create tasks",
+        "tasks.edit": "Edit tasks",
+        "tasks.delete": "Delete tasks",
+        "tasks.assign": "Assign tasks",
         # Communication
-        'communications.view': 'View communications',
-        'communications.send': 'Send communications',
-        'communications.templates': 'Manage templates',
-
+        "communications.view": "View communications",
+        "communications.send": "Send communications",
+        "communications.templates": "Manage templates",
         # Reporting
-        'reports.view': 'View reports',
-        'reports.create': 'Create reports',
-        'reports.export': 'Export reports',
-        'reports.schedule': 'Schedule reports',
-
+        "reports.view": "View reports",
+        "reports.create": "Create reports",
+        "reports.export": "Export reports",
+        "reports.schedule": "Schedule reports",
         # User Management
-        'users.view': 'View users',
-        'users.create': 'Create users',
-        'users.edit': 'Edit users',
-        'users.delete': 'Delete users',
-        'users.manage_roles': 'Manage user roles',
-
+        "users.view": "View users",
+        "users.create": "Create users",
+        "users.edit": "Edit users",
+        "users.delete": "Delete users",
+        "users.manage_roles": "Manage user roles",
         # System Administration
-        'system.settings': 'Manage system settings',
-        'system.audit': 'View audit logs',
-        'system.integrations': 'Manage integrations',
-        'system.security': 'Manage security settings',
-        'system.api_keys': 'Manage API keys',
-
+        "system.settings": "Manage system settings",
+        "system.audit": "View audit logs",
+        "system.integrations": "Manage integrations",
+        "system.security": "Manage security settings",
+        "system.api_keys": "Manage API keys",
         # Data Management
-        'data.import': 'Import data',
-        'data.export': 'Export data',
-        'data.bulk_operations': 'Perform bulk operations',
-        'data.delete_all': 'Delete bulk data',
+        "data.import": "Import data",
+        "data.export": "Export data",
+        "data.bulk_operations": "Perform bulk operations",
+        "data.delete_all": "Delete bulk data",
     }
 
     # Default role permissions
     ROLE_PERMISSIONS = {
-        'admin': list(PERMISSIONS.keys()),  # All permissions
-
-        'manager': [
-            'contacts.*', 'leads.*', 'opportunities.*', 'tasks.*',
-            'communications.view', 'communications.send', 'communications.templates',
-            'reports.*',
-            'users.view', 'users.edit',
-            'data.import', 'data.export', 'data.bulk_operations',
+        "admin": list(PERMISSIONS.keys()),  # All permissions
+        "manager": [
+            "contacts.*",
+            "leads.*",
+            "opportunities.*",
+            "tasks.*",
+            "communications.view",
+            "communications.send",
+            "communications.templates",
+            "reports.*",
+            "users.view",
+            "users.edit",
+            "data.import",
+            "data.export",
+            "data.bulk_operations",
         ],
-
-        'sales_rep': [
-            'contacts.view', 'contacts.create', 'contacts.edit',
-            'leads.view', 'leads.create', 'leads.edit', 'leads.convert',
-            'opportunities.view', 'opportunities.create', 'opportunities.edit', 'opportunities.close',
-            'tasks.view', 'tasks.create', 'tasks.edit',
-            'communications.view', 'communications.send',
-            'reports.view', 'reports.export',
+        "sales_rep": [
+            "contacts.view",
+            "contacts.create",
+            "contacts.edit",
+            "leads.view",
+            "leads.create",
+            "leads.edit",
+            "leads.convert",
+            "opportunities.view",
+            "opportunities.create",
+            "opportunities.edit",
+            "opportunities.close",
+            "tasks.view",
+            "tasks.create",
+            "tasks.edit",
+            "communications.view",
+            "communications.send",
+            "reports.view",
+            "reports.export",
         ],
-
-        'marketing': [
-            'contacts.view', 'contacts.create', 'contacts.export',
-            'leads.view', 'leads.create', 'leads.export',
-            'communications.*',
-            'reports.view', 'reports.create', 'reports.export',
-            'data.import', 'data.export',
+        "marketing": [
+            "contacts.view",
+            "contacts.create",
+            "contacts.export",
+            "leads.view",
+            "leads.create",
+            "leads.export",
+            "communications.*",
+            "reports.view",
+            "reports.create",
+            "reports.export",
+            "data.import",
+            "data.export",
         ],
-
-        'customer_support': [
-            'contacts.view', 'contacts.edit',
-            'tasks.view', 'tasks.create', 'tasks.edit',
-            'communications.view', 'communications.send',
-            'reports.view',
+        "customer_support": [
+            "contacts.view",
+            "contacts.edit",
+            "tasks.view",
+            "tasks.create",
+            "tasks.edit",
+            "communications.view",
+            "communications.send",
+            "reports.view",
         ],
     }
 
@@ -125,9 +144,11 @@ class PermissionManager:
         """Expand wildcard permissions like 'contacts.*' to all contact permissions"""
         expanded = set()
         for perm in permissions:
-            if perm.endswith('.*'):
+            if perm.endswith(".*"):
                 module = perm[:-2]
-                expanded.update([p for p in cls.PERMISSIONS if p.startswith(f"{module}.")])
+                expanded.update(
+                    [p for p in cls.PERMISSIONS if p.startswith(f"{module}.")]
+                )
             else:
                 expanded.add(perm)
         return list(expanded)
@@ -157,9 +178,10 @@ class PermissionManager:
 
             # Get custom permissions from database
             from .models import UserPermission
+
             custom_perms = UserPermission.objects.filter(
                 user=user, is_active=True
-            ).values_list('permission', 'is_granted')
+            ).values_list("permission", "is_granted")
 
             # Apply custom permissions
             for perm, is_granted in custom_perms:
@@ -182,21 +204,25 @@ class PermissionManager:
 
 def require_permission(permission):
     """Decorator to check if user has required permission"""
+
     def decorator(view_func):
         @wraps(view_func)
         def wrapper(request, *args, **kwargs):
             if not PermissionManager.has_permission(request.user, permission):
-                return JsonResponse({
-                    'error': 'Permission denied',
-                    'required_permission': permission
-                }, status=403)
+                return JsonResponse(
+                    {"error": "Permission denied", "required_permission": permission},
+                    status=403,
+                )
             return view_func(request, *args, **kwargs)
+
         return wrapper
+
     return decorator
 
 
 def require_any_permission(*permissions):
     """Decorator to check if user has any of the required permissions"""
+
     def decorator(view_func):
         @wraps(view_func)
         def wrapper(request, *args, **kwargs):
@@ -205,17 +231,20 @@ def require_any_permission(*permissions):
                 for perm in permissions
             )
             if not has_any:
-                return JsonResponse({
-                    'error': 'Permission denied',
-                    'required_permissions': permissions
-                }, status=403)
+                return JsonResponse(
+                    {"error": "Permission denied", "required_permissions": permissions},
+                    status=403,
+                )
             return view_func(request, *args, **kwargs)
+
         return wrapper
+
     return decorator
 
 
 def require_all_permissions(*permissions):
     """Decorator to check if user has all required permissions"""
+
     def decorator(view_func):
         @wraps(view_func)
         def wrapper(request, *args, **kwargs):
@@ -224,12 +253,14 @@ def require_all_permissions(*permissions):
                 for perm in permissions
             )
             if not has_all:
-                return JsonResponse({
-                    'error': 'Permission denied',
-                    'required_permissions': permissions
-                }, status=403)
+                return JsonResponse(
+                    {"error": "Permission denied", "required_permissions": permissions},
+                    status=403,
+                )
             return view_func(request, *args, **kwargs)
+
         return wrapper
+
     return decorator
 
 
@@ -237,7 +268,7 @@ class RowLevelPermission:
     """Row-level permission checker for fine-grained access control"""
 
     @staticmethod
-    def can_access_record(user, record, permission_type='view'):
+    def can_access_record(user, record, permission_type="view"):
         """
         Check if user can access a specific record
 
@@ -250,23 +281,22 @@ class RowLevelPermission:
             return True
 
         # Check if user owns the record
-        if hasattr(record, 'owner') and record.owner == user:
+        if hasattr(record, "owner") and record.owner == user:
             return True
 
         # Check if user is assigned to the record
-        if hasattr(record, 'assigned_to') and record.assigned_to == user:
+        if hasattr(record, "assigned_to") and record.assigned_to == user:
             return True
 
         # Check team access
-        if hasattr(record, 'team'):
+        if hasattr(record, "team"):
             from .models import TeamMember
+
             is_team_member = TeamMember.objects.filter(
-                team=record.team,
-                user=user,
-                is_active=True
+                team=record.team, user=user, is_active=True
             ).exists()
             if is_team_member:
                 return True
 
         # Check role-based access
-        return user.role in ['admin', 'manager']
+        return user.role in ["admin", "manager"]

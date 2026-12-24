@@ -183,9 +183,7 @@ class Migration(migrations.Migration):
                 ("was_edited", models.BooleanField(default=False)),
                 (
                     "user_rating",
-                    models.IntegerField(
-                        blank=True, help_text="1-5 star rating"
-                    ),
+                    models.IntegerField(blank=True, help_text="1-5 star rating"),
                 ),
                 (
                     "model_used",

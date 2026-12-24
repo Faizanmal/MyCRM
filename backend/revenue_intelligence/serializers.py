@@ -21,53 +21,69 @@ class RevenueTargetSerializer(serializers.ModelSerializer):
     gap_to_target = serializers.ReadOnlyField()
     coverage_ratio = serializers.ReadOnlyField()
     forecast_attainment = serializers.ReadOnlyField()
-    user_name = serializers.CharField(source='user.get_full_name', read_only=True)
+    user_name = serializers.CharField(source="user.get_full_name", read_only=True)
 
     class Meta:
         model = RevenueTarget
-        fields = '__all__'
-        read_only_fields = ['id', 'achieved_amount', 'pipeline_amount', 'weighted_pipeline']
+        fields = "__all__"
+        read_only_fields = [
+            "id",
+            "achieved_amount",
+            "pipeline_amount",
+            "weighted_pipeline",
+        ]
 
 
 class DealScoreSerializer(serializers.ModelSerializer):
-    opportunity_name = serializers.CharField(source='opportunity.name', read_only=True)
+    opportunity_name = serializers.CharField(source="opportunity.name", read_only=True)
     opportunity_amount = serializers.DecimalField(
-        source='opportunity.amount', max_digits=12, decimal_places=2, read_only=True
+        source="opportunity.amount", max_digits=12, decimal_places=2, read_only=True
     )
-    opportunity_stage = serializers.CharField(source='opportunity.stage', read_only=True)
+    opportunity_stage = serializers.CharField(
+        source="opportunity.stage", read_only=True
+    )
 
     class Meta:
         model = DealScore
-        fields = '__all__'
-        read_only_fields = ['id', 'calculated_at', 'created_at']
+        fields = "__all__"
+        read_only_fields = ["id", "calculated_at", "created_at"]
 
 
 class DealScoreSummarySerializer(serializers.ModelSerializer):
     """Lighter serializer for list views"""
-    opportunity_name = serializers.CharField(source='opportunity.name', read_only=True)
+
+    opportunity_name = serializers.CharField(source="opportunity.name", read_only=True)
 
     class Meta:
         model = DealScore
-        fields = ['id', 'opportunity', 'opportunity_name', 'score', 'win_probability',
-                  'risk_level', 'score_trend', 'calculated_at']
+        fields = [
+            "id",
+            "opportunity",
+            "opportunity_name",
+            "score",
+            "win_probability",
+            "risk_level",
+            "score_trend",
+            "calculated_at",
+        ]
 
 
 class DealVelocitySerializer(serializers.ModelSerializer):
-    opportunity_name = serializers.CharField(source='opportunity.name', read_only=True)
+    opportunity_name = serializers.CharField(source="opportunity.name", read_only=True)
 
     class Meta:
         model = DealVelocity
-        fields = '__all__'
-        read_only_fields = ['id']
+        fields = "__all__"
+        read_only_fields = ["id"]
 
 
 class PipelineSnapshotSerializer(serializers.ModelSerializer):
-    user_name = serializers.CharField(source='user.get_full_name', read_only=True)
+    user_name = serializers.CharField(source="user.get_full_name", read_only=True)
 
     class Meta:
         model = PipelineSnapshot
-        fields = '__all__'
-        read_only_fields = ['id', 'created_at']
+        fields = "__all__"
+        read_only_fields = ["id", "created_at"]
 
 
 class CompetitorSerializer(serializers.ModelSerializer):
@@ -76,50 +92,62 @@ class CompetitorSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Competitor
-        fields = '__all__'
-        read_only_fields = ['id', 'deals_won_against', 'deals_lost_to', 'created_at', 'updated_at']
+        fields = "__all__"
+        read_only_fields = [
+            "id",
+            "deals_won_against",
+            "deals_lost_to",
+            "created_at",
+            "updated_at",
+        ]
 
     def get_deals_total(self, obj):
         return obj.deals_won_against + obj.deals_lost_to
 
 
 class DealCompetitorSerializer(serializers.ModelSerializer):
-    competitor_name = serializers.CharField(source='competitor.name', read_only=True)
-    opportunity_name = serializers.CharField(source='opportunity.name', read_only=True)
+    competitor_name = serializers.CharField(source="competitor.name", read_only=True)
+    opportunity_name = serializers.CharField(source="opportunity.name", read_only=True)
 
     class Meta:
         model = DealCompetitor
-        fields = '__all__'
-        read_only_fields = ['id', 'created_at', 'updated_at']
+        fields = "__all__"
+        read_only_fields = ["id", "created_at", "updated_at"]
 
 
 class RevenueForecastSerializer(serializers.ModelSerializer):
-    user_name = serializers.CharField(source='user.get_full_name', read_only=True)
-    forecast_type_display = serializers.CharField(source='get_forecast_type_display', read_only=True)
+    user_name = serializers.CharField(source="user.get_full_name", read_only=True)
+    forecast_type_display = serializers.CharField(
+        source="get_forecast_type_display", read_only=True
+    )
 
     class Meta:
         model = RevenueForecast
-        fields = '__all__'
-        read_only_fields = ['id', 'created_at']
+        fields = "__all__"
+        read_only_fields = ["id", "created_at"]
 
 
 class DealRiskAlertSerializer(serializers.ModelSerializer):
-    opportunity_name = serializers.CharField(source='opportunity.name', read_only=True)
+    opportunity_name = serializers.CharField(source="opportunity.name", read_only=True)
     opportunity_amount = serializers.DecimalField(
-        source='opportunity.amount', max_digits=12, decimal_places=2, read_only=True
+        source="opportunity.amount", max_digits=12, decimal_places=2, read_only=True
     )
-    alert_type_display = serializers.CharField(source='get_alert_type_display', read_only=True)
+    alert_type_display = serializers.CharField(
+        source="get_alert_type_display", read_only=True
+    )
 
     class Meta:
         model = DealRiskAlert
-        fields = '__all__'
-        read_only_fields = ['id', 'created_at']
+        fields = "__all__"
+        read_only_fields = ["id", "created_at"]
 
 
 # Dashboard/Analytics Serializers
 
+
 class PipelineHealthSerializer(serializers.Serializer):
     """Pipeline health metrics"""
+
     total_pipeline = serializers.DecimalField(max_digits=15, decimal_places=2)
     weighted_pipeline = serializers.DecimalField(max_digits=15, decimal_places=2)
     deal_count = serializers.IntegerField()
@@ -133,6 +161,7 @@ class PipelineHealthSerializer(serializers.Serializer):
 
 class ForecastComparisonSerializer(serializers.Serializer):
     """Compare different forecast types"""
+
     period_start = serializers.DateField()
     period_end = serializers.DateField()
     commit = serializers.DecimalField(max_digits=15, decimal_places=2)
@@ -145,6 +174,7 @@ class ForecastComparisonSerializer(serializers.Serializer):
 
 class QuotaAttainmentSerializer(serializers.Serializer):
     """Quota attainment dashboard"""
+
     user_id = serializers.IntegerField()
     user_name = serializers.CharField()
     target_amount = serializers.DecimalField(max_digits=15, decimal_places=2)

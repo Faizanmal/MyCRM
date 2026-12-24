@@ -23,12 +23,13 @@ from rest_framework.views import exception_handler
 
 logger = logging.getLogger(__name__)
 
-T = TypeVar('T', bound=Model)
+T = TypeVar("T", bound=Model)
 
 
 @dataclass
 class APIResponse:
     """Standardized API response structure."""
+
     success: bool
     data: Any = None
     message: str = ""
@@ -38,18 +39,18 @@ class APIResponse:
     def to_response(self, status_code: int = 200) -> Response:
         """Convert to DRF Response."""
         response_data = {
-            'success': self.success,
-            'data': self.data,
+            "success": self.success,
+            "data": self.data,
         }
 
         if self.message:
-            response_data['message'] = self.message
+            response_data["message"] = self.message
 
         if self.errors:
-            response_data['errors'] = self.errors
+            response_data["errors"] = self.errors
 
         if self.meta:
-            response_data['meta'] = self.meta
+            response_data["meta"] = self.meta
 
         return Response(response_data, status=status_code)
 
@@ -58,35 +59,25 @@ def success_response(
     data: Any = None,
     message: str = "",
     meta: dict[str, Any] | None = None,
-    status_code: int = 200
+    status_code: int = 200,
 ) -> Response:
     """Create a successful API response."""
-    return APIResponse(
-        success=True,
-        data=data,
-        message=message,
-        meta=meta
-    ).to_response(status_code)
+    return APIResponse(success=True, data=data, message=message, meta=meta).to_response(
+        status_code
+    )
 
 
 def error_response(
-    message: str,
-    errors: dict[str, list[str]] | None = None,
-    status_code: int = 400
+    message: str, errors: dict[str, list[str]] | None = None, status_code: int = 400
 ) -> Response:
     """Create an error API response."""
-    return APIResponse(
-        success=False,
-        message=message,
-        errors=errors
-    ).to_response(status_code)
+    return APIResponse(success=False, message=message, errors=errors).to_response(
+        status_code
+    )
 
 
 def paginate_queryset(
-    queryset: QuerySet,
-    page: int = 1,
-    page_size: int = 20,
-    max_page_size: int = 100
+    queryset: QuerySet, page: int = 1, page_size: int = 20, max_page_size: int = 100
 ) -> dict[str, Any]:
     """
     Paginate a queryset and return pagination metadata.
@@ -110,15 +101,15 @@ def paginate_queryset(
         page = paginator.num_pages
 
     return {
-        'results': list(page_obj),
-        'count': paginator.count,
-        'page': page,
-        'page_size': page_size,
-        'total_pages': paginator.num_pages,
-        'has_next': page_obj.has_next(),
-        'has_previous': page_obj.has_previous(),
-        'next_page': page + 1 if page_obj.has_next() else None,
-        'previous_page': page - 1 if page_obj.has_previous() else None,
+        "results": list(page_obj),
+        "count": paginator.count,
+        "page": page,
+        "page_size": page_size,
+        "total_pages": paginator.num_pages,
+        "has_next": page_obj.has_next(),
+        "has_previous": page_obj.has_previous(),
+        "next_page": page + 1 if page_obj.has_next() else None,
+        "previous_page": page - 1 if page_obj.has_previous() else None,
     }
 
 
@@ -130,7 +121,7 @@ class PaginatedSerializer(Generic[T]):
         queryset: QuerySet[T],
         serializer_class: type[Serializer],
         request,
-        page_size: int = 20
+        page_size: int = 20,
     ):
         self.queryset = queryset
         self.serializer_class = serializer_class
@@ -143,42 +134,38 @@ class PaginatedSerializer(Generic[T]):
         page_size = self._get_page_size_param()
 
         pagination_data = paginate_queryset(
-            self.queryset,
-            page=page,
-            page_size=page_size
+            self.queryset, page=page, page_size=page_size
         )
 
         serializer = self.serializer_class(
-            pagination_data['results'],
-            many=True,
-            context={'request': self.request}
+            pagination_data["results"], many=True, context={"request": self.request}
         )
 
         return success_response(
             data=serializer.data,
             meta={
-                'pagination': {
-                    'count': pagination_data['count'],
-                    'page': pagination_data['page'],
-                    'page_size': pagination_data['page_size'],
-                    'total_pages': pagination_data['total_pages'],
-                    'has_next': pagination_data['has_next'],
-                    'has_previous': pagination_data['has_previous'],
+                "pagination": {
+                    "count": pagination_data["count"],
+                    "page": pagination_data["page"],
+                    "page_size": pagination_data["page_size"],
+                    "total_pages": pagination_data["total_pages"],
+                    "has_next": pagination_data["has_next"],
+                    "has_previous": pagination_data["has_previous"],
                 }
-            }
+            },
         )
 
     def _get_page_param(self) -> int:
         """Get page number from request."""
         try:
-            return int(self.request.query_params.get('page', 1))
+            return int(self.request.query_params.get("page", 1))
         except (ValueError, TypeError):
             return 1
 
     def _get_page_size_param(self) -> int:
         """Get page size from request."""
         try:
-            return int(self.request.query_params.get('page_size', self.page_size))
+            return int(self.request.query_params.get("page_size", self.page_size))
         except (ValueError, TypeError):
             return self.page_size
 
@@ -196,7 +183,7 @@ def custom_exception_handler(exc, context):
 
         if isinstance(response.data, dict):
             # Handle validation errors
-            if 'detail' not in response.data:
+            if "detail" not in response.data:
                 errors = {}
                 for key, value in response.data.items():
                     if isinstance(value, list):
@@ -205,24 +192,24 @@ def custom_exception_handler(exc, context):
                         errors[key] = [str(value)]
                 message = "Validation error"
             else:
-                message = str(response.data.get('detail', 'An error occurred'))
+                message = str(response.data.get("detail", "An error occurred"))
         elif isinstance(response.data, list):
             message = str(response.data[0]) if response.data else "An error occurred"
         else:
             message = str(response.data)
 
         response.data = {
-            'success': False,
-            'message': message,
-            'errors': errors,
-            'status_code': response.status_code,
+            "success": False,
+            "message": message,
+            "errors": errors,
+            "status_code": response.status_code,
         }
 
     # Log unexpected errors
     if response is None or response.status_code >= 500:
         logger.error(
             f"Unhandled exception in {context.get('view', 'unknown view')}: {exc}",
-            exc_info=True
+            exc_info=True,
         )
 
     return response
@@ -243,25 +230,25 @@ class QueryParamParser:
 
     def get_bool(self, key: str, default: bool = False) -> bool:
         """Get boolean parameter."""
-        value = self.params.get(key, '').lower()
-        if value in ('true', '1', 'yes'):
+        value = self.params.get(key, "").lower()
+        if value in ("true", "1", "yes"):
             return True
-        if value in ('false', '0', 'no'):
+        if value in ("false", "0", "no"):
             return False
         return default
 
-    def get_list(self, key: str, separator: str = ',') -> list[str]:
+    def get_list(self, key: str, separator: str = ",") -> list[str]:
         """Get list parameter."""
-        value = self.params.get(key, '')
+        value = self.params.get(key, "")
         if not value:
             return []
         return [item.strip() for item in value.split(separator) if item.strip()]
 
-    def get_str(self, key: str, default: str = '') -> str:
+    def get_str(self, key: str, default: str = "") -> str:
         """Get string parameter."""
         return self.params.get(key, default)
 
-    def get_choice(self, key: str, choices: list[str], default: str = '') -> str:
+    def get_choice(self, key: str, choices: list[str], default: str = "") -> str:
         """Get choice parameter with validation."""
         value = self.params.get(key, default)
         return value if value in choices else default
@@ -272,9 +259,9 @@ class BulkOperationMixin:
 
     def get_bulk_ids(self, request) -> list[int]:
         """Extract IDs from request for bulk operations."""
-        ids = request.data.get('ids', [])
+        ids = request.data.get("ids", [])
         if isinstance(ids, str):
-            ids = [int(i.strip()) for i in ids.split(',') if i.strip().isdigit()]
+            ids = [int(i.strip()) for i in ids.split(",") if i.strip().isdigit()]
         return [int(i) for i in ids if str(i).isdigit()]
 
     def bulk_update(self, request, *args, **kwargs):
@@ -283,7 +270,7 @@ class BulkOperationMixin:
         if not ids:
             return error_response("No IDs provided", status_code=400)
 
-        update_data = request.data.get('update', {})
+        update_data = request.data.get("update", {})
         if not update_data:
             return error_response("No update data provided", status_code=400)
 
@@ -291,8 +278,7 @@ class BulkOperationMixin:
         count = queryset.update(**update_data)
 
         return success_response(
-            data={'updated': count},
-            message=f"Successfully updated {count} records"
+            data={"updated": count}, message=f"Successfully updated {count} records"
         )
 
     def bulk_delete(self, request, *args, **kwargs):
@@ -306,13 +292,13 @@ class BulkOperationMixin:
         queryset.delete()
 
         return success_response(
-            data={'deleted': count},
-            message=f"Successfully deleted {count} records"
+            data={"deleted": count}, message=f"Successfully deleted {count} records"
         )
 
 
 def api_view_logging(view_func):
     """Decorator to log API view calls."""
+
     @wraps(view_func)
     def wrapper(request, *args, **kwargs):
         logger.info(
@@ -337,34 +323,39 @@ def api_view_logging(view_func):
 # Custom API Exceptions
 class ResourceNotFoundError(APIException):
     """Resource not found exception."""
+
     status_code = status.HTTP_404_NOT_FOUND
-    default_detail = 'The requested resource was not found.'
-    default_code = 'not_found'
+    default_detail = "The requested resource was not found."
+    default_code = "not_found"
 
 
 class ValidationError(APIException):
     """Validation error exception."""
+
     status_code = status.HTTP_422_UNPROCESSABLE_ENTITY
-    default_detail = 'The provided data is invalid.'
-    default_code = 'validation_error'
+    default_detail = "The provided data is invalid."
+    default_code = "validation_error"
 
 
 class PermissionDeniedError(APIException):
     """Permission denied exception."""
+
     status_code = status.HTTP_403_FORBIDDEN
-    default_detail = 'You do not have permission to perform this action.'
-    default_code = 'permission_denied'
+    default_detail = "You do not have permission to perform this action."
+    default_code = "permission_denied"
 
 
 class RateLimitExceededError(APIException):
     """Rate limit exceeded exception."""
+
     status_code = status.HTTP_429_TOO_MANY_REQUESTS
-    default_detail = 'Rate limit exceeded. Please try again later.'
-    default_code = 'rate_limit_exceeded'
+    default_detail = "Rate limit exceeded. Please try again later."
+    default_code = "rate_limit_exceeded"
 
 
 class ServiceUnavailableError(APIException):
     """Service unavailable exception."""
+
     status_code = status.HTTP_503_SERVICE_UNAVAILABLE
-    default_detail = 'The service is temporarily unavailable.'
-    default_code = 'service_unavailable'
+    default_detail = "The service is temporarily unavailable."
+    default_code = "service_unavailable"

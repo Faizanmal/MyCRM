@@ -16,46 +16,45 @@ class AIEmailDraft(models.Model):
     """AI-generated email drafts"""
 
     EMAIL_TYPES = [
-        ('cold_outreach', 'Cold Outreach'),
-        ('follow_up', 'Follow Up'),
-        ('proposal', 'Proposal'),
-        ('meeting_request', 'Meeting Request'),
-        ('thank_you', 'Thank You'),
-        ('re_engagement', 'Re-engagement'),
-        ('objection_handling', 'Objection Handling'),
-        ('closing', 'Closing'),
-        ('custom', 'Custom'),
+        ("cold_outreach", "Cold Outreach"),
+        ("follow_up", "Follow Up"),
+        ("proposal", "Proposal"),
+        ("meeting_request", "Meeting Request"),
+        ("thank_you", "Thank You"),
+        ("re_engagement", "Re-engagement"),
+        ("objection_handling", "Objection Handling"),
+        ("closing", "Closing"),
+        ("custom", "Custom"),
     ]
 
     TONE_CHOICES = [
-        ('professional', 'Professional'),
-        ('friendly', 'Friendly'),
-        ('casual', 'Casual'),
-        ('formal', 'Formal'),
-        ('urgent', 'Urgent'),
+        ("professional", "Professional"),
+        ("friendly", "Friendly"),
+        ("casual", "Casual"),
+        ("formal", "Formal"),
+        ("urgent", "Urgent"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='ai_email_drafts')
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="ai_email_drafts"
+    )
 
     # Context
     contact = models.ForeignKey(
-        'contact_management.Contact',
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True
+        "contact_management.Contact", on_delete=models.SET_NULL, null=True, blank=True
     )
     opportunity = models.ForeignKey(
-        'opportunity_management.Opportunity',
+        "opportunity_management.Opportunity",
         on_delete=models.SET_NULL,
         null=True,
-        blank=True
+        blank=True,
     )
 
     # Generation parameters
     email_type = models.CharField(max_length=50, choices=EMAIL_TYPES)
-    tone = models.CharField(max_length=20, choices=TONE_CHOICES, default='professional')
+    tone = models.CharField(max_length=20, choices=TONE_CHOICES, default="professional")
     context = models.TextField(help_text="Additional context for AI")
     key_points = models.JSONField(default=list, help_text="Key points to include")
 
@@ -74,8 +73,8 @@ class AIEmailDraft(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'ai_email_drafts'
-        ordering = ['-created_at']
+        db_table = "ai_email_drafts"
+        ordering = ["-created_at"]
 
     def __str__(self):
         return f"{self.get_email_type_display()}: {self.subject[:50]}"
@@ -85,38 +84,38 @@ class SalesCoachAdvice(models.Model):
     """AI-generated sales coaching advice"""
 
     ADVICE_TYPES = [
-        ('deal_strategy', 'Deal Strategy'),
-        ('objection_response', 'Objection Response'),
-        ('negotiation_tip', 'Negotiation Tip'),
-        ('timing_suggestion', 'Timing Suggestion'),
-        ('relationship_building', 'Relationship Building'),
-        ('competitive_positioning', 'Competitive Positioning'),
-        ('upsell_opportunity', 'Upsell Opportunity'),
-        ('risk_mitigation', 'Risk Mitigation'),
+        ("deal_strategy", "Deal Strategy"),
+        ("objection_response", "Objection Response"),
+        ("negotiation_tip", "Negotiation Tip"),
+        ("timing_suggestion", "Timing Suggestion"),
+        ("relationship_building", "Relationship Building"),
+        ("competitive_positioning", "Competitive Positioning"),
+        ("upsell_opportunity", "Upsell Opportunity"),
+        ("risk_mitigation", "Risk Mitigation"),
     ]
 
     PRIORITY_LEVELS = [
-        ('low', 'Low'),
-        ('medium', 'Medium'),
-        ('high', 'High'),
-        ('critical', 'Critical'),
+        ("low", "Low"),
+        ("medium", "Medium"),
+        ("high", "High"),
+        ("critical", "Critical"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='sales_coaching')
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="sales_coaching"
+    )
 
     # Related to
     opportunity = models.ForeignKey(
-        'opportunity_management.Opportunity',
+        "opportunity_management.Opportunity",
         on_delete=models.CASCADE,
         blank=True,
-        related_name='ai_advice'
+        related_name="ai_advice",
     )
     contact = models.ForeignKey(
-        'contact_management.Contact',
-        on_delete=models.CASCADE,
-        blank=True
+        "contact_management.Contact", on_delete=models.CASCADE, blank=True
     )
 
     # Advice
@@ -129,7 +128,9 @@ class SalesCoachAdvice(models.Model):
     action_items = models.JSONField(default=list)
 
     # Priority
-    priority = models.CharField(max_length=20, choices=PRIORITY_LEVELS, default='medium')
+    priority = models.CharField(
+        max_length=20, choices=PRIORITY_LEVELS, default="medium"
+    )
 
     # Effectiveness
     was_helpful = models.BooleanField(null=True)
@@ -144,8 +145,8 @@ class SalesCoachAdvice(models.Model):
     expires_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
-        db_table = 'sales_coach_advice'
-        ordering = ['-created_at']
+        db_table = "sales_coach_advice"
+        ordering = ["-created_at"]
 
     def __str__(self):
         return f"{self.get_advice_type_display()}: {self.title}"
@@ -155,14 +156,14 @@ class ObjectionResponse(models.Model):
     """Library of objection handling responses"""
 
     OBJECTION_CATEGORIES = [
-        ('price', 'Price/Budget'),
-        ('timing', 'Timing'),
-        ('competitor', 'Competitor'),
-        ('authority', 'Decision Authority'),
-        ('need', 'Need/Fit'),
-        ('trust', 'Trust/Risk'),
-        ('implementation', 'Implementation'),
-        ('other', 'Other'),
+        ("price", "Price/Budget"),
+        ("timing", "Timing"),
+        ("competitor", "Competitor"),
+        ("authority", "Decision Authority"),
+        ("need", "Need/Fit"),
+        ("trust", "Trust/Risk"),
+        ("implementation", "Implementation"),
+        ("other", "Other"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -186,14 +187,16 @@ class ObjectionResponse(models.Model):
 
     # Ownership
     is_system = models.BooleanField(default=False)  # Built-in vs user-created
-    created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
+    created_by = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True
+    )
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'objection_responses'
-        ordering = ['-times_used', 'category']
+        db_table = "objection_responses"
+        ordering = ["-times_used", "category"]
 
     def __str__(self):
         return f"{self.get_category_display()}: {self.objection[:50]}"
@@ -203,17 +206,19 @@ class CallScript(models.Model):
     """AI-generated call scripts"""
 
     SCRIPT_TYPES = [
-        ('discovery', 'Discovery Call'),
-        ('demo', 'Demo Call'),
-        ('follow_up', 'Follow-up Call'),
-        ('closing', 'Closing Call'),
-        ('cold_call', 'Cold Call'),
-        ('check_in', 'Check-in Call'),
+        ("discovery", "Discovery Call"),
+        ("demo", "Demo Call"),
+        ("follow_up", "Follow-up Call"),
+        ("closing", "Closing Call"),
+        ("cold_call", "Cold Call"),
+        ("check_in", "Check-in Call"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='call_scripts')
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="call_scripts"
+    )
 
     # Script details
     name = models.CharField(max_length=200)
@@ -243,8 +248,8 @@ class CallScript(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'call_scripts'
-        ordering = ['-times_used', 'name']
+        db_table = "call_scripts"
+        ordering = ["-times_used", "name"]
 
     def __str__(self):
         return self.name
@@ -254,20 +259,20 @@ class DealInsight(models.Model):
     """AI-generated insights for deals"""
 
     INSIGHT_TYPES = [
-        ('win_factor', 'Win Factor'),
-        ('risk_factor', 'Risk Factor'),
-        ('opportunity', 'Opportunity'),
-        ('warning', 'Warning'),
-        ('suggestion', 'Suggestion'),
-        ('benchmark', 'Benchmark Comparison'),
+        ("win_factor", "Win Factor"),
+        ("risk_factor", "Risk Factor"),
+        ("opportunity", "Opportunity"),
+        ("warning", "Warning"),
+        ("suggestion", "Suggestion"),
+        ("benchmark", "Benchmark Comparison"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     opportunity = models.ForeignKey(
-        'opportunity_management.Opportunity',
+        "opportunity_management.Opportunity",
         on_delete=models.CASCADE,
-        related_name='ai_insights'
+        related_name="ai_insights",
     )
 
     insight_type = models.CharField(max_length=50, choices=INSIGHT_TYPES)
@@ -289,8 +294,8 @@ class DealInsight(models.Model):
     expires_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
-        db_table = 'deal_insights'
-        ordering = ['-created_at']
+        db_table = "deal_insights"
+        ordering = ["-created_at"]
 
     def __str__(self):
         return f"{self.get_insight_type_display()}: {self.title}"
@@ -302,16 +307,18 @@ class WinLossAnalysis(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     opportunity = models.OneToOneField(
-        'opportunity_management.Opportunity',
+        "opportunity_management.Opportunity",
         on_delete=models.CASCADE,
-        related_name='win_loss_analysis'
+        related_name="win_loss_analysis",
     )
 
     # Outcome
     outcome = models.CharField(max_length=20)  # won or lost
 
     # AI Analysis
-    primary_factors = models.JSONField(default=list, help_text="Main reasons for outcome")
+    primary_factors = models.JSONField(
+        default=list, help_text="Main reasons for outcome"
+    )
     secondary_factors = models.JSONField(default=list)
 
     # What worked/didn't work
@@ -337,8 +344,8 @@ class WinLossAnalysis(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'win_loss_analyses'
-        ordering = ['-created_at']
+        db_table = "win_loss_analyses"
+        ordering = ["-created_at"]
 
     def __str__(self):
         return f"Analysis: {self.opportunity.name} ({self.outcome})"
@@ -390,8 +397,8 @@ class PersonaProfile(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'persona_profiles'
-        ordering = ['name']
+        db_table = "persona_profiles"
+        ordering = ["name"]
 
     def __str__(self):
         return self.name
@@ -410,9 +417,9 @@ class ContactPersonaMatch(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     contact = models.ForeignKey(
-        'contact_management.Contact',
+        "contact_management.Contact",
         on_delete=models.CASCADE,
-        related_name='persona_matches'
+        related_name="persona_matches",
     )
     persona = models.ForeignKey(PersonaProfile, on_delete=models.CASCADE)
 
@@ -426,9 +433,9 @@ class ContactPersonaMatch(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'contact_persona_matches'
-        ordering = ['-confidence_score']
-        unique_together = ['contact', 'persona']
+        db_table = "contact_persona_matches"
+        ordering = ["-confidence_score"]
+        unique_together = ["contact", "persona"]
 
     def __str__(self):
         return f"{self.contact.full_name} → {self.persona.name}"

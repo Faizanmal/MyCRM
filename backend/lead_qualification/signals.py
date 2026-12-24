@@ -22,8 +22,14 @@ def lead_saved(sender, instance, created, **kwargs):
     else:
         # Recalculate score if important fields changed
         significant_fields = [
-            'email', 'phone', 'company', 'status', 'source',
-            'industry', 'company_size', 'title'
+            "email",
+            "phone",
+            "company",
+            "status",
+            "source",
+            "industry",
+            "company_size",
+            "title",
         ]
 
         # Check if any significant field was updated

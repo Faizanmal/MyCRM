@@ -15,33 +15,31 @@ class MeetingFollowUp(models.Model):
     """Follow-up actions and sequences after meetings"""
 
     FOLLOW_UP_TYPES = [
-        ('thank_you', 'Thank You Email'),
-        ('summary', 'Meeting Summary'),
-        ('action_items', 'Action Items Reminder'),
-        ('proposal', 'Send Proposal'),
-        ('check_in', 'Check-In'),
-        ('reschedule', 'Reschedule Request'),
-        ('feedback', 'Feedback Request'),
-        ('custom', 'Custom Follow-up'),
+        ("thank_you", "Thank You Email"),
+        ("summary", "Meeting Summary"),
+        ("action_items", "Action Items Reminder"),
+        ("proposal", "Send Proposal"),
+        ("check_in", "Check-In"),
+        ("reschedule", "Reschedule Request"),
+        ("feedback", "Feedback Request"),
+        ("custom", "Custom Follow-up"),
     ]
 
     STATUS_CHOICES = [
-        ('pending', 'Pending'),
-        ('scheduled', 'Scheduled'),
-        ('sent', 'Sent'),
-        ('opened', 'Opened'),
-        ('clicked', 'Clicked'),
-        ('replied', 'Replied'),
-        ('cancelled', 'Cancelled'),
-        ('failed', 'Failed'),
+        ("pending", "Pending"),
+        ("scheduled", "Scheduled"),
+        ("sent", "Sent"),
+        ("opened", "Opened"),
+        ("clicked", "Clicked"),
+        ("replied", "Replied"),
+        ("cancelled", "Cancelled"),
+        ("failed", "Failed"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     meeting = models.ForeignKey(
-        'smart_scheduling.Meeting',
-        on_delete=models.CASCADE,
-        related_name='follow_ups'
+        "smart_scheduling.Meeting", on_delete=models.CASCADE, related_name="follow_ups"
     )
 
     follow_up_type = models.CharField(max_length=20, choices=FOLLOW_UP_TYPES)
@@ -60,7 +58,7 @@ class MeetingFollowUp(models.Model):
     attachments = models.JSONField(default=list)
 
     # Status tracking
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending")
     sent_at = models.DateTimeField(blank=True)
     opened_at = models.DateTimeField(blank=True)
     clicked_at = models.DateTimeField(blank=True)
@@ -74,8 +72,8 @@ class MeetingFollowUp(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'meeting_follow_ups'
-        ordering = ['scheduled_at']
+        db_table = "meeting_follow_ups"
+        ordering = ["scheduled_at"]
 
     def __str__(self):
         return f"{self.follow_up_type} for {self.meeting}"
@@ -86,27 +84,30 @@ class FollowUpSequence(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='follow_up_sequences')
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="follow_up_sequences"
+    )
 
     name = models.CharField(max_length=200)
     description = models.TextField(blank=True)
 
     # Apply to specific meeting types
     meeting_types = models.ManyToManyField(
-        'smart_scheduling.MeetingType',
-        blank=True,
-        related_name='follow_up_sequences'
+        "smart_scheduling.MeetingType", blank=True, related_name="follow_up_sequences"
     )
     apply_to_all = models.BooleanField(default=False)
 
     # Sequence steps as JSON
-    steps = models.JSONField(default=list, help_text="""
+    steps = models.JSONField(
+        default=list,
+        help_text="""
         [
             {"delay_hours": 1, "type": "thank_you", "subject_template": "...", "body_template": "..."},
             {"delay_hours": 24, "type": "summary", "include_action_items": true},
             {"delay_days": 7, "type": "check_in", "condition": "no_reply"}
         ]
-    """)
+    """,
+    )
 
     # Settings
     is_active = models.BooleanField(default=True)
@@ -120,8 +121,8 @@ class FollowUpSequence(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'follow_up_sequences'
-        ordering = ['-created_at']
+        db_table = "follow_up_sequences"
+        ordering = ["-created_at"]
 
     def __str__(self):
         return f"{self.name} ({len(self.steps)} steps)"
@@ -131,28 +132,29 @@ class MeetingOutcome(models.Model):
     """Recorded outcomes and notes from meetings"""
 
     OUTCOME_CHOICES = [
-        ('positive', 'Positive'),
-        ('neutral', 'Neutral'),
-        ('negative', 'Negative'),
-        ('no_show', 'No Show'),
-        ('rescheduled', 'Rescheduled'),
+        ("positive", "Positive"),
+        ("neutral", "Neutral"),
+        ("negative", "Negative"),
+        ("no_show", "No Show"),
+        ("rescheduled", "Rescheduled"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     meeting = models.OneToOneField(
-        'smart_scheduling.Meeting',
-        on_delete=models.CASCADE,
-        related_name='outcome'
+        "smart_scheduling.Meeting", on_delete=models.CASCADE, related_name="outcome"
     )
 
     outcome = models.CharField(max_length=20, choices=OUTCOME_CHOICES)
     notes = models.TextField(blank=True)
 
     # Action items
-    action_items = models.JSONField(default=list, help_text="""
+    action_items = models.JSONField(
+        default=list,
+        help_text="""
         [{"task": "Send proposal", "assignee": "self", "due_date": "2024-01-15"}]
-    """)
+    """,
+    )
 
     # Next steps
     next_meeting_scheduled = models.BooleanField(default=False)
@@ -171,7 +173,7 @@ class MeetingOutcome(models.Model):
     recorded_by = models.ForeignKey(User, on_delete=models.SET_NULL)
 
     class Meta:
-        db_table = 'meeting_outcomes'
+        db_table = "meeting_outcomes"
 
     def __str__(self):
         return f"Outcome: {self.outcome} for {self.meeting}"
@@ -181,20 +183,22 @@ class RecurringMeetingPattern(models.Model):
     """Patterns for recurring meetings"""
 
     FREQUENCY_CHOICES = [
-        ('daily', 'Daily'),
-        ('weekly', 'Weekly'),
-        ('biweekly', 'Bi-weekly'),
-        ('monthly', 'Monthly'),
-        ('quarterly', 'Quarterly'),
+        ("daily", "Daily"),
+        ("weekly", "Weekly"),
+        ("biweekly", "Bi-weekly"),
+        ("monthly", "Monthly"),
+        ("quarterly", "Quarterly"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='recurring_patterns')
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="recurring_patterns"
+    )
     meeting_type = models.ForeignKey(
-        'smart_scheduling.MeetingType',
+        "smart_scheduling.MeetingType",
         on_delete=models.CASCADE,
-        related_name='recurring_patterns'
+        related_name="recurring_patterns",
     )
 
     name = models.CharField(max_length=200)
@@ -207,10 +211,10 @@ class RecurringMeetingPattern(models.Model):
 
     # Contact (optional - for recurring 1:1s)
     contact = models.ForeignKey(
-        'contact_management.Contact',
+        "contact_management.Contact",
         on_delete=models.SET_NULL,
         blank=True,
-        related_name='recurring_meetings'
+        related_name="recurring_meetings",
     )
 
     # Status
@@ -225,8 +229,8 @@ class RecurringMeetingPattern(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'recurring_meeting_patterns'
-        ordering = ['name']
+        db_table = "recurring_meeting_patterns"
+        ordering = ["name"]
 
     def __str__(self):
         return f"{self.name} ({self.frequency})"
@@ -237,7 +241,9 @@ class MeetingAnalytics(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='meeting_analytics')
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="meeting_analytics"
+    )
 
     # Period
     period_type = models.CharField(max_length=20)  # 'daily', 'weekly', 'monthly'
@@ -277,9 +283,9 @@ class MeetingAnalytics(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'meeting_analytics_summary'
-        ordering = ['-period_start']
-        unique_together = ['user', 'period_type', 'period_start']
+        db_table = "meeting_analytics_summary"
+        ordering = ["-period_start"]
+        unique_together = ["user", "period_type", "period_start"]
 
     def __str__(self):
         return f"Analytics for {self.user.username}: {self.period_start}"
@@ -291,9 +297,9 @@ class CalendarEvent(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     integration = models.ForeignKey(
-        'smart_scheduling.CalendarIntegration',
+        "smart_scheduling.CalendarIntegration",
         on_delete=models.CASCADE,
-        related_name='synced_events'
+        related_name="synced_events",
     )
 
     # External ID
@@ -309,10 +315,10 @@ class CalendarEvent(models.Model):
     start_time = models.DateTimeField()
     end_time = models.DateTimeField()
     all_day = models.BooleanField(default=False)
-    timezone = models.CharField(max_length=50, default='UTC')
+    timezone = models.CharField(max_length=50, default="UTC")
 
     # Status
-    status = models.CharField(max_length=50, default='confirmed')
+    status = models.CharField(max_length=50, default="confirmed")
     is_busy = models.BooleanField(default=True)
 
     # Attendees
@@ -328,9 +334,9 @@ class CalendarEvent(models.Model):
     etag = models.CharField(max_length=200, blank=True)
 
     class Meta:
-        db_table = 'calendar_events_synced'
-        ordering = ['start_time']
-        unique_together = ['integration', 'external_id']
+        db_table = "calendar_events_synced"
+        ordering = ["start_time"]
+        unique_together = ["integration", "external_id"]
 
     def __str__(self):
         return f"{self.title} ({self.start_time})"

@@ -20,9 +20,20 @@ class EmailService:
     """Core email service"""
 
     @staticmethod
-    def send_email(to_emails, subject, body, from_email=None, html_body=None,
-                   attachments=None, cc=None, bcc=None, template_id=None,
-                   context=None, track=True, user=None):
+    def send_email(
+        to_emails,
+        subject,
+        body,
+        from_email=None,
+        html_body=None,
+        attachments=None,
+        cc=None,
+        bcc=None,
+        template_id=None,
+        context=None,
+        track=True,
+        user=None,
+    ):
         """
         Send email with optional tracking
 
@@ -46,7 +57,7 @@ class EmailService:
         if isinstance(to_emails, str):
             to_emails = [to_emails]
 
-        from_email = from_email or settings.DEFAULT_FROM_EMAIL or 'noreply@mycrm.com'
+        from_email = from_email or settings.DEFAULT_FROM_EMAIL or "noreply@mycrm.com"
 
         # Use template if provided
         if template_id:
@@ -68,7 +79,7 @@ class EmailService:
             from_email=from_email,
             to=to_emails,
             cc=cc,
-            bcc=bcc
+            bcc=bcc,
         )
 
         if html_body:
@@ -82,27 +93,28 @@ class EmailService:
         # Send email
         try:
             msg.send()
-            status = 'sent'
+            status = "sent"
             error_message = None
             logger.info(f"Email sent to {', '.join(to_emails)}")
         except Exception as e:
-            status = 'failed'
+            status = "failed"
             error_message = str(e)
             logger.error(f"Failed to send email: {str(e)}")
 
         # Log email
         from .models import EmailLog
+
         email_log = EmailLog.objects.create(
             to_emails=to_emails,
             cc_emails=cc or [],
             bcc_emails=bcc or [],
             subject=subject,
             body=body,
-            html_body=html_body or '',
+            html_body=html_body or "",
             status=status,
             error_message=error_message,
             tracking_id=tracking_id,
-            sent_by=user
+            sent_by=user,
         )
 
         return email_log
@@ -124,10 +136,7 @@ class EmailService:
         logs = []
         for recipient in recipients:
             log = EmailService.send_email(
-                to_emails=[recipient],
-                subject=subject,
-                body=body,
-                **kwargs
+                to_emails=[recipient], subject=subject, body=body, **kwargs
             )
             logs.append(log)
 
@@ -171,11 +180,13 @@ class EmailTemplateManager:
     def _text_to_html(text):
         """Convert plain text to HTML"""
         # Simple text to HTML conversion
-        html = text.replace('\n', '<br>')
+        html = text.replace("\n", "<br>")
         return f"<html><body>{html}</body></html>"
 
     @staticmethod
-    def create_template(name, subject, body, template_type='email', variables=None, user=None):
+    def create_template(
+        name, subject, body, template_type="email", variables=None, user=None
+    ):
         """
         Create a new email template
 
@@ -198,7 +209,7 @@ class EmailTemplateManager:
             subject_template=subject,
             body_template=body,
             variables=variables or [],
-            created_by=user
+            created_by=user,
         )
 
         logger.info(f"Created email template: {name}")
@@ -212,6 +223,7 @@ class EmailTracker:
     def create_tracking_id():
         """Generate unique tracking ID"""
         import uuid
+
         return str(uuid.uuid4())
 
     @staticmethod
@@ -221,8 +233,8 @@ class EmailTracker:
         tracking_pixel = f'<img src="{tracking_url}" width="1" height="1" alt="" />'
 
         # Insert before closing body tag
-        if '</body>' in html_body:
-            html_body = html_body.replace('</body>', f'{tracking_pixel}</body>')
+        if "</body>" in html_body:
+            html_body = html_body.replace("</body>", f"{tracking_pixel}</body>")
         else:
             html_body += tracking_pixel
 
@@ -254,10 +266,7 @@ class EmailTracker:
         try:
             email_log = EmailLog.objects.get(tracking_id=tracking_id)
 
-            EmailClick.objects.create(
-                email_log=email_log,
-                url=url
-            )
+            EmailClick.objects.create(email_log=email_log, url=url)
 
             email_log.click_count += 1
             email_log.save()
@@ -270,7 +279,7 @@ class EmailTracker:
 class EmailValidator:
     """Validate email addresses"""
 
-    EMAIL_REGEX = re.compile(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$')
+    EMAIL_REGEX = re.compile(r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$")
 
     @staticmethod
     def is_valid(email):
@@ -301,7 +310,9 @@ class EmailCampaignManager:
     """Manage email campaigns"""
 
     @staticmethod
-    def create_campaign(name, template_id, recipient_list, schedule_time=None, user=None):
+    def create_campaign(
+        name, template_id, recipient_list, schedule_time=None, user=None
+    ):
         """
         Create email campaign
 
@@ -320,14 +331,22 @@ class EmailCampaignManager:
         campaign = EmailCampaign.objects.create(
             name=name,
             template_id=template_id,
-            recipient_count=len(recipient_list) if isinstance(recipient_list, list) else recipient_list.count(),
+            recipient_count=(
+                len(recipient_list)
+                if isinstance(recipient_list, list)
+                else recipient_list.count()
+            ),
             scheduled_time=schedule_time,
-            status='scheduled' if schedule_time else 'draft',
-            created_by=user
+            status="scheduled" if schedule_time else "draft",
+            created_by=user,
         )
 
         # Store recipients
-        campaign.recipients = recipient_list if isinstance(recipient_list, list) else list(recipient_list.values_list('email', flat=True))
+        campaign.recipients = (
+            recipient_list
+            if isinstance(recipient_list, list)
+            else list(recipient_list.values_list("email", flat=True))
+        )
         campaign.save()
 
         logger.info(f"Created email campaign: {name}")
@@ -339,7 +358,7 @@ class EmailCampaignManager:
         from .models import EmailCampaign
 
         campaign = EmailCampaign.objects.get(id=campaign_id)
-        campaign.status = 'sending'
+        campaign.status = "sending"
         campaign.started_at = timezone.now()
         campaign.save()
 
@@ -350,11 +369,11 @@ class EmailCampaignManager:
                 to_emails=[recipient],
                 template_id=campaign.template_id,
                 context={},
-                user=campaign.created_by
+                user=campaign.created_by,
             )
             email_logs.append(log)
 
-        campaign.status = 'sent'
+        campaign.status = "sent"
         campaign.sent_count = len(email_logs)
         campaign.completed_at = timezone.now()
         campaign.save()
@@ -380,45 +399,47 @@ class EmailParser:
         msg = email.message_from_string(raw_email)
 
         # Decode subject
-        subject = EmailParser._decode_header(msg['Subject'], email_decode_header)
+        subject = EmailParser._decode_header(msg["Subject"], email_decode_header)
 
         # Get sender
-        from_email = msg['From']
+        from_email = msg["From"]
 
         # Get recipients
-        to_emails = msg['To'].split(',') if msg['To'] else []
+        to_emails = msg["To"].split(",") if msg["To"] else []
 
         # Get body
         body = EmailParser._get_email_body(msg)
 
         return {
-            'subject': subject,
-            'from': from_email,
-            'to': to_emails,
-            'body': body,
-            'date': msg['Date']
+            "subject": subject,
+            "from": from_email,
+            "to": to_emails,
+            "body": body,
+            "date": msg["Date"],
         }
 
     @staticmethod
     def _decode_header(header, decode_header_func):
         """Decode email header"""
         if not header:
-            return ''
+            return ""
 
         decoded = decode_header_func(header)
-        return ''.join([
-            text.decode(encoding or 'utf-8') if isinstance(text, bytes) else text
-            for text, encoding in decoded
-        ])
+        return "".join(
+            [
+                text.decode(encoding or "utf-8") if isinstance(text, bytes) else text
+                for text, encoding in decoded
+            ]
+        )
 
     @staticmethod
     def _get_email_body(msg):
         """Extract email body"""
         if msg.is_multipart():
             for part in msg.walk():
-                if part.get_content_type() == 'text/plain':
+                if part.get_content_type() == "text/plain":
                     return part.get_payload(decode=True).decode()
         else:
             return msg.get_payload(decode=True).decode()
 
-        return ''
+        return ""

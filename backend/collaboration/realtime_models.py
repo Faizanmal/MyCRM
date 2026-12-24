@@ -37,14 +37,14 @@ class CollaborationSession(models.Model):
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
         null=True,
-        related_name='created_sessions'
+        related_name="created_sessions",
     )
 
     class Meta:
-        db_table = 'collaboration_session'
+        db_table = "collaboration_session"
         indexes = [
-            models.Index(fields=['entity_type', 'entity_id']),
-            models.Index(fields=['is_active']),
+            models.Index(fields=["entity_type", "entity_id"]),
+            models.Index(fields=["is_active"]),
         ]
 
 
@@ -54,38 +54,36 @@ class SessionParticipant(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     session = models.ForeignKey(
-        CollaborationSession,
-        on_delete=models.CASCADE,
-        related_name='participants'
+        CollaborationSession, on_delete=models.CASCADE, related_name="participants"
     )
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='session_participations'
+        related_name="session_participations",
     )
 
     # Presence
     status = models.CharField(
         max_length=20,
         choices=[
-            ('active', 'Active'),
-            ('idle', 'Idle'),
-            ('away', 'Away'),
-            ('disconnected', 'Disconnected'),
+            ("active", "Active"),
+            ("idle", "Idle"),
+            ("away", "Away"),
+            ("disconnected", "Disconnected"),
         ],
-        default='active'
+        default="active",
     )
 
     # Permissions
     role = models.CharField(
         max_length=20,
         choices=[
-            ('owner', 'Owner'),
-            ('editor', 'Editor'),
-            ('commenter', 'Commenter'),
-            ('viewer', 'Viewer'),
+            ("owner", "Owner"),
+            ("editor", "Editor"),
+            ("commenter", "Commenter"),
+            ("viewer", "Viewer"),
         ],
-        default='editor'
+        default="editor",
     )
 
     # Cursor/selection tracking
@@ -109,8 +107,8 @@ class SessionParticipant(models.Model):
     client_info = models.JSONField(default=dict)  # Browser, device, etc.
 
     class Meta:
-        db_table = 'collaboration_session_participant'
-        unique_together = ['session', 'user']
+        db_table = "collaboration_session_participant"
+        unique_together = ["session", "user"]
 
 
 class CollaborationChange(models.Model):
@@ -119,31 +117,28 @@ class CollaborationChange(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     session = models.ForeignKey(
-        CollaborationSession,
-        on_delete=models.CASCADE,
-        related_name='changes'
+        CollaborationSession, on_delete=models.CASCADE, related_name="changes"
     )
     participant = models.ForeignKey(
-        SessionParticipant,
-        on_delete=models.SET_NULL,
-        null=True,
-        related_name='changes'
+        SessionParticipant, on_delete=models.SET_NULL, null=True, related_name="changes"
     )
 
     # Change details
     change_type = models.CharField(
         max_length=20,
         choices=[
-            ('insert', 'Insert'),
-            ('delete', 'Delete'),
-            ('replace', 'Replace'),
-            ('move', 'Move'),
-            ('format', 'Format'),
-        ]
+            ("insert", "Insert"),
+            ("delete", "Delete"),
+            ("replace", "Replace"),
+            ("move", "Move"),
+            ("format", "Format"),
+        ],
     )
 
     # Target
-    field_path = models.CharField(max_length=200)  # e.g., "description", "custom_fields.notes"
+    field_path = models.CharField(
+        max_length=200
+    )  # e.g., "description", "custom_fields.notes"
 
     # Change content
     old_value = models.JSONField(blank=True)
@@ -167,10 +162,10 @@ class CollaborationChange(models.Model):
     applied_at = models.DateTimeField(null=True)
 
     class Meta:
-        db_table = 'collaboration_change'
-        ordering = ['result_version']
+        db_table = "collaboration_change"
+        ordering = ["result_version"]
         indexes = [
-            models.Index(fields=['session', 'result_version']),
+            models.Index(fields=["session", "result_version"]),
         ]
 
 
@@ -194,9 +189,7 @@ class EntityVersion(models.Model):
 
     # Metadata
     created_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.SET_NULL,
-        null=True
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True
     )
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -206,13 +199,13 @@ class EntityVersion(models.Model):
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='versions'
+        related_name="versions",
     )
 
     class Meta:
-        db_table = 'collaboration_entity_version'
-        unique_together = ['entity_type', 'entity_id', 'version']
-        ordering = ['-version']
+        db_table = "collaboration_entity_version"
+        unique_together = ["entity_type", "entity_id", "version"]
+        ordering = ["-version"]
 
 
 class EntityLock(models.Model):
@@ -227,27 +220,25 @@ class EntityLock(models.Model):
 
     # Lock holder
     user = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name='entity_locks'
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="entity_locks"
     )
     session = models.ForeignKey(
         CollaborationSession,
         on_delete=models.CASCADE,
         null=True,
         blank=True,
-        related_name='locks'
+        related_name="locks",
     )
 
     # Lock type
     lock_type = models.CharField(
         max_length=20,
         choices=[
-            ('exclusive', 'Exclusive'),
-            ('shared', 'Shared'),
-            ('intent', 'Intent'),
+            ("exclusive", "Exclusive"),
+            ("shared", "Shared"),
+            ("intent", "Intent"),
         ],
-        default='exclusive'
+        default="exclusive",
     )
 
     # Timing
@@ -260,9 +251,9 @@ class EntityLock(models.Model):
     max_duration_seconds = models.PositiveIntegerField(default=3600)
 
     class Meta:
-        db_table = 'collaboration_entity_lock'
+        db_table = "collaboration_entity_lock"
         indexes = [
-            models.Index(fields=['entity_type', 'entity_id', 'field_path']),
+            models.Index(fields=["entity_type", "entity_id", "field_path"]),
         ]
 
 
@@ -272,32 +263,28 @@ class ConflictRecord(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     session = models.ForeignKey(
-        CollaborationSession,
-        on_delete=models.CASCADE,
-        related_name='conflicts'
+        CollaborationSession, on_delete=models.CASCADE, related_name="conflicts"
     )
 
     # Conflicting changes
     local_change = models.ForeignKey(
-        CollaborationChange,
-        on_delete=models.CASCADE,
-        related_name='conflicts_as_local'
+        CollaborationChange, on_delete=models.CASCADE, related_name="conflicts_as_local"
     )
     remote_change = models.ForeignKey(
         CollaborationChange,
         on_delete=models.CASCADE,
-        related_name='conflicts_as_remote'
+        related_name="conflicts_as_remote",
     )
 
     # Conflict details
     conflict_type = models.CharField(
         max_length=30,
         choices=[
-            ('concurrent_edit', 'Concurrent Edit'),
-            ('delete_update', 'Delete/Update'),
-            ('move_edit', 'Move/Edit'),
-            ('format_conflict', 'Format Conflict'),
-        ]
+            ("concurrent_edit", "Concurrent Edit"),
+            ("delete_update", "Delete/Update"),
+            ("move_edit", "Move/Edit"),
+            ("format_conflict", "Format Conflict"),
+        ],
     )
 
     field_path = models.CharField(max_length=200)
@@ -306,13 +293,13 @@ class ConflictRecord(models.Model):
     resolution_strategy = models.CharField(
         max_length=20,
         choices=[
-            ('auto_merge', 'Auto Merge'),
-            ('last_writer_wins', 'Last Writer Wins'),
-            ('first_writer_wins', 'First Writer Wins'),
-            ('manual', 'Manual Resolution'),
-            ('fork', 'Fork (Keep Both)'),
+            ("auto_merge", "Auto Merge"),
+            ("last_writer_wins", "Last Writer Wins"),
+            ("first_writer_wins", "First Writer Wins"),
+            ("manual", "Manual Resolution"),
+            ("fork", "Fork (Keep Both)"),
         ],
-        blank=True
+        blank=True,
     )
 
     resolved_value = models.JSONField(blank=True)
@@ -321,14 +308,14 @@ class ConflictRecord(models.Model):
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='resolved_conflicts'
+        related_name="resolved_conflicts",
     )
     resolved_at = models.DateTimeField(blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'collaboration_conflict'
+        db_table = "collaboration_conflict"
 
 
 class Comment(models.Model):
@@ -351,43 +338,37 @@ class Comment(models.Model):
 
     # Threading
     parent = models.ForeignKey(
-        'self',
-        on_delete=models.CASCADE,
-        null=True,
-        blank=True,
-        related_name='replies'
+        "self", on_delete=models.CASCADE, null=True, blank=True, related_name="replies"
     )
     thread_root = models.ForeignKey(
-        'self',
+        "self",
         on_delete=models.CASCADE,
         null=True,
         blank=True,
-        related_name='thread_comments'
+        related_name="thread_comments",
     )
 
     # Status
     status = models.CharField(
         max_length=20,
         choices=[
-            ('open', 'Open'),
-            ('resolved', 'Resolved'),
-            ('wont_fix', 'Won\'t Fix'),
+            ("open", "Open"),
+            ("resolved", "Resolved"),
+            ("wont_fix", "Won't Fix"),
         ],
-        default='open'
+        default="open",
     )
 
     # Author
     author = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='collaboration_comments'
+        related_name="collaboration_comments",
     )
 
     # Mentions
     mentions = models.ManyToManyField(
-        settings.AUTH_USER_MODEL,
-        related_name='comment_mentions',
-        blank=True
+        settings.AUTH_USER_MODEL, related_name="comment_mentions", blank=True
     )
 
     # Session context
@@ -396,7 +377,7 @@ class Comment(models.Model):
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='comments'
+        related_name="comments",
     )
 
     created_at = models.DateTimeField(auto_now_add=True)
@@ -407,12 +388,12 @@ class Comment(models.Model):
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='resolved_comments'
+        related_name="resolved_comments",
     )
 
     class Meta:
-        db_table = 'collaboration_comment'
-        ordering = ['created_at']
+        db_table = "collaboration_comment"
+        ordering = ["created_at"]
 
 
 class Presence(models.Model):
@@ -423,7 +404,7 @@ class Presence(models.Model):
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='presence_records'
+        related_name="presence_records",
     )
 
     # Current location
@@ -435,13 +416,13 @@ class Presence(models.Model):
     status = models.CharField(
         max_length=20,
         choices=[
-            ('online', 'Online'),
-            ('busy', 'Busy'),
-            ('away', 'Away'),
-            ('dnd', 'Do Not Disturb'),
-            ('offline', 'Offline'),
+            ("online", "Online"),
+            ("busy", "Busy"),
+            ("away", "Away"),
+            ("dnd", "Do Not Disturb"),
+            ("offline", "Offline"),
         ],
-        default='online'
+        default="online",
     )
     status_message = models.CharField(max_length=200, blank=True)
 
@@ -458,11 +439,11 @@ class Presence(models.Model):
     client_info = models.JSONField(default=dict)
 
     class Meta:
-        db_table = 'collaboration_presence'
+        db_table = "collaboration_presence"
         indexes = [
-            models.Index(fields=['user', 'status']),
-            models.Index(fields=['current_entity_type', 'current_entity_id']),
-            models.Index(fields=['last_heartbeat']),
+            models.Index(fields=["user", "status"]),
+            models.Index(fields=["current_entity_type", "current_entity_id"]),
+            models.Index(fields=["last_heartbeat"]),
         ]
 
 
@@ -475,20 +456,18 @@ class RealtimeChannel(models.Model):
     channel_type = models.CharField(
         max_length=30,
         choices=[
-            ('entity', 'Entity Updates'),
-            ('user', 'User Channel'),
-            ('team', 'Team Channel'),
-            ('broadcast', 'Broadcast'),
-            ('session', 'Collaboration Session'),
-        ]
+            ("entity", "Entity Updates"),
+            ("user", "User Channel"),
+            ("team", "Team Channel"),
+            ("broadcast", "Broadcast"),
+            ("session", "Collaboration Session"),
+        ],
     )
 
     # Access control
     is_public = models.BooleanField(default=False)
     allowed_users = models.ManyToManyField(
-        settings.AUTH_USER_MODEL,
-        related_name='allowed_channels',
-        blank=True
+        settings.AUTH_USER_MODEL, related_name="allowed_channels", blank=True
     )
     allowed_roles = ArrayField(models.CharField(max_length=50), default=list)
 
@@ -504,7 +483,7 @@ class RealtimeChannel(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'collaboration_realtime_channel'
+        db_table = "collaboration_realtime_channel"
 
 
 class RealtimeMessage(models.Model):
@@ -513,9 +492,7 @@ class RealtimeMessage(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     channel = models.ForeignKey(
-        RealtimeChannel,
-        on_delete=models.CASCADE,
-        related_name='messages'
+        RealtimeChannel, on_delete=models.CASCADE, related_name="messages"
     )
 
     # Message content
@@ -524,20 +501,19 @@ class RealtimeMessage(models.Model):
 
     # Sender
     sender = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True
     )
 
     # Targeting
-    target_users = ArrayField(models.UUIDField(), default=list)  # Empty = all subscribers
+    target_users = ArrayField(
+        models.UUIDField(), default=list
+    )  # Empty = all subscribers
 
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'collaboration_realtime_message'
-        ordering = ['-created_at']
+        db_table = "collaboration_realtime_message"
+        ordering = ["-created_at"]
         indexes = [
-            models.Index(fields=['channel', 'created_at']),
+            models.Index(fields=["channel", "created_at"]),
         ]

@@ -12,16 +12,16 @@ class SocialProfile(models.Model):
     """Social media profile linked to a contact"""
 
     PLATFORM_CHOICES = [
-        ('linkedin', 'LinkedIn'),
-        ('twitter', 'Twitter/X'),
-        ('facebook', 'Facebook'),
-        ('instagram', 'Instagram'),
+        ("linkedin", "LinkedIn"),
+        ("twitter", "Twitter/X"),
+        ("facebook", "Facebook"),
+        ("instagram", "Instagram"),
     ]
 
     contact = models.ForeignKey(
-        'contact_management.Contact',
+        "contact_management.Contact",
         on_delete=models.CASCADE,
-        related_name='social_profiles'
+        related_name="social_profiles",
     )
     platform = models.CharField(max_length=20, choices=PLATFORM_CHOICES)
     profile_url = models.URLField()
@@ -48,8 +48,8 @@ class SocialProfile(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        unique_together = ['contact', 'platform']
-        ordering = ['-created_at']
+        unique_together = ["contact", "platform"]
+        ordering = ["-created_at"]
 
     def __str__(self):
         return f"{self.contact} - {self.get_platform_display()}"
@@ -59,14 +59,14 @@ class SocialPost(models.Model):
     """Track social media posts for engagement"""
 
     profile = models.ForeignKey(
-        SocialProfile,
-        on_delete=models.CASCADE,
-        related_name='posts'
+        SocialProfile, on_delete=models.CASCADE, related_name="posts"
     )
     platform_post_id = models.CharField(max_length=100)
     content = models.TextField()
     post_url = models.URLField(blank=True)
-    post_type = models.CharField(max_length=50, blank=True)  # text, image, video, article
+    post_type = models.CharField(
+        max_length=50, blank=True
+    )  # text, image, video, article
 
     # Engagement
     likes_count = models.IntegerField(default=0)
@@ -82,8 +82,8 @@ class SocialPost(models.Model):
     discovered_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        unique_together = ['profile', 'platform_post_id']
-        ordering = ['-posted_at']
+        unique_together = ["profile", "platform_post_id"]
+        ordering = ["-posted_at"]
 
     def __str__(self):
         return f"Post by {self.profile.contact} on {self.posted_at.date()}"
@@ -93,42 +93,42 @@ class SocialEngagement(models.Model):
     """Track our social selling engagements"""
 
     ENGAGEMENT_TYPES = [
-        ('like', 'Like'),
-        ('comment', 'Comment'),
-        ('share', 'Share'),
-        ('connection_request', 'Connection Request'),
-        ('message', 'Direct Message'),
-        ('endorse', 'Endorsement'),
-        ('follow', 'Follow'),
+        ("like", "Like"),
+        ("comment", "Comment"),
+        ("share", "Share"),
+        ("connection_request", "Connection Request"),
+        ("message", "Direct Message"),
+        ("endorse", "Endorsement"),
+        ("follow", "Follow"),
     ]
 
     ENGAGEMENT_STATUS = [
-        ('pending', 'Pending'),
-        ('completed', 'Completed'),
-        ('failed', 'Failed'),
+        ("pending", "Pending"),
+        ("completed", "Completed"),
+        ("failed", "Failed"),
     ]
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='social_engagements'
+        related_name="social_engagements",
     )
     profile = models.ForeignKey(
-        SocialProfile,
-        on_delete=models.CASCADE,
-        related_name='engagements'
+        SocialProfile, on_delete=models.CASCADE, related_name="engagements"
     )
     post = models.ForeignKey(
         SocialPost,
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='engagements'
+        related_name="engagements",
     )
 
     engagement_type = models.CharField(max_length=20, choices=ENGAGEMENT_TYPES)
     content = models.TextField(blank=True)  # For comments/messages
-    status = models.CharField(max_length=20, choices=ENGAGEMENT_STATUS, default='pending')
+    status = models.CharField(
+        max_length=20, choices=ENGAGEMENT_STATUS, default="pending"
+    )
 
     # AI assistance
     ai_suggested = models.BooleanField(default=False)
@@ -139,7 +139,7 @@ class SocialEngagement(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        ordering = ['-created_at']
+        ordering = ["-created_at"]
 
     def __str__(self):
         return f"{self.get_engagement_type_display()} on {self.profile}"
@@ -151,7 +151,7 @@ class LinkedInIntegration(models.Model):
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='linkedin_integration'
+        related_name="linkedin_integration",
     )
 
     # OAuth tokens
@@ -174,7 +174,7 @@ class LinkedInIntegration(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        ordering = ['-created_at']
+        ordering = ["-created_at"]
 
     def __str__(self):
         return f"LinkedIn: {self.user.email}"
@@ -193,7 +193,7 @@ class SocialSellingSequence(models.Model):
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='social_sequences'
+        related_name="social_sequences",
     )
 
     # Sequence settings
@@ -205,7 +205,7 @@ class SocialSellingSequence(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        ordering = ['-created_at']
+        ordering = ["-created_at"]
 
     def __str__(self):
         return self.name
@@ -215,19 +215,17 @@ class SocialSellingStep(models.Model):
     """Steps in a social selling sequence"""
 
     ACTION_TYPES = [
-        ('view_profile', 'View Profile'),
-        ('follow', 'Follow'),
-        ('like_post', 'Like Recent Post'),
-        ('comment_post', 'Comment on Post'),
-        ('connect', 'Send Connection Request'),
-        ('message', 'Send Direct Message'),
-        ('endorse', 'Endorse Skills'),
+        ("view_profile", "View Profile"),
+        ("follow", "Follow"),
+        ("like_post", "Like Recent Post"),
+        ("comment_post", "Comment on Post"),
+        ("connect", "Send Connection Request"),
+        ("message", "Send Direct Message"),
+        ("endorse", "Endorse Skills"),
     ]
 
     sequence = models.ForeignKey(
-        SocialSellingSequence,
-        on_delete=models.CASCADE,
-        related_name='steps'
+        SocialSellingSequence, on_delete=models.CASCADE, related_name="steps"
     )
     order = models.IntegerField(default=0)
     action_type = models.CharField(max_length=20, choices=ACTION_TYPES)
@@ -238,7 +236,7 @@ class SocialSellingStep(models.Model):
     use_ai_personalization = models.BooleanField(default=True)
 
     class Meta:
-        ordering = ['sequence', 'order']
+        ordering = ["sequence", "order"]
 
     def __str__(self):
         return f"{self.sequence.name} - Step {self.order}: {self.get_action_type_display()}"
@@ -248,25 +246,21 @@ class ProspectInSequence(models.Model):
     """Track prospect's progress through a sequence"""
 
     STATUS_CHOICES = [
-        ('active', 'Active'),
-        ('paused', 'Paused'),
-        ('completed', 'Completed'),
-        ('responded', 'Responded'),
-        ('unsubscribed', 'Unsubscribed'),
+        ("active", "Active"),
+        ("paused", "Paused"),
+        ("completed", "Completed"),
+        ("responded", "Responded"),
+        ("unsubscribed", "Unsubscribed"),
     ]
 
     sequence = models.ForeignKey(
-        SocialSellingSequence,
-        on_delete=models.CASCADE,
-        related_name='prospects'
+        SocialSellingSequence, on_delete=models.CASCADE, related_name="prospects"
     )
     profile = models.ForeignKey(
-        SocialProfile,
-        on_delete=models.CASCADE,
-        related_name='sequence_enrollments'
+        SocialProfile, on_delete=models.CASCADE, related_name="sequence_enrollments"
     )
 
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='active')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="active")
     current_step = models.IntegerField(default=0)
     next_action_at = models.DateTimeField(null=True, blank=True)
 
@@ -274,8 +268,8 @@ class ProspectInSequence(models.Model):
     completed_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
-        unique_together = ['sequence', 'profile']
-        ordering = ['-enrolled_at']
+        unique_together = ["sequence", "profile"]
+        ordering = ["-enrolled_at"]
 
     def __str__(self):
         return f"{self.profile.contact} in {self.sequence.name}"
@@ -285,19 +279,17 @@ class SocialInsight(models.Model):
     """AI-generated insights from social activity"""
 
     INSIGHT_TYPES = [
-        ('job_change', 'Job Change'),
-        ('company_news', 'Company News'),
-        ('engagement_opportunity', 'Engagement Opportunity'),
-        ('buying_signal', 'Buying Signal'),
-        ('competitor_mention', 'Competitor Mention'),
-        ('promotion', 'Promotion'),
-        ('funding', 'Funding Announcement'),
+        ("job_change", "Job Change"),
+        ("company_news", "Company News"),
+        ("engagement_opportunity", "Engagement Opportunity"),
+        ("buying_signal", "Buying Signal"),
+        ("competitor_mention", "Competitor Mention"),
+        ("promotion", "Promotion"),
+        ("funding", "Funding Announcement"),
     ]
 
     profile = models.ForeignKey(
-        SocialProfile,
-        on_delete=models.CASCADE,
-        related_name='insights'
+        SocialProfile, on_delete=models.CASCADE, related_name="insights"
     )
     insight_type = models.CharField(max_length=30, choices=INSIGHT_TYPES)
     title = models.CharField(max_length=200)
@@ -305,10 +297,7 @@ class SocialInsight(models.Model):
 
     # Related content
     related_post = models.ForeignKey(
-        SocialPost,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True
+        SocialPost, on_delete=models.SET_NULL, null=True, blank=True
     )
     source_url = models.URLField(blank=True)
 
@@ -317,8 +306,8 @@ class SocialInsight(models.Model):
     suggested_message = models.TextField(blank=True)
     urgency = models.CharField(
         max_length=10,
-        choices=[('low', 'Low'), ('medium', 'Medium'), ('high', 'High')],
-        default='medium'
+        choices=[("low", "Low"), ("medium", "Medium"), ("high", "High")],
+        default="medium",
     )
 
     is_actioned = models.BooleanField(default=False)
@@ -328,7 +317,7 @@ class SocialInsight(models.Model):
     expires_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
-        ordering = ['-discovered_at']
+        ordering = ["-discovered_at"]
 
     def __str__(self):
         return f"{self.get_insight_type_display()}: {self.title}"
@@ -340,7 +329,7 @@ class EngagementAnalytics(models.Model):
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='social_analytics'
+        related_name="social_analytics",
     )
     date = models.DateField()
 
@@ -362,8 +351,8 @@ class EngagementAnalytics(models.Model):
     engagement_score = models.DecimalField(max_digits=5, decimal_places=2, default=0)
 
     class Meta:
-        unique_together = ['user', 'date']
-        ordering = ['-date']
+        unique_together = ["user", "date"]
+        ordering = ["-date"]
 
     def __str__(self):
         return f"{self.user.email} - {self.date}"

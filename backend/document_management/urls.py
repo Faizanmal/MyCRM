@@ -14,12 +14,12 @@ from .views import (
 )
 
 router = DefaultRouter()
-router.register(r'documents', DocumentViewSet, basename='document')
-router.register(r'templates', DocumentTemplateViewSet, basename='template')
-router.register(r'shares', DocumentShareViewSet, basename='share')
-router.register(r'comments', DocumentCommentViewSet, basename='comment')
-router.register(r'approvals', DocumentApprovalViewSet, basename='approval')
+router.register(r"documents", DocumentViewSet, basename="document")
+router.register(r"templates", DocumentTemplateViewSet, basename="template")
+router.register(r"shares", DocumentShareViewSet, basename="share")
+router.register(r"comments", DocumentCommentViewSet, basename="comment")
+router.register(r"approvals", DocumentApprovalViewSet, basename="approval")
 
 urlpatterns = [
-    path('', include(router.urls)),
+    path("", include(router.urls)),
 ]

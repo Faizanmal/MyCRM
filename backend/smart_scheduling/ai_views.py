@@ -56,7 +56,7 @@ class AISchedulingPreferenceViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def my_preferences(self, request):
         """Get current user's AI scheduling preferences"""
         try:
@@ -65,11 +65,13 @@ class AISchedulingPreferenceViewSet(viewsets.ModelViewSet):
             return Response(serializer.data)
         except AISchedulingPreference.DoesNotExist:
             return Response(
-                {'message': 'No preferences set yet. Use learn-preferences to auto-generate.'},
-                status=status.HTTP_404_NOT_FOUND
+                {
+                    "message": "No preferences set yet. Use learn-preferences to auto-generate."
+                },
+                status=status.HTTP_404_NOT_FOUND,
             )
 
-    @action(detail=False, methods=['post'])
+    @action(detail=False, methods=["post"])
     def learn_preferences(self, request):
         """Learn preferences from historical data"""
         service = AISchedulingService(request.user)
@@ -85,11 +87,10 @@ class AITimeSuggestionViewSet(viewsets.ReadOnlyModelViewSet):
 
     def get_queryset(self):
         return AITimeSuggestion.objects.filter(
-            user=self.request.user,
-            expires_at__gt=timezone.now()
-        ).order_by('-overall_score')
+            user=self.request.user, expires_at__gt=timezone.now()
+        ).order_by("-overall_score")
 
-    @action(detail=False, methods=['post'])
+    @action(detail=False, methods=["post"])
     def find_optimal(self, request):
         """Find optimal meeting times using AI"""
         serializer = FindOptimalTimesRequestSerializer(data=request.data)
@@ -99,32 +100,32 @@ class AITimeSuggestionViewSet(viewsets.ReadOnlyModelViewSet):
 
         try:
             suggestions = service.find_optimal_times(
-                meeting_type_id=str(serializer.validated_data['meeting_type_id']),
-                duration_minutes=serializer.validated_data['duration_minutes'],
-                date_range_days=serializer.validated_data.get('date_range_days', 14),
-                participant_email=serializer.validated_data.get('participant_email'),
-                num_suggestions=serializer.validated_data.get('num_suggestions', 5)
+                meeting_type_id=str(serializer.validated_data["meeting_type_id"]),
+                duration_minutes=serializer.validated_data["duration_minutes"],
+                date_range_days=serializer.validated_data.get("date_range_days", 14),
+                participant_email=serializer.validated_data.get("participant_email"),
+                num_suggestions=serializer.validated_data.get("num_suggestions", 5),
             )
             return Response(suggestions)
         except ValueError as e:
-            return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def accept(self, request, pk=None):
         """Mark a suggestion as accepted"""
         suggestion = self.get_object()
         suggestion.was_accepted = True
         suggestion.save()
-        return Response({'message': 'Suggestion accepted'})
+        return Response({"message": "Suggestion accepted"})
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def reject(self, request, pk=None):
         """Mark a suggestion as rejected with optional feedback"""
         suggestion = self.get_object()
         suggestion.was_accepted = False
-        suggestion.feedback = request.data.get('feedback', '')
+        suggestion.feedback = request.data.get("feedback", "")
         suggestion.save()
-        return Response({'message': 'Feedback recorded'})
+        return Response({"message": "Feedback recorded"})
 
 
 class NoShowPredictionViewSet(viewsets.ReadOnlyModelViewSet):
@@ -136,9 +137,9 @@ class NoShowPredictionViewSet(viewsets.ReadOnlyModelViewSet):
     def get_queryset(self):
         return NoShowPrediction.objects.filter(
             meeting__host=self.request.user
-        ).order_by('-risk_score')
+        ).order_by("-risk_score")
 
-    @action(detail=False, methods=['post'])
+    @action(detail=False, methods=["post"])
     def predict(self, request):
         """Predict no-show probability for a meeting"""
         serializer = PredictNoShowRequestSerializer(data=request.data)
@@ -148,45 +149,50 @@ class NoShowPredictionViewSet(viewsets.ReadOnlyModelViewSet):
 
         try:
             prediction = service.predict_no_show(
-                meeting_id=str(serializer.validated_data['meeting_id'])
+                meeting_id=str(serializer.validated_data["meeting_id"])
             )
             return Response(prediction)
         except ValueError as e:
-            return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def high_risk(self, request):
         """Get high-risk meetings (no-show score > 50)"""
         predictions = self.get_queryset().filter(risk_score__gt=50)
         serializer = self.get_serializer(predictions, many=True)
         return Response(serializer.data)
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def record_outcome(self, request, pk=None):
         """Record actual meeting outcome for prediction accuracy"""
         prediction = self.get_object()
-        outcome = request.data.get('outcome')
+        outcome = request.data.get("outcome")
 
-        if outcome not in ['completed', 'no_show', 'cancelled', 'rescheduled']:
+        if outcome not in ["completed", "no_show", "cancelled", "rescheduled"]:
             return Response(
-                {'error': 'Invalid outcome. Must be: completed, no_show, cancelled, or rescheduled'},
-                status=status.HTTP_400_BAD_REQUEST
+                {
+                    "error": "Invalid outcome. Must be: completed, no_show, cancelled, or rescheduled"
+                },
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
         prediction.actual_outcome = outcome
         prediction.prediction_was_correct = (
-            (outcome == 'no_show' and prediction.no_show_probability > 0.5) or
-            (outcome != 'no_show' and prediction.no_show_probability <= 0.5)
-        )
+            outcome == "no_show" and prediction.no_show_probability > 0.5
+        ) or (outcome != "no_show" and prediction.no_show_probability <= 0.5)
         prediction.save()
 
         # Update attendee intelligence
         AttendeeIntelligenceService.update_attendee_intelligence(
-            email=prediction.meeting.guest_email,
-            meeting_outcome=outcome
+            email=prediction.meeting.guest_email, meeting_outcome=outcome
         )
 
-        return Response({'message': 'Outcome recorded', 'prediction_correct': prediction.prediction_was_correct})
+        return Response(
+            {
+                "message": "Outcome recorded",
+                "prediction_correct": prediction.prediction_was_correct,
+            }
+        )
 
 
 class MeetingPrepAIViewSet(viewsets.ReadOnlyModelViewSet):
@@ -196,11 +202,11 @@ class MeetingPrepAIViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
-        return MeetingPrepAI.objects.filter(
-            meeting__host=self.request.user
-        ).order_by('-prep_generated_at')
+        return MeetingPrepAI.objects.filter(meeting__host=self.request.user).order_by(
+            "-prep_generated_at"
+        )
 
-    @action(detail=False, methods=['post'])
+    @action(detail=False, methods=["post"])
     def generate(self, request):
         """Generate AI meeting prep materials"""
         serializer = GenerateMeetingPrepRequestSerializer(data=request.data)
@@ -210,41 +216,43 @@ class MeetingPrepAIViewSet(viewsets.ReadOnlyModelViewSet):
 
         try:
             prep = service.generate_meeting_prep(
-                meeting_id=str(serializer.validated_data['meeting_id'])
+                meeting_id=str(serializer.validated_data["meeting_id"])
             )
             return Response(prep)
         except ValueError as e:
-            return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def upcoming(self, request):
         """Get prep materials for upcoming meetings"""
         # Get meetings in the next 7 days
         upcoming_cutoff = timezone.now() + timedelta(days=7)
         preps = self.get_queryset().filter(
             meeting__start_time__gt=timezone.now(),
-            meeting__start_time__lte=upcoming_cutoff
+            meeting__start_time__lte=upcoming_cutoff,
         )
         serializer = self.get_serializer(preps, many=True)
         return Response(serializer.data)
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def feedback(self, request, pk=None):
         """Submit feedback on prep materials"""
         prep = self.get_object()
 
-        feedback_serializer = MeetingPrepFeedbackSerializer(data={
-            'meeting_prep_id': pk,
-            'was_helpful': request.data.get('was_helpful'),
-            'feedback': request.data.get('feedback', '')
-        })
+        feedback_serializer = MeetingPrepFeedbackSerializer(
+            data={
+                "meeting_prep_id": pk,
+                "was_helpful": request.data.get("was_helpful"),
+                "feedback": request.data.get("feedback", ""),
+            }
+        )
         feedback_serializer.is_valid(raise_exception=True)
 
-        prep.was_helpful = feedback_serializer.validated_data['was_helpful']
-        prep.feedback = feedback_serializer.validated_data.get('feedback', '')
+        prep.was_helpful = feedback_serializer.validated_data["was_helpful"]
+        prep.feedback = feedback_serializer.validated_data.get("feedback", "")
         prep.save()
 
-        return Response({'message': 'Feedback recorded'})
+        return Response({"message": "Feedback recorded"})
 
 
 class SmartRescheduleViewSet(viewsets.ReadOnlyModelViewSet):
@@ -254,11 +262,11 @@ class SmartRescheduleViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
-        return SmartReschedule.objects.filter(
-            meeting__host=self.request.user
-        ).order_by('-created_at')
+        return SmartReschedule.objects.filter(meeting__host=self.request.user).order_by(
+            "-created_at"
+        )
 
-    @action(detail=False, methods=['post'])
+    @action(detail=False, methods=["post"])
     def suggest(self, request):
         """Generate reschedule suggestions for a meeting"""
         serializer = SuggestRescheduleRequestSerializer(data=request.data)
@@ -268,44 +276,59 @@ class SmartRescheduleViewSet(viewsets.ReadOnlyModelViewSet):
 
         try:
             suggestion = service.suggest_reschedule(
-                meeting_id=str(serializer.validated_data['meeting_id']),
-                trigger_type=serializer.validated_data.get('trigger_type', 'optimization'),
-                trigger_reason=serializer.validated_data.get('trigger_reason', '')
+                meeting_id=str(serializer.validated_data["meeting_id"]),
+                trigger_type=serializer.validated_data.get(
+                    "trigger_type", "optimization"
+                ),
+                trigger_reason=serializer.validated_data.get("trigger_reason", ""),
             )
             return Response(suggestion)
         except ValueError as e:
-            return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def accept(self, request, pk=None):
         """Accept a reschedule suggestion"""
         reschedule = self.get_object()
 
         # Get selected alternative or use best suggestion
-        selected = request.data.get('selected_alternative')
+        selected = request.data.get("selected_alternative")
 
-        reschedule.status = 'accepted'
-        reschedule.response_by = 'host'
+        reschedule.status = "accepted"
+        reschedule.response_by = "host"
         reschedule.selected_alternative = selected or {
-            'start': reschedule.suggested_start.isoformat() if reschedule.suggested_start else None,
-            'end': reschedule.suggested_end.isoformat() if reschedule.suggested_end else None
+            "start": (
+                reschedule.suggested_start.isoformat()
+                if reschedule.suggested_start
+                else None
+            ),
+            "end": (
+                reschedule.suggested_end.isoformat()
+                if reschedule.suggested_end
+                else None
+            ),
         }
         reschedule.response_at = timezone.now()
         reschedule.save()
 
-        return Response({'message': 'Reschedule accepted', 'selected': reschedule.selected_alternative})
+        return Response(
+            {
+                "message": "Reschedule accepted",
+                "selected": reschedule.selected_alternative,
+            }
+        )
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def decline(self, request, pk=None):
         """Decline a reschedule suggestion"""
         reschedule = self.get_object()
 
-        reschedule.status = 'declined'
-        reschedule.response_by = 'host'
+        reschedule.status = "declined"
+        reschedule.response_by = "host"
         reschedule.response_at = timezone.now()
         reschedule.save()
 
-        return Response({'message': 'Reschedule declined'})
+        return Response({"message": "Reschedule declined"})
 
 
 class SmartReminderViewSet(viewsets.ReadOnlyModelViewSet):
@@ -315,11 +338,11 @@ class SmartReminderViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
-        return SmartReminder.objects.filter(
-            meeting__host=self.request.user
-        ).order_by('scheduled_at')
+        return SmartReminder.objects.filter(meeting__host=self.request.user).order_by(
+            "scheduled_at"
+        )
 
-    @action(detail=False, methods=['post'])
+    @action(detail=False, methods=["post"])
     def setup(self, request):
         """Setup smart reminders for a meeting"""
         serializer = SetupSmartRemindersRequestSerializer(data=request.data)
@@ -329,30 +352,29 @@ class SmartReminderViewSet(viewsets.ReadOnlyModelViewSet):
 
         try:
             reminders = service.setup_smart_reminders(
-                meeting_id=str(serializer.validated_data['meeting_id'])
+                meeting_id=str(serializer.validated_data["meeting_id"])
             )
             return Response(reminders)
         except ValueError as e:
-            return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def pending(self, request):
         """Get pending (not yet sent) reminders"""
         reminders = self.get_queryset().filter(
-            sent=False,
-            scheduled_at__gt=timezone.now()
+            sent=False, scheduled_at__gt=timezone.now()
         )
         serializer = self.get_serializer(reminders, many=True)
         return Response(serializer.data)
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def mark_opened(self, request, pk=None):
         """Mark a reminder as opened (for tracking)"""
         reminder = self.get_object()
         reminder.opened = True
         reminder.opened_at = timezone.now()
         reminder.save()
-        return Response({'message': 'Marked as opened'})
+        return Response({"message": "Marked as opened"})
 
 
 class ScheduleOptimizationViewSet(viewsets.ReadOnlyModelViewSet):
@@ -362,11 +384,11 @@ class ScheduleOptimizationViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
-        return ScheduleOptimization.objects.filter(
-            user=self.request.user
-        ).order_by('-created_at')
+        return ScheduleOptimization.objects.filter(user=self.request.user).order_by(
+            "-created_at"
+        )
 
-    @action(detail=False, methods=['post'])
+    @action(detail=False, methods=["post"])
     def optimize(self, request):
         """Generate schedule optimization suggestions"""
         serializer = OptimizeScheduleRequestSerializer(data=request.data)
@@ -376,31 +398,30 @@ class ScheduleOptimizationViewSet(viewsets.ReadOnlyModelViewSet):
 
         try:
             optimization = service.optimize_schedule(
-                start_date=serializer.validated_data['start_date'],
-                end_date=serializer.validated_data['end_date'],
-                optimization_type=serializer.validated_data.get('optimization_type', 'create_focus_time')
+                start_date=serializer.validated_data["start_date"],
+                end_date=serializer.validated_data["end_date"],
+                optimization_type=serializer.validated_data.get(
+                    "optimization_type", "create_focus_time"
+                ),
             )
             return Response(optimization)
         except ValueError as e:
-            return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def apply(self, request, pk=None):
         """Apply an optimization (mark as applied)"""
         optimization = self.get_object()
         optimization.applied = True
         optimization.applied_at = timezone.now()
-        optimization.status = 'applied'
+        optimization.status = "applied"
         optimization.save()
-        return Response({'message': 'Optimization marked as applied'})
+        return Response({"message": "Optimization marked as applied"})
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def suggestions(self, request):
         """Get pending optimization suggestions"""
-        optimizations = self.get_queryset().filter(
-            applied=False,
-            status='pending'
-        )
+        optimizations = self.get_queryset().filter(applied=False, status="pending")
         serializer = self.get_serializer(optimizations, many=True)
         return Response(serializer.data)
 
@@ -412,15 +433,15 @@ class AttendeeIntelligenceViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [IsAuthenticated]
     queryset = AttendeeIntelligence.objects.all()
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def lookup(self, request):
         """Look up intelligence for a specific email"""
-        email = request.query_params.get('email')
+        email = request.query_params.get("email")
 
         if not email:
             return Response(
-                {'error': 'Email parameter required'},
-                status=status.HTTP_400_BAD_REQUEST
+                {"error": "Email parameter required"},
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
         insights = AttendeeIntelligenceService.get_attendee_insights(email)
@@ -429,26 +450,24 @@ class AttendeeIntelligenceViewSet(viewsets.ReadOnlyModelViewSet):
             return Response(insights)
         else:
             return Response(
-                {'message': 'No intelligence data for this attendee'},
-                status=status.HTTP_404_NOT_FOUND
+                {"message": "No intelligence data for this attendee"},
+                status=status.HTTP_404_NOT_FOUND,
             )
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def high_risk(self, request):
         """Get attendees with high no-show risk"""
         high_risk = self.queryset.filter(
-            reliability_score__lt=0.6,
-            total_meetings_scheduled__gte=3
-        ).order_by('reliability_score')
+            reliability_score__lt=0.6, total_meetings_scheduled__gte=3
+        ).order_by("reliability_score")
         serializer = self.get_serializer(high_risk, many=True)
         return Response(serializer.data)
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def top_attendees(self, request):
         """Get most reliable attendees"""
         top = self.queryset.filter(
-            reliability_score__gte=0.9,
-            total_meetings_scheduled__gte=3
-        ).order_by('-reliability_score', '-total_meetings_scheduled')[:20]
+            reliability_score__gte=0.9, total_meetings_scheduled__gte=3
+        ).order_by("-reliability_score", "-total_meetings_scheduled")[:20]
         serializer = self.get_serializer(top, many=True)
         return Response(serializer.data)

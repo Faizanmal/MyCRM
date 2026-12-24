@@ -6,23 +6,23 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('multi_tenant', '0001_initial'),
+        ("multi_tenant", "0001_initial"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='organization',
-            name='subscription_end',
+            model_name="organization",
+            name="subscription_end",
             field=models.DateField(blank=True, null=True),
         ),
         migrations.AlterField(
-            model_name='organization',
-            name='subscription_start',
+            model_name="organization",
+            name="subscription_start",
             field=models.DateField(blank=True, null=True),
         ),
         migrations.AlterField(
-            model_name='organization',
-            name='trial_ends_at',
+            model_name="organization",
+            name="trial_ends_at",
             field=models.DateField(blank=True, null=True),
         ),
     ]

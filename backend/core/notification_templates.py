@@ -551,20 +551,20 @@ class EmailTemplates:
 
     # Template Registry
     TEMPLATES = {
-        'deal_won': DEAL_WON_HTML,
-        'deal_lost': DEAL_LOST_HTML,
-        'deal_stage_change': DEAL_STAGE_CHANGE_HTML,
-        'deal_assigned': DEAL_ASSIGNED_HTML,
-        'task_due_soon': TASK_DUE_SOON_HTML,
-        'task_overdue': TASK_OVERDUE_HTML,
-        'task_assigned': TASK_ASSIGNED_HTML,
-        'mention': MENTION_HTML,
-        'comment': COMMENT_HTML,
-        'security_alert': SECURITY_ALERT_HTML,
-        'export_ready': EXPORT_READY_HTML,
-        'ai_recommendation': AI_RECOMMENDATION_HTML,
-        'daily_digest': DAILY_DIGEST_HTML,
-        'weekly_digest': WEEKLY_DIGEST_HTML,
+        "deal_won": DEAL_WON_HTML,
+        "deal_lost": DEAL_LOST_HTML,
+        "deal_stage_change": DEAL_STAGE_CHANGE_HTML,
+        "deal_assigned": DEAL_ASSIGNED_HTML,
+        "task_due_soon": TASK_DUE_SOON_HTML,
+        "task_overdue": TASK_OVERDUE_HTML,
+        "task_assigned": TASK_ASSIGNED_HTML,
+        "mention": MENTION_HTML,
+        "comment": COMMENT_HTML,
+        "security_alert": SECURITY_ALERT_HTML,
+        "export_ready": EXPORT_READY_HTML,
+        "ai_recommendation": AI_RECOMMENDATION_HTML,
+        "daily_digest": DAILY_DIGEST_HTML,
+        "weekly_digest": WEEKLY_DIGEST_HTML,
     }
 
     @classmethod
@@ -577,12 +577,16 @@ class EmailTemplates:
         content_html = content_template.render(Context(context))
 
         base_context = {
-            'content': content_html,
-            'title': context.get('title', 'MyCRM Notification'),
-            'header_title': context.get('header_title', 'MyCRM'),
-            'settings_url': context.get('settings_url', f"{settings.FRONTEND_URL}/settings/notifications"),
-            'unsubscribe_url': context.get('unsubscribe_url', f"{settings.FRONTEND_URL}/unsubscribe"),
-            'year': timezone.now().year,
+            "content": content_html,
+            "title": context.get("title", "MyCRM Notification"),
+            "header_title": context.get("header_title", "MyCRM"),
+            "settings_url": context.get(
+                "settings_url", f"{settings.FRONTEND_URL}/settings/notifications"
+            ),
+            "unsubscribe_url": context.get(
+                "unsubscribe_url", f"{settings.FRONTEND_URL}/unsubscribe"
+            ),
+            "year": timezone.now().year,
         }
 
         base_template = Template(cls.BASE_HTML)
@@ -592,10 +596,10 @@ class EmailTemplates:
     def get_text_version(cls, template_name, context):
         """Get plain text version of a notification"""
         texts = {
-            'deal_won': f"Congratulations! Deal Won: {context.get('deal', {}).get('name')}\nAmount: ${context.get('deal', {}).get('amount')}",
-            'deal_lost': f"Deal Lost: {context.get('deal', {}).get('name')}\nReason: {context.get('deal', {}).get('lost_reason', 'Not specified')}",
-            'task_due_soon': f"Task Due Soon: {context.get('task', {}).get('title')}\nDue: {context.get('task', {}).get('due_date')}",
-            'task_overdue': f"OVERDUE: {context.get('task', {}).get('title')}\nWas due: {context.get('task', {}).get('due_date')}",
-            'mention': f"@{context.get('mentioned_by')} mentioned you: {context.get('message')}",
+            "deal_won": f"Congratulations! Deal Won: {context.get('deal', {}).get('name')}\nAmount: ${context.get('deal', {}).get('amount')}",
+            "deal_lost": f"Deal Lost: {context.get('deal', {}).get('name')}\nReason: {context.get('deal', {}).get('lost_reason', 'Not specified')}",
+            "task_due_soon": f"Task Due Soon: {context.get('task', {}).get('title')}\nDue: {context.get('task', {}).get('due_date')}",
+            "task_overdue": f"OVERDUE: {context.get('task', {}).get('title')}\nWas due: {context.get('task', {}).get('due_date')}",
+            "mention": f"@{context.get('mentioned_by')} mentioned you: {context.get('message')}",
         }
         return texts.get(template_name, "You have a new notification from MyCRM")

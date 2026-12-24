@@ -27,7 +27,7 @@ class WorkflowEngine:
             workflow=workflow,
             trigger_data=trigger_data or {},
             total_steps=len(workflow.actions),
-            status='running'
+            status="running",
         )
 
         try:
@@ -36,7 +36,7 @@ class WorkflowEngine:
                 execution.steps_completed = idx + 1
                 execution.save()
 
-            execution.status = 'completed'
+            execution.status = "completed"
             execution.completed_at = timezone.now()
             execution.save()
 
@@ -44,7 +44,7 @@ class WorkflowEngine:
             return True
 
         except Exception as e:
-            execution.status = 'failed'
+            execution.status = "failed"
             execution.error_message = str(e)
             execution.completed_at = timezone.now()
             execution.save()
@@ -55,41 +55,41 @@ class WorkflowEngine:
     @staticmethod
     def _execute_action(action, trigger_data, execution):
         """Execute a single workflow action"""
-        action_type = action.get('type')
-        action_params = action.get('params', {})
+        action_type = action.get("type")
+        action_params = action.get("params", {})
 
         # Add to execution log
         log_entry = {
-            'timestamp': timezone.now().isoformat(),
-            'action_type': action_type,
-            'params': action_params
+            "timestamp": timezone.now().isoformat(),
+            "action_type": action_type,
+            "params": action_params,
         }
 
         try:
-            if action_type == 'send_email':
+            if action_type == "send_email":
                 WorkflowActions.send_email(action_params, trigger_data)
-            elif action_type == 'create_task':
+            elif action_type == "create_task":
                 WorkflowActions.create_task(action_params, trigger_data)
-            elif action_type == 'update_field':
+            elif action_type == "update_field":
                 WorkflowActions.update_field(action_params, trigger_data)
-            elif action_type == 'assign_record':
+            elif action_type == "assign_record":
                 WorkflowActions.assign_record(action_params, trigger_data)
-            elif action_type == 'send_notification':
+            elif action_type == "send_notification":
                 WorkflowActions.send_notification(action_params, trigger_data)
-            elif action_type == 'create_record':
+            elif action_type == "create_record":
                 WorkflowActions.create_record(action_params, trigger_data)
-            elif action_type == 'webhook':
+            elif action_type == "webhook":
                 WorkflowActions.call_webhook(action_params, trigger_data)
-            elif action_type == 'wait':
+            elif action_type == "wait":
                 WorkflowActions.wait(action_params)
             else:
                 raise ValueError(f"Unknown action type: {action_type}")
 
-            log_entry['status'] = 'success'
+            log_entry["status"] = "success"
 
         except Exception as e:
-            log_entry['status'] = 'failed'
-            log_entry['error'] = str(e)
+            log_entry["status"] = "failed"
+            log_entry["error"] = str(e)
             raise
 
         finally:
@@ -106,12 +106,14 @@ class WorkflowEngine:
             return True
 
         # Evaluate each condition
-        for condition in conditions.get('rules', []):
-            field = condition.get('field')
-            operator = condition.get('operator')
-            value = condition.get('value')
+        for condition in conditions.get("rules", []):
+            field = condition.get("field")
+            operator = condition.get("operator")
+            value = condition.get("value")
 
-            if not WorkflowEngine._evaluate_condition(record, field, operator, value, field_changes):
+            if not WorkflowEngine._evaluate_condition(
+                record, field, operator, value, field_changes
+            ):
                 return False
 
         return True
@@ -121,23 +123,27 @@ class WorkflowEngine:
         """Evaluate a single condition"""
         record_value = getattr(record, field, None)
 
-        if operator == 'equals':
+        if operator == "equals":
             return record_value == value
-        elif operator == 'not_equals':
+        elif operator == "not_equals":
             return record_value != value
-        elif operator == 'contains':
+        elif operator == "contains":
             return value in str(record_value)
-        elif operator == 'greater_than':
+        elif operator == "greater_than":
             return record_value > value
-        elif operator == 'less_than':
+        elif operator == "less_than":
             return record_value < value
-        elif operator == 'changed':
+        elif operator == "changed":
             return field_changes and field in field_changes
-        elif operator == 'changed_to':
-            return field_changes and field in field_changes and field_changes[field]['new'] == value
-        elif operator == 'is_empty':
+        elif operator == "changed_to":
+            return (
+                field_changes
+                and field in field_changes
+                and field_changes[field]["new"] == value
+            )
+        elif operator == "is_empty":
             return not record_value
-        elif operator == 'is_not_empty':
+        elif operator == "is_not_empty":
             return bool(record_value)
 
         return False
@@ -149,16 +155,20 @@ class WorkflowActions:
     @staticmethod
     def send_email(params, trigger_data):
         """Send email action"""
-        recipient = params.get('recipient')
-        subject = WorkflowActions._replace_variables(params.get('subject'), trigger_data)
-        message = WorkflowActions._replace_variables(params.get('message'), trigger_data)
+        recipient = params.get("recipient")
+        subject = WorkflowActions._replace_variables(
+            params.get("subject"), trigger_data
+        )
+        message = WorkflowActions._replace_variables(
+            params.get("message"), trigger_data
+        )
 
         send_mail(
             subject=subject,
             message=message,
-            from_email='noreply@mycrm.com',
+            from_email="noreply@mycrm.com",
             recipient_list=[recipient],
-            fail_silently=False
+            fail_silently=False,
         )
 
         logger.info(f"Email sent to {recipient}")
@@ -168,11 +178,13 @@ class WorkflowActions:
         """Create task action"""
         from task_management.models import Task
 
-        title = WorkflowActions._replace_variables(params.get('title'), trigger_data)
-        description = WorkflowActions._replace_variables(params.get('description', ''), trigger_data)
-        assigned_to_id = params.get('assigned_to')
-        priority = params.get('priority', 'medium')
-        due_date = params.get('due_date')
+        title = WorkflowActions._replace_variables(params.get("title"), trigger_data)
+        description = WorkflowActions._replace_variables(
+            params.get("description", ""), trigger_data
+        )
+        assigned_to_id = params.get("assigned_to")
+        priority = params.get("priority", "medium")
+        due_date = params.get("due_date")
 
         task = Task.objects.create(
             title=title,
@@ -180,7 +192,7 @@ class WorkflowActions:
             assigned_to_id=assigned_to_id,
             priority=priority,
             due_date=due_date,
-            status='pending'
+            status="pending",
         )
 
         logger.info(f"Task created: {task.title}")
@@ -188,13 +200,14 @@ class WorkflowActions:
     @staticmethod
     def update_field(params, trigger_data):
         """Update field action"""
-        model_name = params.get('model')
-        record_id = trigger_data.get('record_id')
-        field = params.get('field')
-        value = WorkflowActions._replace_variables(params.get('value'), trigger_data)
+        model_name = params.get("model")
+        record_id = trigger_data.get("record_id")
+        field = params.get("field")
+        value = WorkflowActions._replace_variables(params.get("value"), trigger_data)
 
         # Get model class dynamically
         from django.apps import apps
+
         model = apps.get_model(model_name)
 
         record = model.objects.get(pk=record_id)
@@ -206,15 +219,16 @@ class WorkflowActions:
     @staticmethod
     def assign_record(params, trigger_data):
         """Assign record action"""
-        model_name = params.get('model')
-        record_id = trigger_data.get('record_id')
-        user_id = params.get('user_id')
+        model_name = params.get("model")
+        record_id = trigger_data.get("record_id")
+        user_id = params.get("user_id")
 
         from django.apps import apps
+
         model = apps.get_model(model_name)
 
         record = model.objects.get(pk=record_id)
-        if hasattr(record, 'assigned_to'):
+        if hasattr(record, "assigned_to"):
             record.assigned_to_id = user_id
             record.save()
             logger.info(f"Assigned {model_name} {record_id} to user {user_id}")
@@ -224,16 +238,18 @@ class WorkflowActions:
         """Send in-app notification action"""
         from .models import Notification
 
-        user_id = params.get('user_id')
-        title = WorkflowActions._replace_variables(params.get('title'), trigger_data)
-        message = WorkflowActions._replace_variables(params.get('message'), trigger_data)
-        notification_type = params.get('notification_type', 'info')
+        user_id = params.get("user_id")
+        title = WorkflowActions._replace_variables(params.get("title"), trigger_data)
+        message = WorkflowActions._replace_variables(
+            params.get("message"), trigger_data
+        )
+        notification_type = params.get("notification_type", "info")
 
         Notification.objects.create(
             user_id=user_id,
             title=title,
             message=message,
-            notification_type=notification_type
+            notification_type=notification_type,
         )
 
         logger.info(f"Notification sent to user {user_id}")
@@ -241,8 +257,8 @@ class WorkflowActions:
     @staticmethod
     def create_record(params, trigger_data):
         """Create new record action"""
-        model_name = params.get('model')
-        fields = params.get('fields', {})
+        model_name = params.get("model")
+        fields = params.get("fields", {})
 
         # Replace variables in field values
         for field, value in fields.items():
@@ -250,6 +266,7 @@ class WorkflowActions:
                 fields[field] = WorkflowActions._replace_variables(value, trigger_data)
 
         from django.apps import apps
+
         model = apps.get_model(model_name)
 
         record = model.objects.create(**fields)
@@ -260,10 +277,10 @@ class WorkflowActions:
         """Call external webhook action"""
         import requests
 
-        url = params.get('url')
-        method = params.get('method', 'POST')
-        headers = params.get('headers', {})
-        payload = params.get('payload', {})
+        url = params.get("url")
+        method = params.get("method", "POST")
+        headers = params.get("headers", {})
+        payload = params.get("payload", {})
 
         # Replace variables in payload
         payload_str = json.dumps(payload)
@@ -271,11 +288,7 @@ class WorkflowActions:
         payload = json.loads(payload_str)
 
         response = requests.request(
-            method=method,
-            url=url,
-            json=payload,
-            headers=headers,
-            timeout=30
+            method=method, url=url, json=payload, headers=headers, timeout=30
         )
 
         response.raise_for_status()
@@ -285,7 +298,8 @@ class WorkflowActions:
     def wait(params):
         """Wait/delay action"""
         import time
-        seconds = params.get('seconds', 0)
+
+        seconds = params.get("seconds", 0)
         time.sleep(seconds)
         logger.info(f"Waited for {seconds} seconds")
 
@@ -308,7 +322,7 @@ def execute_workflow_async(workflow_id, trigger_data=None):
     from .models import Workflow
 
     try:
-        workflow = Workflow.objects.get(id=workflow_id, status='active')
+        workflow = Workflow.objects.get(id=workflow_id, status="active")
         WorkflowEngine.execute_workflow(workflow, trigger_data)
     except Workflow.DoesNotExist:
         logger.error(f"Workflow {workflow_id} not found or inactive")
@@ -325,14 +339,13 @@ class WorkflowTriggerManager:
         from .models import Workflow
 
         workflows = Workflow.objects.filter(
-            trigger_type='record_created',
-            status='active'
+            trigger_type="record_created", status="active"
         )
 
         trigger_data = {
-            'model': model_name,
-            'record_id': record.pk,
-            'action': 'created'
+            "model": model_name,
+            "record_id": record.pk,
+            "action": "created",
         }
 
         for workflow in workflows:
@@ -345,15 +358,14 @@ class WorkflowTriggerManager:
         from .models import Workflow
 
         workflows = Workflow.objects.filter(
-            trigger_type__in=['record_updated', 'field_changed'],
-            status='active'
+            trigger_type__in=["record_updated", "field_changed"], status="active"
         )
 
         trigger_data = {
-            'model': model_name,
-            'record_id': record.pk,
-            'action': 'updated',
-            'changes': field_changes or {}
+            "model": model_name,
+            "record_id": record.pk,
+            "action": "updated",
+            "changes": field_changes or {},
         }
 
         for workflow in workflows:

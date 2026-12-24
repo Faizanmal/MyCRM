@@ -345,9 +345,7 @@ class Migration(migrations.Migration):
                 ("is_verified", models.BooleanField(default=False)),
                 (
                     "confidence_score",
-                    models.DecimalField(
-                        blank=True, decimal_places=2, max_digits=5
-                    ),
+                    models.DecimalField(blank=True, decimal_places=2, max_digits=5),
                 ),
                 (
                     "lead",

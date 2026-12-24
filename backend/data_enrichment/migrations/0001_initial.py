@@ -65,16 +65,12 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "annual_revenue",
-                    models.DecimalField(
-                        blank=True, decimal_places=2, max_digits=15
-                    ),
+                    models.DecimalField(blank=True, decimal_places=2, max_digits=15),
                 ),
                 ("revenue_range", models.CharField(blank=True, max_length=100)),
                 (
                     "funding_total",
-                    models.DecimalField(
-                        blank=True, decimal_places=2, max_digits=15
-                    ),
+                    models.DecimalField(blank=True, decimal_places=2, max_digits=15),
                 ),
                 ("funding_rounds", models.JSONField(default=list)),
                 ("headquarters_address", models.TextField(blank=True)),
@@ -536,40 +532,30 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "annual_revenue",
-                    models.DecimalField(
-                        blank=True, decimal_places=2, max_digits=15
-                    ),
+                    models.DecimalField(blank=True, decimal_places=2, max_digits=15),
                 ),
                 ("revenue_currency", models.CharField(default="USD", max_length=3)),
                 ("revenue_year", models.IntegerField(blank=True)),
                 ("revenue_growth_rate", models.FloatField(blank=True)),
                 (
                     "total_funding",
-                    models.DecimalField(
-                        blank=True, decimal_places=2, max_digits=15
-                    ),
+                    models.DecimalField(blank=True, decimal_places=2, max_digits=15),
                 ),
                 ("last_funding_round", models.CharField(blank=True, max_length=50)),
                 (
                     "last_funding_amount",
-                    models.DecimalField(
-                        blank=True, decimal_places=2, max_digits=15
-                    ),
+                    models.DecimalField(blank=True, decimal_places=2, max_digits=15),
                 ),
                 ("last_funding_date", models.DateField(blank=True)),
                 ("investors", models.JSONField(default=list)),
                 (
                     "estimated_valuation",
-                    models.DecimalField(
-                        blank=True, decimal_places=2, max_digits=15
-                    ),
+                    models.DecimalField(blank=True, decimal_places=2, max_digits=15),
                 ),
                 ("valuation_date", models.DateField(blank=True)),
                 (
                     "market_cap",
-                    models.DecimalField(
-                        blank=True, decimal_places=2, max_digits=15
-                    ),
+                    models.DecimalField(blank=True, decimal_places=2, max_digits=15),
                 ),
                 ("stock_symbol", models.CharField(blank=True, max_length=10)),
                 ("stock_exchange", models.CharField(blank=True, max_length=20)),

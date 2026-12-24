@@ -130,9 +130,7 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "max_per_day",
-                    models.IntegerField(
-                        blank=True, help_text="Max bookings per day"
-                    ),
+                    models.IntegerField(blank=True, help_text="Max bookings per day"),
                 ),
                 ("color", models.CharField(default="#3B82F6", max_length=7)),
                 (

@@ -19,12 +19,31 @@ class DeviceFingerprintSerializer(serializers.ModelSerializer):
     class Meta:
         model = DeviceFingerprint
         fields = [
-            'id', 'device_name', 'device_type', 'browser_name', 'browser_version',
-            'os_name', 'os_version', 'trust_level', 'trust_score',
-            'is_verified', 'verified_at', 'last_ip', 'last_country', 'last_city',
-            'first_seen', 'last_seen', 'login_count'
+            "id",
+            "device_name",
+            "device_type",
+            "browser_name",
+            "browser_version",
+            "os_name",
+            "os_version",
+            "trust_level",
+            "trust_score",
+            "is_verified",
+            "verified_at",
+            "last_ip",
+            "last_country",
+            "last_city",
+            "first_seen",
+            "last_seen",
+            "login_count",
         ]
-        read_only_fields = ['id', 'trust_score', 'first_seen', 'last_seen', 'login_count']
+        read_only_fields = [
+            "id",
+            "trust_score",
+            "first_seen",
+            "last_seen",
+            "login_count",
+        ]
 
 
 class RegisterDeviceSerializer(serializers.Serializer):
@@ -44,9 +63,19 @@ class SecuritySessionSerializer(serializers.ModelSerializer):
     class Meta:
         model = SecuritySession
         fields = [
-            'id', 'device', 'status', 'auth_method', 'mfa_verified',
-            'ip_address', 'country', 'city', 'risk_score', 'risk_factors',
-            'last_activity', 'created_at', 'expires_at'
+            "id",
+            "device",
+            "status",
+            "auth_method",
+            "mfa_verified",
+            "ip_address",
+            "country",
+            "city",
+            "risk_score",
+            "risk_factors",
+            "last_activity",
+            "created_at",
+            "expires_at",
         ]
 
 
@@ -56,9 +85,20 @@ class SecurityAuditLogSerializer(serializers.ModelSerializer):
     class Meta:
         model = SecurityAuditLog
         fields = [
-            'id', 'user', 'user_name', 'action', 'category', 'severity',
-            'description', 'resource_type', 'resource_id', 'resource_name',
-            'ip_address', 'success', 'error_message', 'timestamp'
+            "id",
+            "user",
+            "user_name",
+            "action",
+            "category",
+            "severity",
+            "description",
+            "resource_type",
+            "resource_id",
+            "resource_name",
+            "ip_address",
+            "success",
+            "error_message",
+            "timestamp",
         ]
 
     def get_user_name(self, obj):
@@ -70,7 +110,10 @@ class SecurityAuditLogSerializer(serializers.ModelSerializer):
 class SecurityAuditLogDetailSerializer(SecurityAuditLogSerializer):
     class Meta(SecurityAuditLogSerializer.Meta):
         fields = SecurityAuditLogSerializer.Meta.fields + [
-            'old_values', 'new_values', 'metadata', 'user_agent'
+            "old_values",
+            "new_values",
+            "metadata",
+            "user_agent",
         ]
 
 
@@ -78,9 +121,17 @@ class AccessPolicySerializer(serializers.ModelSerializer):
     class Meta:
         model = AccessPolicy
         fields = [
-            'id', 'name', 'description', 'applies_to_all', 'user_groups',
-            'rules', 'enforcement_mode', 'priority', 'is_active',
-            'created_at', 'updated_at'
+            "id",
+            "name",
+            "description",
+            "applies_to_all",
+            "user_groups",
+            "rules",
+            "enforcement_mode",
+            "priority",
+            "is_active",
+            "created_at",
+            "updated_at",
         ]
 
 
@@ -88,9 +139,18 @@ class ThreatIndicatorSerializer(serializers.ModelSerializer):
     class Meta:
         model = ThreatIndicator
         fields = [
-            'id', 'indicator_type', 'value', 'threat_level', 'description',
-            'source', 'tags', 'is_active', 'expires_at', 'hit_count',
-            'last_hit', 'created_at'
+            "id",
+            "indicator_type",
+            "value",
+            "threat_level",
+            "description",
+            "source",
+            "tags",
+            "is_active",
+            "expires_at",
+            "hit_count",
+            "last_hit",
+            "created_at",
         ]
 
 
@@ -101,10 +161,20 @@ class SecurityIncidentSerializer(serializers.ModelSerializer):
     class Meta:
         model = SecurityIncident
         fields = [
-            'id', 'title', 'incident_type', 'severity', 'status',
-            'description', 'affected_resources', 'assigned_to',
-            'assigned_to_name', 'affected_user_count',
-            'detected_at', 'contained_at', 'resolved_at', 'updated_at'
+            "id",
+            "title",
+            "incident_type",
+            "severity",
+            "status",
+            "description",
+            "affected_resources",
+            "assigned_to",
+            "assigned_to_name",
+            "affected_user_count",
+            "detected_at",
+            "contained_at",
+            "resolved_at",
+            "updated_at",
         ]
 
     def get_assigned_to_name(self, obj):
@@ -121,13 +191,17 @@ class SecurityIncidentDetailSerializer(SecurityIncidentSerializer):
 
     class Meta(SecurityIncidentSerializer.Meta):
         fields = SecurityIncidentSerializer.Meta.fields + [
-            'affected_users', 'evidence', 'containment_actions',
-            'remediation_steps', 'lessons_learned', 'created_by'
+            "affected_users",
+            "evidence",
+            "containment_actions",
+            "remediation_steps",
+            "lessons_learned",
+            "created_by",
         ]
 
     def get_affected_users(self, obj):
         return [
-            {'id': str(u.id), 'name': f"{u.first_name} {u.last_name}", 'email': u.email}
+            {"id": str(u.id), "name": f"{u.first_name} {u.last_name}", "email": u.email}
             for u in obj.affected_users.all()
         ]
 
@@ -136,10 +210,19 @@ class DataClassificationSerializer(serializers.ModelSerializer):
     class Meta:
         model = DataClassification
         fields = [
-            'id', 'name', 'sensitivity_level', 'description', 'color',
-            'patterns', 'keywords', 'encryption_required',
-            'access_logging_required', 'export_allowed', 'sharing_allowed',
-            'retention_days', 'is_active'
+            "id",
+            "name",
+            "sensitivity_level",
+            "description",
+            "color",
+            "patterns",
+            "keywords",
+            "encryption_required",
+            "access_logging_required",
+            "export_allowed",
+            "sharing_allowed",
+            "retention_days",
+            "is_active",
         ]
 
 

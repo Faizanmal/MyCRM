@@ -3,6 +3,8 @@ AI Lead Routing Engine
 Intelligent matching algorithm for optimal lead-to-rep assignment
 """
 
+# ruff: noqa: S311 - weighted routing selection is non-security randomness
+
 import logging
 import random
 from decimal import Decimal
@@ -23,12 +25,12 @@ class AILeadRouter:
 
     # Scoring weights for different factors
     DEFAULT_WEIGHTS = {
-        'skill_match': 25,
-        'industry_match': 20,
-        'performance': 20,
-        'capacity': 15,
-        'territory': 10,
-        'deal_size_fit': 10,
+        "skill_match": 25,
+        "industry_match": 20,
+        "performance": 20,
+        "capacity": 15,
+        "territory": 10,
+        "deal_size_fit": 10,
     }
 
     def __init__(self, weights: dict[str, int] | None = None):
@@ -38,7 +40,7 @@ class AILeadRouter:
         self,
         lead_data: dict[str, Any],
         available_reps: list,
-        routing_rule: RoutingRule | None = None
+        routing_rule: RoutingRule | None = None,
     ) -> tuple[Any | None, dict[str, Any]]:
         """
         Find the best rep for a lead using AI scoring
@@ -52,63 +54,56 @@ class AILeadRouter:
             Tuple of (best_rep, match_details)
         """
         if not available_reps:
-            return None, {'error': 'No available reps'}
+            return None, {"error": "No available reps"}
 
         scores = []
 
         for rep in available_reps:
             score, factors = self._calculate_match_score(lead_data, rep)
-            scores.append({
-                'rep': rep,
-                'score': score,
-                'factors': factors
-            })
+            scores.append({"rep": rep, "score": score, "factors": factors})
 
         # Sort by score descending
-        scores.sort(key=lambda x: x['score'], reverse=True)
+        scores.sort(key=lambda x: x["score"], reverse=True)
 
         best_match = scores[0]
 
-        return best_match['rep'], {
-            'score': best_match['score'],
-            'factors': best_match['factors'],
-            'alternatives': [
-                {'rep_id': str(s['rep'].id), 'score': s['score']}
+        return best_match["rep"], {
+            "score": best_match["score"],
+            "factors": best_match["factors"],
+            "alternatives": [
+                {"rep_id": str(s["rep"].id), "score": s["score"]}
                 for s in scores[1:4]  # Top 3 alternatives
-            ]
+            ],
         }
 
     def _calculate_match_score(
-        self,
-        lead_data: dict[str, Any],
-        rep: SalesRepProfile
+        self, lead_data: dict[str, Any], rep: SalesRepProfile
     ) -> tuple[float, dict[str, float]]:
         """Calculate match score between lead and rep"""
         factors = {}
 
         # Skill match score
-        factors['skill_match'] = self._score_skill_match(lead_data, rep)
+        factors["skill_match"] = self._score_skill_match(lead_data, rep)
 
         # Industry match score
-        factors['industry_match'] = self._score_industry_match(lead_data, rep)
+        factors["industry_match"] = self._score_industry_match(lead_data, rep)
 
         # Performance score
-        factors['performance'] = self._score_performance(rep)
+        factors["performance"] = self._score_performance(rep)
 
         # Capacity score
-        factors['capacity'] = self._score_capacity(rep)
+        factors["capacity"] = self._score_capacity(rep)
 
         # Territory score
-        factors['territory'] = self._score_territory_match(lead_data, rep)
+        factors["territory"] = self._score_territory_match(lead_data, rep)
 
         # Deal size fit score
-        factors['deal_size_fit'] = self._score_deal_size_fit(lead_data, rep)
+        factors["deal_size_fit"] = self._score_deal_size_fit(lead_data, rep)
 
         # Calculate weighted total
         total_weight = sum(self.weights.values())
         total_score = sum(
-            factors[key] * (self.weights.get(key, 0) / total_weight)
-            for key in factors
+            factors[key] * (self.weights.get(key, 0) / total_weight) for key in factors
         )
 
         return round(total_score, 2), factors
@@ -117,7 +112,7 @@ class AILeadRouter:
         """Score based on skill/certification match"""
         score = 50.0  # Base score
 
-        required_skills = lead_data.get('required_skills', [])
+        required_skills = lead_data.get("required_skills", [])
         rep_certifications = rep.certifications or []
 
         if required_skills:
@@ -125,11 +120,11 @@ class AILeadRouter:
             score += (matched / len(required_skills)) * 50
         else:
             # No specific requirements, give bonus for expertise
-            if rep.expertise_level == 'expert':
+            if rep.expertise_level == "expert":
                 score += 30
-            elif rep.expertise_level == 'advanced':
+            elif rep.expertise_level == "advanced":
                 score += 20
-            elif rep.expertise_level == 'intermediate':
+            elif rep.expertise_level == "intermediate":
                 score += 10
 
         return min(score, 100)
@@ -138,13 +133,15 @@ class AILeadRouter:
         """Score based on industry expertise"""
         score = 40.0  # Base score
 
-        lead_industry = lead_data.get('industry', '').lower()
+        lead_industry = lead_data.get("industry", "").lower()
         rep_industries = [i.lower() for i in (rep.industries or [])]
 
         if lead_industry:
             if lead_industry in rep_industries:
                 score = 100.0
-            elif any(ind in lead_industry or lead_industry in ind for ind in rep_industries):
+            elif any(
+                ind in lead_industry or lead_industry in ind for ind in rep_industries
+            ):
                 score = 75.0
 
         return score
@@ -161,14 +158,12 @@ class AILeadRouter:
             response_score = 50
 
         # Customer satisfaction score
-        satisfaction_score = float(rep.customer_satisfaction) * 20 if rep.customer_satisfaction else 50
+        satisfaction_score = (
+            float(rep.customer_satisfaction) * 20 if rep.customer_satisfaction else 50
+        )
 
         # Combined score
-        score = (
-            win_rate_score * 0.4 +
-            response_score * 0.3 +
-            satisfaction_score * 0.3
-        )
+        score = win_rate_score * 0.4 + response_score * 0.3 + satisfaction_score * 0.3
 
         return min(max(score, 0), 100)
 
@@ -198,8 +193,8 @@ class AILeadRouter:
         """Score based on geographic territory match"""
         score = 50.0  # Base score
 
-        lead_country = lead_data.get('country', '').lower()
-        lead_region = lead_data.get('region', '').lower()
+        lead_country = lead_data.get("country", "").lower()
+        lead_region = lead_data.get("region", "").lower()
 
         rep_countries = [c.lower() for c in (rep.countries or [])]
         rep_regions = [r.lower() for r in (rep.regions or [])]
@@ -211,7 +206,7 @@ class AILeadRouter:
             score += 20
 
         # Timezone match
-        lead_tz = lead_data.get('timezone', '')
+        lead_tz = lead_data.get("timezone", "")
         if lead_tz and lead_tz in (rep.timezones or []):
             score += 10
 
@@ -219,7 +214,7 @@ class AILeadRouter:
 
     def _score_deal_size_fit(self, lead_data: dict, rep: SalesRepProfile) -> float:
         """Score based on deal size fit"""
-        estimated_value = lead_data.get('estimated_value', 0)
+        estimated_value = lead_data.get("estimated_value", 0)
 
         if not estimated_value:
             return 60  # Default score when unknown
@@ -228,7 +223,9 @@ class AILeadRouter:
         if rep.min_deal_size <= estimated_value <= rep.max_deal_size:
             # Closer to preferred deal size = higher score
             if rep.preferred_deal_size:
-                diff_ratio = abs(estimated_value - float(rep.preferred_deal_size)) / float(rep.preferred_deal_size)
+                diff_ratio = abs(
+                    estimated_value - float(rep.preferred_deal_size)
+                ) / float(rep.preferred_deal_size)
                 return max(50, 100 - (diff_ratio * 50))
             return 80
 
@@ -244,98 +241,99 @@ class AILeadRouter:
         factors = {}
 
         # Lead score
-        lead_score = lead_data.get('lead_score', 0)
+        lead_score = lead_data.get("lead_score", 0)
         if lead_score >= 80:
-            factors['lead_score'] = 100
+            factors["lead_score"] = 100
             priority_score += 20
         elif lead_score >= 60:
-            factors['lead_score'] = 75
+            factors["lead_score"] = 75
             priority_score += 10
         elif lead_score >= 40:
-            factors['lead_score'] = 50
+            factors["lead_score"] = 50
         else:
-            factors['lead_score'] = 25
+            factors["lead_score"] = 25
             priority_score -= 10
 
         # Deal size
-        estimated_value = lead_data.get('estimated_value', 0)
+        estimated_value = lead_data.get("estimated_value", 0)
         if estimated_value >= 100000:
-            factors['deal_size'] = 100
+            factors["deal_size"] = 100
             priority_score += 15
         elif estimated_value >= 50000:
-            factors['deal_size'] = 75
+            factors["deal_size"] = 75
             priority_score += 10
         elif estimated_value >= 10000:
-            factors['deal_size'] = 50
+            factors["deal_size"] = 50
         else:
-            factors['deal_size'] = 25
+            factors["deal_size"] = 25
 
         # Time sensitivity
-        if lead_data.get('is_time_sensitive'):
-            factors['urgency'] = 100
+        if lead_data.get("is_time_sensitive"):
+            factors["urgency"] = 100
             priority_score += 15
 
         # Source quality
-        high_quality_sources = ['referral', 'demo_request', 'inbound_qualified']
-        if lead_data.get('source', '').lower() in high_quality_sources:
-            factors['source_quality'] = 100
+        high_quality_sources = ["referral", "demo_request", "inbound_qualified"]
+        if lead_data.get("source", "").lower() in high_quality_sources:
+            factors["source_quality"] = 100
             priority_score += 10
 
-        tier = 'hot' if priority_score >= 80 else ('warm' if priority_score >= 60 else 'standard')
+        tier = (
+            "hot"
+            if priority_score >= 80
+            else ("warm" if priority_score >= 60 else "standard")
+        )
 
         return {
-            'priority_score': round(priority_score, 2),
-            'tier': tier,
-            'factors': factors
+            "priority_score": round(priority_score, 2),
+            "tier": tier,
+            "factors": factors,
         }
 
     def recommend_escalation(
         self,
         lead_data: dict[str, Any],
         assignment_data: dict[str, Any],
-        escalation_rules: list
+        escalation_rules: list,
     ) -> dict[str, Any] | None:
         """Determine if lead should be escalated"""
         for rule in escalation_rules:
             if self._should_escalate(lead_data, assignment_data, rule):
                 return {
-                    'should_escalate': True,
-                    'rule_id': str(rule.id),
-                    'rule_name': rule.name,
-                    'reason': rule.trigger_type
+                    "should_escalate": True,
+                    "rule_id": str(rule.id),
+                    "rule_name": rule.name,
+                    "reason": rule.trigger_type,
                 }
 
-        return {'should_escalate': False}
+        return {"should_escalate": False}
 
     def _should_escalate(
-        self,
-        lead_data: dict,
-        assignment_data: dict,
-        rule: EscalationRule
+        self, lead_data: dict, assignment_data: dict, rule: EscalationRule
     ) -> bool:
         """Check if escalation rule applies"""
         config = rule.trigger_config
 
-        if rule.trigger_type == 'lead_score':
-            threshold = config.get('threshold', 80)
-            return lead_data.get('lead_score', 0) >= threshold
+        if rule.trigger_type == "lead_score":
+            threshold = config.get("threshold", 80)
+            return lead_data.get("lead_score", 0) >= threshold
 
-        elif rule.trigger_type == 'no_response':
+        elif rule.trigger_type == "no_response":
             hours = rule.wait_hours
-            assigned_at = assignment_data.get('assigned_at')
+            assigned_at = assignment_data.get("assigned_at")
             if assigned_at:
                 elapsed = (timezone.now() - assigned_at).total_seconds() / 3600
-                return elapsed >= hours and not assignment_data.get('first_response_at')
+                return elapsed >= hours and not assignment_data.get("first_response_at")
 
-        elif rule.trigger_type == 'deal_size':
-            threshold = config.get('threshold', 50000)
-            return lead_data.get('estimated_value', 0) >= threshold
+        elif rule.trigger_type == "deal_size":
+            threshold = config.get("threshold", 50000)
+            return lead_data.get("estimated_value", 0) >= threshold
 
-        elif rule.trigger_type == 'vip_customer':
-            return lead_data.get('is_vip', False)
+        elif rule.trigger_type == "vip_customer":
+            return lead_data.get("is_vip", False)
 
-        elif rule.trigger_type == 'time_sensitive':
-            return lead_data.get('is_time_sensitive', False)
+        elif rule.trigger_type == "time_sensitive":
+            return lead_data.get("is_time_sensitive", False)
 
         return False
 
@@ -350,16 +348,15 @@ class RoundRobinRouter:
         self,
         available_reps: list[SalesRepProfile],
         lead_data: dict | None = None,
-        consider_weights: bool = True
+        consider_weights: bool = True,
     ) -> tuple[SalesRepProfile | None, dict[str, Any]]:
         """Get next rep in round-robin rotation"""
         if not available_reps:
-            return None, {'error': 'No available reps'}
+            return None, {"error": "No available reps"}
 
         # Filter by availability and capacity
         eligible_reps = [
-            rep for rep in available_reps
-            if rep.is_available and not rep.is_at_capacity
+            rep for rep in available_reps if rep.is_available and not rep.is_at_capacity
         ]
 
         if not eligible_reps:
@@ -367,23 +364,29 @@ class RoundRobinRouter:
             eligible_reps = [rep for rep in available_reps if rep.is_available]
 
         if not eligible_reps:
-            return None, {'error': 'No eligible reps'}
+            return None, {"error": "No eligible reps"}
 
         if consider_weights:
             # Weighted round-robin
             selected = self._weighted_selection(eligible_reps)
         else:
             # Simple round-robin by last assignment
-            selected = min(eligible_reps, key=lambda r: r.last_assignment_at or timezone.now())
+            selected = min(
+                eligible_reps, key=lambda r: r.last_assignment_at or timezone.now()
+            )
 
         # Calculate match score if lead data provided
         match_details = {}
         if lead_data:
-            _, match_details = self.ai_router._calculate_match_score(lead_data, selected)
+            _, match_details = self.ai_router._calculate_match_score(
+                lead_data, selected
+            )
 
         return selected, {
-            'method': 'weighted_round_robin' if consider_weights else 'simple_round_robin',
-            'factors': match_details
+            "method": (
+                "weighted_round_robin" if consider_weights else "simple_round_robin"
+            ),
+            "factors": match_details,
         }
 
     def _weighted_selection(self, reps: list[SalesRepProfile]) -> SalesRepProfile:
@@ -427,13 +430,10 @@ class LeadRebalancer:
     def __init__(self):
         self.ai_router = AILeadRouter()
 
-    def analyze_distribution(
-        self,
-        reps: list[SalesRepProfile]
-    ) -> dict[str, Any]:
+    def analyze_distribution(self, reps: list[SalesRepProfile]) -> dict[str, Any]:
         """Analyze current lead distribution"""
         if not reps:
-            return {'error': 'No reps provided'}
+            return {"error": "No reps provided"}
 
         lead_counts = [rep.current_lead_count for rep in reps]
 
@@ -444,7 +444,7 @@ class LeadRebalancer:
         # Calculate standard deviation
         if len(lead_counts) > 1:
             variance = sum((x - avg_leads) ** 2 for x in lead_counts) / len(lead_counts)
-            std_dev = variance ** 0.5
+            std_dev = variance**0.5
         else:
             std_dev = 0
 
@@ -452,47 +452,49 @@ class LeadRebalancer:
         imbalanced_reps = []
         for rep in reps:
             if rep.current_lead_count > avg_leads + std_dev:
-                imbalanced_reps.append({
-                    'rep_id': str(rep.id),
-                    'rep_name': rep.user.get_full_name(),
-                    'status': 'overloaded',
-                    'current': rep.current_lead_count,
-                    'target': round(avg_leads)
-                })
+                imbalanced_reps.append(
+                    {
+                        "rep_id": str(rep.id),
+                        "rep_name": rep.user.get_full_name(),
+                        "status": "overloaded",
+                        "current": rep.current_lead_count,
+                        "target": round(avg_leads),
+                    }
+                )
             elif rep.current_lead_count < avg_leads - std_dev:
-                imbalanced_reps.append({
-                    'rep_id': str(rep.id),
-                    'rep_name': rep.user.get_full_name(),
-                    'status': 'underloaded',
-                    'current': rep.current_lead_count,
-                    'target': round(avg_leads)
-                })
+                imbalanced_reps.append(
+                    {
+                        "rep_id": str(rep.id),
+                        "rep_name": rep.user.get_full_name(),
+                        "status": "underloaded",
+                        "current": rep.current_lead_count,
+                        "target": round(avg_leads),
+                    }
+                )
 
         return {
-            'total_leads': sum(lead_counts),
-            'total_reps': len(reps),
-            'avg_leads_per_rep': round(avg_leads, 1),
-            'max_leads': max_leads,
-            'min_leads': min_leads,
-            'std_deviation': round(std_dev, 2),
-            'imbalance_ratio': round((max_leads - min_leads) / max(avg_leads, 1), 2),
-            'imbalanced_reps': imbalanced_reps,
-            'needs_rebalancing': len(imbalanced_reps) > 0
+            "total_leads": sum(lead_counts),
+            "total_reps": len(reps),
+            "avg_leads_per_rep": round(avg_leads, 1),
+            "max_leads": max_leads,
+            "min_leads": min_leads,
+            "std_deviation": round(std_dev, 2),
+            "imbalance_ratio": round((max_leads - min_leads) / max(avg_leads, 1), 2),
+            "imbalanced_reps": imbalanced_reps,
+            "needs_rebalancing": len(imbalanced_reps) > 0,
         }
 
     def calculate_rebalancing_plan(
-        self,
-        reps: list[SalesRepProfile],
-        leads: list
+        self, reps: list[SalesRepProfile], leads: list
     ) -> dict[str, Any]:
         """Calculate optimal rebalancing plan"""
         analysis = self.analyze_distribution(reps)
 
-        if not analysis.get('needs_rebalancing'):
-            return {'movements': [], 'message': 'Distribution is balanced'}
+        if not analysis.get("needs_rebalancing"):
+            return {"movements": [], "message": "Distribution is balanced"}
 
         movements = []
-        target_per_rep = analysis['avg_leads_per_rep']
+        target_per_rep = analysis["avg_leads_per_rep"]
 
         # Sort reps by current load
         overloaded = [r for r in reps if r.current_lead_count > target_per_rep + 1]
@@ -509,9 +511,11 @@ class LeadRebalancer:
 
                 # Find best match among underloaded reps
                 lead_data = {
-                    'industry': getattr(lead, 'industry', ''),
-                    'estimated_value': float(lead.estimated_value) if lead.estimated_value else 0,
-                    'country': getattr(lead, 'country', ''),
+                    "industry": getattr(lead, "industry", ""),
+                    "estimated_value": (
+                        float(lead.estimated_value) if lead.estimated_value else 0
+                    ),
+                    "country": getattr(lead, "country", ""),
                 }
 
                 best_target = None
@@ -521,20 +525,24 @@ class LeadRebalancer:
                     if target_rep.current_lead_count >= round(target_per_rep):
                         continue
 
-                    score, _ = self.ai_router._calculate_match_score(lead_data, target_rep)
+                    score, _ = self.ai_router._calculate_match_score(
+                        lead_data, target_rep
+                    )
                     if score > best_score:
                         best_score = score
                         best_target = target_rep
 
                 if best_target:
-                    movements.append({
-                        'lead_id': lead.id,
-                        'from_rep_id': source_rep.user_id,
-                        'from_rep_name': source_rep.user.get_full_name(),
-                        'to_rep_id': best_target.user_id,
-                        'to_rep_name': best_target.user.get_full_name(),
-                        'match_score': best_score
-                    })
+                    movements.append(
+                        {
+                            "lead_id": lead.id,
+                            "from_rep_id": source_rep.user_id,
+                            "from_rep_name": source_rep.user.get_full_name(),
+                            "to_rep_id": best_target.user_id,
+                            "to_rep_name": best_target.user.get_full_name(),
+                            "match_score": best_score,
+                        }
+                    )
 
                     # Update counts for next iteration
                     best_target.current_lead_count += 1
@@ -544,17 +552,18 @@ class LeadRebalancer:
                         underloaded.remove(best_target)
 
         return {
-            'movements': movements,
-            'total_movements': len(movements),
-            'before': {r.user.get_full_name(): r.current_lead_count for r in reps},
-            'estimated_improvement': analysis['imbalance_ratio'] - (len(movements) * 0.1)
+            "movements": movements,
+            "total_movements": len(movements),
+            "before": {r.user.get_full_name(): r.current_lead_count for r in reps},
+            "estimated_improvement": analysis["imbalance_ratio"]
+            - (len(movements) * 0.1),
         }
 
     def execute_rebalancing(
         self,
         plan: dict[str, Any],
         triggered_by: User | None = None,
-        reason: str = 'manual'
+        reason: str = "manual",
     ) -> dict[str, Any]:
         """Execute a rebalancing plan"""
         from django.contrib.auth import get_user_model
@@ -565,16 +574,16 @@ class LeadRebalancer:
 
         User = get_user_model()
 
-        movements = plan.get('movements', [])
+        movements = plan.get("movements", [])
         if not movements:
-            return {'success': False, 'message': 'No movements to execute'}
+            return {"success": False, "message": "No movements to execute"}
 
         # Create rebalancing event
         event = RebalancingEvent.objects.create(
             trigger_reason=reason,
             triggered_by=triggered_by,
-            before_distribution=plan.get('before', {}),
-            movements=movements
+            before_distribution=plan.get("before", {}),
+            movements=movements,
         )
 
         successful = 0
@@ -582,21 +591,21 @@ class LeadRebalancer:
 
         for movement in movements:
             try:
-                lead = Lead.objects.get(id=movement['lead_id'])
-                new_assignee = User.objects.get(id=movement['to_rep_id'])
+                lead = Lead.objects.get(id=movement["lead_id"])
+                new_assignee = User.objects.get(id=movement["to_rep_id"])
 
                 # Create assignment record
                 LeadAssignment.objects.create(
                     lead=lead,
                     assigned_to=new_assignee,
-                    previous_assignee_id=movement['from_rep_id'],
-                    assignment_method='rebalancing',
-                    match_score=Decimal(str(movement.get('match_score', 0)))
+                    previous_assignee_id=movement["from_rep_id"],
+                    assignment_method="rebalancing",
+                    match_score=Decimal(str(movement.get("match_score", 0))),
                 )
 
                 # Update lead assignment
                 lead.assigned_to = new_assignee
-                lead.save(update_fields=['assigned_to'])
+                lead.save(update_fields=["assigned_to"])
 
                 successful += 1
 
@@ -607,11 +616,11 @@ class LeadRebalancer:
         # Complete event
         event.leads_moved = successful
         event.completed_at = timezone.now()
-        event.save(update_fields=['leads_moved', 'completed_at'])
+        event.save(update_fields=["leads_moved", "completed_at"])
 
         return {
-            'success': True,
-            'event_id': str(event.id),
-            'moved': successful,
-            'failed': failed
+            "success": True,
+            "event_id": str(event.id),
+            "moved": successful,
+            "failed": failed,
         }

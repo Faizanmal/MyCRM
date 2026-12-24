@@ -16,19 +16,19 @@ User = get_user_model()
 @receiver(post_save, sender=User)
 def user_created_or_updated(sender, instance, created, **kwargs):
     """Log user creation or updates"""
-    action = 'user_created' if created else 'user_updated'
+    action = "user_created" if created else "user_updated"
 
     SecurityAuditLog.log_event(
         user=instance if not created else None,
         action=action,
-        resource=f'user:{instance.id}',
+        resource=f"user:{instance.id}",
         metadata={
-            'username': instance.username,
-            'email': instance.email,
-            'role': getattr(instance, 'role', 'unknown'),
-            'is_active': instance.is_active
+            "username": instance.username,
+            "email": instance.email,
+            "role": getattr(instance, "role", "unknown"),
+            "is_active": instance.is_active,
         },
-        risk_level='medium' if action == 'user_created' else 'low'
+        risk_level="medium" if action == "user_created" else "low",
     )
 
 
@@ -36,17 +36,15 @@ def user_created_or_updated(sender, instance, created, **kwargs):
 def model_deleted(sender, instance, **kwargs):
     """Log model deletions"""
     # Only log for important models
-    important_models = [
-        'Contact', 'Lead', 'Opportunity', 'Task', 'User'
-    ]
+    important_models = ["Contact", "Lead", "Opportunity", "Task", "User"]
 
     if sender.__name__ in important_models:
         SecurityAuditLog.log_event(
-            user=getattr(instance, 'deleted_by', None),
-            action=f'{sender.__name__.lower()}_deleted',
-            resource=f'{sender.__name__.lower()}:{instance.id}',
-            metadata={'model': sender.__name__},
-            risk_level='medium'
+            user=getattr(instance, "deleted_by", None),
+            action=f"{sender.__name__.lower()}_deleted",
+            resource=f"{sender.__name__.lower()}:{instance.id}",
+            metadata={"model": sender.__name__},
+            risk_level="medium",
         )
 
 
@@ -54,34 +52,29 @@ def model_deleted(sender, instance, **kwargs):
 def model_updated(sender, instance, **kwargs):
     """Log important model updates"""
     # Only log for important models and if instance already exists
-    important_models = [
-        'Contact', 'Lead', 'Opportunity', 'Task'
-    ]
+    important_models = ["Contact", "Lead", "Opportunity", "Task"]
 
     if sender.__name__ in important_models and instance.pk:
         try:
             old_instance = sender.objects.get(pk=instance.pk)
 
             # Check for significant changes
-            significant_fields = getattr(sender, 'AUDIT_FIELDS', [])
+            significant_fields = getattr(sender, "AUDIT_FIELDS", [])
             if significant_fields:
                 changes = {}
                 for field in significant_fields:
                     old_value = getattr(old_instance, field, None)
                     new_value = getattr(instance, field, None)
                     if old_value != new_value:
-                        changes[field] = {
-                            'old': str(old_value),
-                            'new': str(new_value)
-                        }
+                        changes[field] = {"old": str(old_value), "new": str(new_value)}
 
                 if changes:
                     SecurityAuditLog.log_event(
-                        user=getattr(instance, 'updated_by', None),
-                        action=f'{sender.__name__.lower()}_updated',
-                        resource=f'{sender.__name__.lower()}:{instance.id}',
-                        metadata={'changes': changes},
-                        risk_level='low'
+                        user=getattr(instance, "updated_by", None),
+                        action=f"{sender.__name__.lower()}_updated",
+                        resource=f"{sender.__name__.lower()}:{instance.id}",
+                        metadata={"changes": changes},
+                        risk_level="low",
                     )
         except sender.DoesNotExist:
             pass  # New instance, will be logged by post_save
@@ -93,12 +86,12 @@ def schedule_health_checks():
 
     # This would typically be called by a task scheduler like Celery
     try:
-        call_command('check_system_health')
+        call_command("check_system_health")
     except Exception as e:
         # Log health check failure
         SystemHealth.objects.create(
-            component='system',
-            status='critical',
+            component="system",
+            status="critical",
             error_message=str(e),
-            checked_at=timezone.now()
+            checked_at=timezone.now(),
         )

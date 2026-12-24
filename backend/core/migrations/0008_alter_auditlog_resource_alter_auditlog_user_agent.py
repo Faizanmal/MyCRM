@@ -6,18 +6,18 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('core', '0007_alter_onboardingprogress_onboarding_xp'),
+        ("core", "0007_alter_onboardingprogress_onboarding_xp"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='auditlog',
-            name='resource',
-            field=models.CharField(blank=True, default='', max_length=200),
+            model_name="auditlog",
+            name="resource",
+            field=models.CharField(blank=True, default="", max_length=200),
         ),
         migrations.AlterField(
-            model_name='auditlog',
-            name='user_agent',
-            field=models.TextField(blank=True, default=''),
+            model_name="auditlog",
+            name="user_agent",
+            field=models.TextField(blank=True, default=""),
         ),
     ]

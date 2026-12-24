@@ -7,14 +7,19 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('contact_management', '0003_alter_contact_assigned_to_alter_contact_created_by'),
-        ('opportunity_management', '0003_alter_opportunity_assigned_to'),
+        (
+            "contact_management",
+            "0003_alter_contact_assigned_to_alter_contact_created_by",
+        ),
+        ("opportunity_management", "0003_alter_opportunity_assigned_to"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
         migrations.AddIndex(
-            model_name='opportunity',
-            index=models.Index(fields=['stage', 'assigned_to'], name='idx_opp_stage_assign'),
+            model_name="opportunity",
+            index=models.Index(
+                fields=["stage", "assigned_to"], name="idx_opp_stage_assign"
+            ),
         ),
     ]

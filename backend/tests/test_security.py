@@ -27,11 +27,11 @@ def api_client():
 def test_user(db):
     """Create and return a test user."""
     user = User.objects.create_user(
-        username='testuser',
-        email='test@example.com',
-        password='TestPass123!',
-        first_name='Test',
-        last_name='User'
+        username="testuser",
+        email="test@example.com",
+        password="TestPass123!",
+        first_name="Test",
+        last_name="User",
     )
     return user
 
@@ -45,41 +45,41 @@ class TestAuthenticationSecurity:
         """Test that password hash is never returned in responses."""
         # Force authenticate and get user details
         api_client.force_authenticate(user=test_user)
-        url = reverse('api:v1:auth-me')
+        url = reverse("api:v1:auth-me")
         response = api_client.get(url)
 
         assert response.status_code == status.HTTP_200_OK
-        assert 'password' not in response.data
+        assert "password" not in response.data
 
     @pytest.mark.django_db
     @pytest.mark.security
     def test_jwt_token_not_leaked(self, api_client, test_user):
         """Test that JWT tokens are not logged or leaked."""
-        url = reverse('api:v1:auth-login')
-        data = {'username': 'testuser', 'password': 'TestPass123!'}
-        response = api_client.post(url, data, format='json')
+        url = reverse("api:v1:auth-login")
+        data = {"username": "testuser", "password": "TestPass123!"}
+        response = api_client.post(url, data, format="json")
 
         # Response should contain token but no other sensitive data
         if response.status_code == status.HTTP_200_OK:
-            assert 'password' not in str(response.content)
+            assert "password" not in str(response.content)
 
     @pytest.mark.django_db
     @pytest.mark.security
     def test_brute_force_protection(self, api_client, test_user):
         """Test brute force attack protection."""
-        url = reverse('api:v1:auth-login')
+        url = reverse("api:v1:auth-login")
 
         # Attempt multiple failed logins
         for i in range(10):
-            data = {'username': 'testuser', 'password': f'WrongPass{i}'}
-            response = api_client.post(url, data, format='json')
+            data = {"username": "testuser", "password": f"WrongPass{i}"}
+            response = api_client.post(url, data, format="json")
 
         # After multiple failures, should be rate limited or account locked
         # The exact response depends on implementation
         assert response.status_code in [
             status.HTTP_401_UNAUTHORIZED,
             status.HTTP_429_TOO_MANY_REQUESTS,
-            status.HTTP_400_BAD_REQUEST
+            status.HTTP_400_BAD_REQUEST,
         ]
 
 
@@ -91,11 +91,11 @@ class TestInputValidation:
     def test_sql_injection_prevention(self, api_client, test_user):
         """Test SQL injection is prevented."""
         api_client.force_authenticate(user=test_user)
-        url = reverse('api:v1:leads-list')
+        url = reverse("api:v1:leads-list")
 
         # Attempt SQL injection in search parameter
         malicious_input = "'; DROP TABLE leads; --"
-        response = api_client.get(url, {'search': malicious_input})
+        response = api_client.get(url, {"search": malicious_input})
 
         # Should not cause server error
         assert response.status_code in [status.HTTP_200_OK, status.HTTP_400_BAD_REQUEST]
@@ -105,20 +105,20 @@ class TestInputValidation:
     def test_xss_prevention(self, api_client, test_user):
         """Test XSS attack prevention in data."""
         api_client.force_authenticate(user=test_user)
-        url = reverse('api:v1:leads-list')
+        url = reverse("api:v1:leads-list")
 
         xss_payload = '<script>alert("xss")</script>'
         data = {
-            'first_name': xss_payload,
-            'last_name': 'Test',
-            'email': 'test@example.com'
+            "first_name": xss_payload,
+            "last_name": "Test",
+            "email": "test@example.com",
         }
-        response = api_client.post(url, data, format='json')
+        response = api_client.post(url, data, format="json")
 
         # Should either reject or sanitize the input
         if response.status_code == status.HTTP_201_CREATED:
             # If accepted, verify it's sanitized
-            assert '<script>' not in str(response.data.get('first_name', ''))
+            assert "<script>" not in str(response.data.get("first_name", ""))
 
     @pytest.mark.django_db
     @pytest.mark.security
@@ -128,18 +128,18 @@ class TestInputValidation:
 
         # Attempt path traversal in URL
         malicious_paths = [
-            '../../../etc/passwd',
-            '..\\..\\..\\windows\\system32',
-            '%2e%2e%2f%2e%2e%2f'
+            "../../../etc/passwd",
+            "..\\..\\..\\windows\\system32",
+            "%2e%2e%2f%2e%2e%2f",
         ]
 
         for path in malicious_paths:
             try:
-                response = api_client.get(f'/api/files/{path}')
+                response = api_client.get(f"/api/files/{path}")
                 assert response.status_code in [
                     status.HTTP_400_BAD_REQUEST,
                     status.HTTP_403_FORBIDDEN,
-                    status.HTTP_404_NOT_FOUND
+                    status.HTTP_404_NOT_FOUND,
                 ]
             except Exception:
                 # URL resolver rejection is also acceptable
@@ -153,20 +153,20 @@ class TestSecurityHeaders:
     @pytest.mark.security
     def test_content_type_options(self, api_client):
         """Test X-Content-Type-Options header."""
-        response = api_client.get('/api/')
+        response = api_client.get("/api/")
 
         # Header should be set (may be 'nosniff')
-        assert response.get('X-Content-Type-Options', 'nosniff') == 'nosniff'
+        assert response.get("X-Content-Type-Options", "nosniff") == "nosniff"
 
     @pytest.mark.django_db
     @pytest.mark.security
     def test_frame_options(self, api_client):
         """Test X-Frame-Options header."""
-        response = api_client.get('/api/')
+        response = api_client.get("/api/")
 
         # Should be set to prevent clickjacking
-        frame_options = response.get('X-Frame-Options', 'DENY')
-        assert frame_options in ['DENY', 'SAMEORIGIN']
+        frame_options = response.get("X-Frame-Options", "DENY")
+        assert frame_options in ["DENY", "SAMEORIGIN"]
 
 
 class TestRateLimiting:
@@ -178,7 +178,7 @@ class TestRateLimiting:
     def test_api_rate_limit(self, api_client, test_user):
         """Test API rate limiting."""
         api_client.force_authenticate(user=test_user)
-        url = reverse('api:v1:leads-list')
+        url = reverse("api:v1:leads-list")
 
         # Make many requests rapidly
         responses = []
@@ -200,10 +200,10 @@ class TestDataProtection:
         """Test user data isolation."""
         # Create two users
         user1 = User.objects.create_user(
-            username='user1', email='user1@example.com', password='Pass123!'
+            username="user1", email="user1@example.com", password="Pass123!"
         )
         User.objects.create_user(
-            username='user2', email='user2@example.com', password='Pass123!'
+            username="user2", email="user2@example.com", password="Pass123!"
         )
 
         # Authenticate as user1 and try to access user2's data
@@ -211,9 +211,9 @@ class TestDataProtection:
 
         # Try to access user2's profile (if endpoint exists)
         # The response should not expose user2's private data
-        url = reverse('api:v1:auth-me')
+        url = reverse("api:v1:auth-me")
         response = api_client.get(url)
 
         assert response.status_code == status.HTTP_200_OK
-        assert response.data.get('username') == 'user1'
-        assert response.data.get('username') != 'user2'
+        assert response.data.get("username") == "user1"
+        assert response.data.get("username") != "user2"

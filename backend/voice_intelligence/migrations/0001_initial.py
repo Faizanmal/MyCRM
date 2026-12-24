@@ -658,9 +658,7 @@ class Migration(migrations.Migration):
                 ("due_date", models.DateField(blank=True)),
                 (
                     "mentioned_at_timestamp",
-                    models.IntegerField(
-                        blank=True, help_text="Seconds into recording"
-                    ),
+                    models.IntegerField(blank=True, help_text="Seconds into recording"),
                 ),
                 (
                     "context_quote",

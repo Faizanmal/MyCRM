@@ -26,39 +26,39 @@ def on_recording_created(sender, instance, created, **kwargs):
         logger.info(f"New voice recording created: {instance.id}")
 
         # Auto-start processing if uploaded
-        if instance.status == 'uploaded':
+        if instance.status == "uploaded":
             # Import here to avoid circular imports
             from .tasks import process_recording_task
 
             # Queue processing with slight delay
             process_recording_task.apply_async(
-                args=[str(instance.id)],
-                countdown=2  # Start after 2 seconds
+                args=[str(instance.id)], countdown=2  # Start after 2 seconds
             )
 
 
 @receiver(post_save, sender=VoiceRecording)
 def on_recording_status_change(sender, instance, created, **kwargs):
     """Handle recording status changes"""
-    if not created and instance.status == 'completed':
+    if not created and instance.status == "completed":
         logger.info(f"Recording processing completed: {instance.id}")
 
         # Send notification if enabled
         try:
             from .models import TranscriptionSettings
-            settings = TranscriptionSettings.objects.filter(
-                user=instance.owner
-            ).first()
+
+            settings = TranscriptionSettings.objects.filter(user=instance.owner).first()
 
             if settings and settings.notify_on_completion:
                 # Send notification email
                 try:
                     from core.email_notifications import EmailNotificationService
+
                     EmailNotificationService.send_call_analysis_complete(
-                        user=instance.owner,
-                        call_recording=instance
+                        user=instance.owner, call_recording=instance
                     )
-                    logger.info(f"Sent completion notification for recording {instance.id}")
+                    logger.info(
+                        f"Sent completion notification for recording {instance.id}"
+                    )
                 except Exception as email_err:
                     logger.warning(f"Failed to send completion email: {email_err}")
 
@@ -74,9 +74,9 @@ def on_transcription_created(sender, instance, created, **kwargs):
 
         # Update recording status
         recording = instance.recording
-        if recording.status == 'transcribing':
-            recording.status = 'transcribed'
-            recording.save(update_fields=['status'])
+        if recording.status == "transcribing":
+            recording.status = "transcribed"
+            recording.save(update_fields=["status"])
 
 
 @receiver(post_save, sender=ActionItem)
@@ -86,9 +86,10 @@ def on_action_item_created(sender, instance, created, **kwargs):
         logger.info(f"Action item created: {instance.title}")
 
         # Check for high priority notification
-        if instance.priority in ['high', 'critical']:
+        if instance.priority in ["high", "critical"]:
             try:
                 from .models import TranscriptionSettings
+
                 settings = TranscriptionSettings.objects.filter(
                     user=instance.recording.owner
                 ).first()
@@ -97,20 +98,25 @@ def on_action_item_created(sender, instance, created, **kwargs):
                     # Create in-app notification for high priority action items
                     try:
                         from activity_feed.models import Notification
+
                         Notification.objects.create(
                             user=instance.recording.owner,
-                            notification_type='action_item',
-                            title=f'High Priority Action: {instance.title}',
-                            message=f'A {instance.priority} priority action item was identified from your call recording.',
+                            notification_type="action_item",
+                            title=f"High Priority Action: {instance.title}",
+                            message=f"A {instance.priority} priority action item was identified from your call recording.",
                             data={
-                                'action_item_id': str(instance.id),
-                                'recording_id': str(instance.recording_id),
-                                'priority': instance.priority
-                            }
+                                "action_item_id": str(instance.id),
+                                "recording_id": str(instance.recording_id),
+                                "priority": instance.priority,
+                            },
                         )
-                        logger.info(f"Created notification for high priority action item {instance.id}")
+                        logger.info(
+                            f"Created notification for high priority action item {instance.id}"
+                        )
                     except Exception as notif_err:
-                        logger.warning(f"Failed to create action item notification: {notif_err}")
+                        logger.warning(
+                            f"Failed to create action item notification: {notif_err}"
+                        )
 
             except Exception as e:
                 logger.error(f"Error sending action item notification: {str(e)}")
@@ -121,9 +127,7 @@ def on_action_item_status_change(sender, instance, created, **kwargs):
     """Track action item status changes"""
     if not created:
         # Log status changes for analytics
-        logger.info(
-            f"Action item {instance.id} status changed to {instance.status}"
-        )
+        logger.info(f"Action item {instance.id} status changed to {instance.status}")
 
 
 @receiver(post_save, sender=RecordingCategory)
@@ -132,7 +136,7 @@ def on_category_assigned(sender, instance, created, **kwargs):
     if created:
         category = instance.category
         category.recording_count = category.recordings.count()
-        category.save(update_fields=['recording_count'])
+        category.save(update_fields=["recording_count"])
 
 
 @receiver(pre_delete, sender=RecordingCategory)
@@ -141,7 +145,7 @@ def on_category_removed(sender, instance, **kwargs):
     category = instance.category
     # Will be one less after delete
     category.recording_count = max(0, category.recordings.count() - 1)
-    category.save(update_fields=['recording_count'])
+    category.save(update_fields=["recording_count"])
 
 
 @receiver(pre_delete, sender=VoiceRecording)
@@ -170,13 +174,13 @@ def create_activity_for_recording(recording, action):
         Activity.objects.create(
             user=recording.owner,
             action=action,
-            content_type='voice_recording',
+            content_type="voice_recording",
             object_id=str(recording.id),
             metadata={
-                'title': recording.title,
-                'duration': recording.duration_seconds,
-                'source_type': recording.source_type
-            }
+                "title": recording.title,
+                "duration": recording.duration_seconds,
+                "source_type": recording.source_type,
+            },
         )
     except ImportError:
         pass  # Activity feed module not available
@@ -188,6 +192,6 @@ def create_activity_for_recording(recording, action):
 def create_recording_activity(sender, instance, created, **kwargs):
     """Create activity for recording events"""
     if created:
-        create_activity_for_recording(instance, 'created')
-    elif instance.status == 'completed':
-        create_activity_for_recording(instance, 'processed')
+        create_activity_for_recording(instance, "created")
+    elif instance.status == "completed":
+        create_activity_for_recording(instance, "processed")

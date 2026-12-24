@@ -36,7 +36,7 @@ from django.utils import timezone
 logger = logging.getLogger(__name__)
 
 # Type variable for generic model handling
-ModelType = TypeVar('ModelType', bound=models.Model)
+ModelType = TypeVar("ModelType", bound=models.Model)
 
 
 class ServiceException(Exception):
@@ -44,7 +44,7 @@ class ServiceException(Exception):
 
     def __init__(self, message: str, code: str = None, details: dict = None):
         self.message = message
-        self.code = code or 'service_error'
+        self.code = code or "service_error"
         self.details = details or {}
         super().__init__(message)
 
@@ -55,8 +55,8 @@ class EntityNotFoundException(ServiceException):
     def __init__(self, entity: str, identifier: Any):
         super().__init__(
             message=f"{entity} not found: {identifier}",
-            code='entity_not_found',
-            details={'entity': entity, 'identifier': str(identifier)}
+            code="entity_not_found",
+            details={"entity": entity, "identifier": str(identifier)},
         )
 
 
@@ -66,8 +66,8 @@ class PermissionException(ServiceException):
     def __init__(self, action: str, resource: str):
         super().__init__(
             message=f"Permission denied: {action} on {resource}",
-            code='permission_denied',
-            details={'action': action, 'resource': resource}
+            code="permission_denied",
+            details={"action": action, "resource": resource},
         )
 
 
@@ -77,26 +77,27 @@ class ValidationException(ServiceException):
     def __init__(self, errors: dict[str, list[str]]):
         message = "Validation failed"
         super().__init__(
-            message=message,
-            code='validation_error',
-            details={'errors': errors}
+            message=message, code="validation_error", details={"errors": errors}
         )
 
 
 def with_transaction(func: Callable) -> Callable:
     """Decorator to wrap service method in database transaction."""
+
     @wraps(func)
     def wrapper(*args, **kwargs):
         with transaction.atomic():
             return func(*args, **kwargs)
+
     return wrapper
 
 
 def with_logging(func: Callable) -> Callable:
     """Decorator to add logging to service methods."""
+
     @wraps(func)
     def wrapper(*args, **kwargs):
-        service_name = args[0].__class__.__name__ if args else 'Unknown'
+        service_name = args[0].__class__.__name__ if args else "Unknown"
         method_name = func.__name__
 
         logger.debug(f"[{service_name}] {method_name} called")
@@ -113,6 +114,7 @@ def with_logging(func: Callable) -> Callable:
                 f"[{service_name}] {method_name} failed after {duration:.3f}s: {str(e)}"
             )
             raise
+
     return wrapper
 
 
@@ -165,13 +167,13 @@ class BaseService(Generic[ModelType]):
         qs = self.model.objects.all()
 
         # Apply organization filter if model has organization field
-        if self.organization and hasattr(self.model, 'organization'):
+        if self.organization and hasattr(self.model, "organization"):
             qs = qs.filter(organization=self.organization)
-        elif self.organization and hasattr(self.model, 'organization_id'):
+        elif self.organization and hasattr(self.model, "organization_id"):
             qs = qs.filter(organization_id=self.organization.id)
 
         # Apply soft delete filter if model supports it
-        if hasattr(self.model, 'is_deleted'):
+        if hasattr(self.model, "is_deleted"):
             qs = qs.filter(is_deleted=False)
 
         return qs
@@ -200,10 +202,7 @@ class BaseService(Generic[ModelType]):
         try:
             return self.get_queryset().get(pk=pk)
         except ObjectDoesNotExist:
-            raise EntityNotFoundException(
-                entity=self.model.__name__,
-                identifier=pk
-            )
+            raise EntityNotFoundException(entity=self.model.__name__, identifier=pk)
 
     @with_logging
     def get_or_none(self, pk: Any) -> ModelType | None:
@@ -236,10 +235,7 @@ class BaseService(Generic[ModelType]):
 
     @with_logging
     def search(
-        self,
-        query: str,
-        search_fields: list[str],
-        **filters
+        self, query: str, search_fields: list[str], **filters
     ) -> QuerySet[ModelType]:
         """
         Search instances across multiple fields.
@@ -260,7 +256,7 @@ class BaseService(Generic[ModelType]):
         if query and search_fields:
             search_query = Q()
             for field in search_fields:
-                search_query |= Q(**{f'{field}__icontains': query})
+                search_query |= Q(**{f"{field}__icontains": query})
             qs = qs.filter(search_query)
 
         return qs
@@ -278,15 +274,15 @@ class BaseService(Generic[ModelType]):
             Created model instance
         """
         # Add organization if not provided
-        if self.organization and 'organization' not in data:
-            if hasattr(self.model, 'organization'):
-                data['organization'] = self.organization
-            elif hasattr(self.model, 'organization_id'):
-                data['organization_id'] = self.organization.id
+        if self.organization and "organization" not in data:
+            if hasattr(self.model, "organization"):
+                data["organization"] = self.organization
+            elif hasattr(self.model, "organization_id"):
+                data["organization_id"] = self.organization.id
 
         # Add created_by if not provided
-        if self.user and 'created_by' not in data and hasattr(self.model, 'created_by'):
-            data['created_by'] = self.user
+        if self.user and "created_by" not in data and hasattr(self.model, "created_by"):
+            data["created_by"] = self.user
 
         # Validate if serializer is configured
         if self.serializer_class:
@@ -318,8 +314,8 @@ class BaseService(Generic[ModelType]):
         instance = self.get(pk)
 
         # Add modified_by if not provided
-        if self.user and 'modified_by' not in data and hasattr(instance, 'modified_by'):
-            data['modified_by'] = self.user
+        if self.user and "modified_by" not in data and hasattr(instance, "modified_by"):
+            data["modified_by"] = self.user
 
         # Validate if serializer is configured
         if self.serializer_class:
@@ -350,13 +346,13 @@ class BaseService(Generic[ModelType]):
         """
         instance = self.get(pk)
 
-        if hard_delete or not hasattr(instance, 'is_deleted'):
+        if hard_delete or not hasattr(instance, "is_deleted"):
             instance.delete()
             logger.info(f"Hard deleted {self.model.__name__} with ID {pk}")
         else:
             instance.is_deleted = True
             instance.deleted_at = timezone.now()
-            if self.user and hasattr(instance, 'deleted_by'):
+            if self.user and hasattr(instance, "deleted_by"):
                 instance.deleted_by = self.user
             instance.save()
             logger.info(f"Soft deleted {self.model.__name__} with ID {pk}")
@@ -376,9 +372,9 @@ class BaseService(Generic[ModelType]):
         instances = []
         for data in data_list:
             # Add organization if not provided
-            if self.organization and 'organization' not in data:
-                if hasattr(self.model, 'organization'):
-                    data['organization'] = self.organization
+            if self.organization and "organization" not in data:
+                if hasattr(self.model, "organization"):
+                    data["organization"] = self.organization
 
             instance = self.model(**data)
             instances.append(instance)
@@ -389,11 +385,7 @@ class BaseService(Generic[ModelType]):
 
     @with_logging
     @with_transaction
-    def bulk_update(
-        self,
-        instances: list[ModelType],
-        fields: list[str]
-    ) -> int:
+    def bulk_update(self, instances: list[ModelType], fields: list[str]) -> int:
         """
         Update multiple instances efficiently.
 
@@ -442,19 +434,16 @@ class CachedService(BaseService[ModelType]):
 
     def _get_cache_key(self, key: str) -> str:
         """Generate a full cache key with prefix and organization."""
-        org_id = self.organization.id if self.organization else 'global'
+        org_id = self.organization.id if self.organization else "global"
         return f"{self.cache_prefix}:{org_id}:{key}"
 
     def _get_content_hash(self, content: Any) -> str:
         """Generate a hash for cache key based on content."""
         content_str = json.dumps(content, sort_keys=True, default=str)
-        return hashlib.md5(content_str.encode()).hexdigest()[:8]
+        return hashlib.md5(content_str.encode(), usedforsecurity=False).hexdigest()[:8]
 
     def get_cached(
-        self,
-        key: str,
-        queryset_fn: Callable[[], Any],
-        ttl: int = None
+        self, key: str, queryset_fn: Callable[[], Any], ttl: int = None
     ) -> Any:
         """
         Get a value from cache or execute queryset function.
@@ -467,7 +456,7 @@ class CachedService(BaseService[ModelType]):
         Returns:
             Cached or computed value
         """
-        if not self.cache_enabled or not getattr(settings, 'CACHES', None):
+        if not self.cache_enabled or not getattr(settings, "CACHES", None):
             return queryset_fn()
 
         full_key = self._get_cache_key(key)
@@ -495,7 +484,7 @@ class CachedService(BaseService[ModelType]):
             logger.debug(f"Invalidated cache: {full_key}")
         else:
             # Pattern invalidation requires Redis
-            pattern = self._get_cache_key('*')
+            pattern = self._get_cache_key("*")
             logger.debug(f"Invalidating cache pattern: {pattern}")
             # Note: Pattern deletion requires Redis backend
             # cache.delete_pattern(pattern)
@@ -504,8 +493,7 @@ class CachedService(BaseService[ModelType]):
     def get(self, pk: Any) -> ModelType:
         """Get with caching."""
         return self.get_cached(
-            key=f'pk:{pk}',
-            queryset_fn=lambda: super(CachedService, self).get(pk)
+            key=f"pk:{pk}", queryset_fn=lambda: super(CachedService, self).get(pk)
         )
 
     @with_transaction
@@ -519,14 +507,14 @@ class CachedService(BaseService[ModelType]):
     def update(self, pk: Any, data: dict[str, Any]) -> ModelType:
         """Update and invalidate cache."""
         instance = super().update(pk, data)
-        self.invalidate_cache(f'pk:{pk}')
+        self.invalidate_cache(f"pk:{pk}")
         return instance
 
     @with_transaction
     def delete(self, pk: Any, hard_delete: bool = False) -> None:
         """Delete and invalidate cache."""
         super().delete(pk, hard_delete)
-        self.invalidate_cache(f'pk:{pk}')
+        self.invalidate_cache(f"pk:{pk}")
 
 
 class NotificationService:
@@ -538,7 +526,7 @@ class NotificationService:
         subject: str,
         template: str,
         context: dict[str, Any] = None,
-        from_email: str = None
+        from_email: str = None,
     ) -> bool:
         """Send an email notification."""
         from django.core.mail import send_mail
@@ -548,7 +536,7 @@ class NotificationService:
             html_content = render_to_string(template, context or {})
             send_mail(
                 subject=subject,
-                message='',
+                message="",
                 html_message=html_content,
                 from_email=from_email or settings.DEFAULT_FROM_EMAIL,
                 recipient_list=[to],
@@ -561,10 +549,7 @@ class NotificationService:
 
     @staticmethod
     def send_push_notification(
-        user_id: Any,
-        title: str,
-        body: str,
-        data: dict[str, Any] = None
+        user_id: Any, title: str, body: str, data: dict[str, Any] = None
     ) -> bool:
         """Send a push notification."""
         # Implementation depends on push service (FCM, APNs, etc.)
@@ -573,9 +558,7 @@ class NotificationService:
 
     @staticmethod
     def send_websocket_message(
-        channel: str,
-        message_type: str,
-        data: dict[str, Any]
+        channel: str, message_type: str, data: dict[str, Any]
     ) -> bool:
         """Send a WebSocket message via Django Channels."""
         try:
@@ -584,11 +567,7 @@ class NotificationService:
 
             channel_layer = get_channel_layer()
             async_to_sync(channel_layer.group_send)(
-                channel,
-                {
-                    'type': message_type,
-                    'data': data
-                }
+                channel, {"type": message_type, "data": data}
             )
             logger.debug(f"WebSocket message sent to {channel}")
             return True
@@ -607,7 +586,7 @@ class EventPublisher:
         entity_id: Any,
         data: dict[str, Any] = None,
         user_id: Any = None,
-        organization_id: Any = None
+        organization_id: Any = None,
     ):
         """
         Publish a domain event.
@@ -623,13 +602,13 @@ class EventPublisher:
         from django.utils import timezone
 
         event = {
-            'event_type': event_type,
-            'entity_type': entity_type,
-            'entity_id': str(entity_id),
-            'data': data or {},
-            'user_id': str(user_id) if user_id else None,
-            'organization_id': str(organization_id) if organization_id else None,
-            'timestamp': timezone.now().isoformat()
+            "event_type": event_type,
+            "entity_type": entity_type,
+            "entity_id": str(entity_id),
+            "data": data or {},
+            "user_id": str(user_id) if user_id else None,
+            "organization_id": str(organization_id) if organization_id else None,
+            "timestamp": timezone.now().isoformat(),
         }
 
         logger.info(f"Event published: {event_type} - {entity_type}:{entity_id}")
@@ -637,6 +616,7 @@ class EventPublisher:
         # Send via Celery task for async processing
         try:
             from .tasks import process_domain_event
+
             process_domain_event.delay(event)
         except ImportError:
             # If task not available, process synchronously
@@ -645,7 +625,7 @@ class EventPublisher:
         # Also send via WebSocket for real-time updates
         if organization_id:
             NotificationService.send_websocket_message(
-                channel=f'org_{organization_id}',
-                message_type='domain_event',
-                data=event
+                channel=f"org_{organization_id}",
+                message_type="domain_event",
+                data=event,
             )

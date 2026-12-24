@@ -8,6 +8,7 @@ import logging
 from celery import shared_task
 from django.conf import settings
 from django.core.mail import EmailMultiAlternatives, send_mail
+from django.db.models import Sum
 from django.template.loader import render_to_string
 from django.utils import timezone
 from django.utils.html import strip_tags
@@ -17,22 +18,24 @@ logger = logging.getLogger(__name__)
 
 # ==================== Email Templates ====================
 
+
 def get_email_template(template_name: str, context: dict) -> tuple:
     """
     Render email template and return HTML and plain text versions
     """
     try:
-        html_content = render_to_string(f'emails/{template_name}.html', context)
+        html_content = render_to_string(f"emails/{template_name}.html", context)
         text_content = strip_tags(html_content)
         return html_content, text_content
     except Exception as e:
         logger.error(f"Failed to render email template {template_name}: {e}")
         # Fallback to simple text
-        text_content = str(context.get('message', ''))
+        text_content = str(context.get("message", ""))
         return None, text_content
 
 
 # ==================== Core Email Sending ====================
+
 
 def send_crm_email(
     to_email: str,
@@ -79,6 +82,7 @@ def send_crm_email(
 
 # ==================== Notification Event Handlers ====================
 
+
 class EmailNotificationService:
     """
     Service for sending various types of CRM email notifications
@@ -91,13 +95,15 @@ class EmailNotificationService:
         """
         subject = f"Deal Update: {opportunity.name} moved to {new_stage}"
         context = {
-            'user_name': user.get_full_name() or user.username,
-            'deal_name': opportunity.name,
-            'old_stage': old_stage,
-            'new_stage': new_stage,
-            'deal_value': f"${opportunity.amount:,.2f}" if opportunity.amount else "N/A",
-            'deal_url': f"{settings.FRONTEND_URL}/opportunities/{opportunity.id}",
-            'action': 'view_deal',
+            "user_name": user.get_full_name() or user.username,
+            "deal_name": opportunity.name,
+            "old_stage": old_stage,
+            "new_stage": new_stage,
+            "deal_value": (
+                f"${opportunity.amount:,.2f}" if opportunity.amount else "N/A"
+            ),
+            "deal_url": f"{settings.FRONTEND_URL}/opportunities/{opportunity.id}",
+            "action": "view_deal",
         }
 
         html_content = f"""
@@ -134,7 +140,9 @@ class EmailNotificationService:
         """
         subject = f"⏰ Reminder: {task.title} due soon"
 
-        due_text = "tomorrow" if hours_until_due <= 24 else f"in {hours_until_due} hours"
+        due_text = (
+            "tomorrow" if hours_until_due <= 24 else f"in {hours_until_due} hours"
+        )
 
         html_content = f"""
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
@@ -204,13 +212,17 @@ class EmailNotificationService:
         )
 
     @staticmethod
-    def send_mention_notification(mentioned_user, mentioner, context_type, context_object, comment_text):
+    def send_mention_notification(
+        mentioned_user, mentioner, context_type, context_object, comment_text
+    ):
         """
         Notify user when they are mentioned in a comment
         """
         subject = f"{mentioner.get_full_name() or mentioner.username} mentioned you"
 
-        context_name = getattr(context_object, 'name', getattr(context_object, 'title', 'an item'))
+        context_name = getattr(
+            context_object, "name", getattr(context_object, "title", "an item")
+        )
 
         html_content = f"""
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
@@ -247,10 +259,10 @@ class EmailNotificationService:
         rec_html = ""
         for rec in recommendations[:5]:
             impact_color = {
-                'high': '#dc2626',
-                'medium': '#f59e0b',
-                'low': '#22c55e'
-            }.get(rec.impact, '#6b7280')
+                "high": "#dc2626",
+                "medium": "#f59e0b",
+                "low": "#22c55e",
+            }.get(rec.impact, "#6b7280")
 
             rec_html += f"""
             <div style="background: #f9fafb; padding: 16px; border-radius: 8px; margin: 12px 0;">
@@ -335,7 +347,7 @@ class EmailNotificationService:
         )
 
     @staticmethod
-    def send_meeting_cancelled(guest_email, guest_name, meeting, host, reason=''):
+    def send_meeting_cancelled(guest_email, guest_name, meeting, host, reason=""):
         """
         Send meeting cancellation notification
         """
@@ -424,7 +436,11 @@ class EmailNotificationService:
         """
         Send meeting reminder email
         """
-        time_text = f"{minutes_until // 60} hour{'s' if minutes_until > 60 else ''}" if minutes_until >= 60 else f"{minutes_until} minutes"
+        time_text = (
+            f"{minutes_until // 60} hour{'s' if minutes_until > 60 else ''}"
+            if minutes_until >= 60
+            else f"{minutes_until} minutes"
+        )
         subject = f"⏰ Reminder: Meeting in {time_text}"
 
         html_content = f"""
@@ -554,7 +570,7 @@ class EmailNotificationService:
         subject = "🎯 Your Sales Coaching Insights"
 
         insights_html = ""
-        for insight in coaching_data.get('insights', [])[:5]:
+        for insight in coaching_data.get("insights", [])[:5]:
             insights_html += f"""
             <div style="background: #f9fafb; padding: 12px; border-radius: 8px; margin: 8px 0;">
                 <p style="margin: 0;"><strong>{insight.get('area', '')}:</strong> {insight.get('feedback', '')}</p>
@@ -651,6 +667,7 @@ class EmailNotificationService:
 
 # ==================== Celery Tasks for Async Email Sending ====================
 
+
 @shared_task
 def send_deal_stage_change_email(user_id, opportunity_id, old_stage, new_stage):
     """Async task to send deal stage change email"""
@@ -663,7 +680,9 @@ def send_deal_stage_change_email(user_id, opportunity_id, old_stage, new_stage):
         user = User.objects.get(id=user_id)
         opportunity = Opportunity.objects.get(id=opportunity_id)
 
-        EmailNotificationService.send_deal_stage_change(user, opportunity, old_stage, new_stage)
+        EmailNotificationService.send_deal_stage_change(
+            user, opportunity, old_stage, new_stage
+        )
     except Exception as e:
         logger.error(f"Failed to send deal stage email: {e}")
 
@@ -692,9 +711,8 @@ def send_overdue_task_emails():
         from task_management.models import Task
 
         overdue_tasks = Task.objects.filter(
-            status__in=['pending', 'in_progress'],
-            due_date__lt=timezone.now()
-        ).select_related('assigned_to')
+            status__in=["pending", "in_progress"], due_date__lt=timezone.now()
+        ).select_related("assigned_to")
 
         for task in overdue_tasks:
             if task.assigned_to and task.assigned_to.email:
@@ -719,20 +737,15 @@ def send_weekly_digest_emails():
 
         for user in User.objects.filter(is_active=True):
             stats = {
-                'deals_won': Opportunity.objects.filter(
-                    owner=user,
-                    status='won',
-                    closed_at__gte=last_week
+                "deals_won": Opportunity.objects.filter(
+                    owner=user, status="won", closed_at__gte=last_week
                 ).count(),
-                'revenue': Opportunity.objects.filter(
-                    owner=user,
-                    status='won',
-                    closed_at__gte=last_week
-                ).aggregate(total=Sum('amount'))['total'] or 0,
-                'tasks_completed': Task.objects.filter(
-                    assigned_to=user,
-                    status='completed',
-                    completed_at__gte=last_week
+                "revenue": Opportunity.objects.filter(
+                    owner=user, status="won", closed_at__gte=last_week
+                ).aggregate(total=Sum("amount"))["total"]
+                or 0,
+                "tasks_completed": Task.objects.filter(
+                    assigned_to=user, status="completed", completed_at__gte=last_week
                 ).count(),
             }
 
@@ -757,13 +770,13 @@ def send_ai_recommendation_digest():
         for user in User.objects.filter(is_active=True):
             # Get unseen high-impact recommendations
             recommendations = AIRecommendation.objects.filter(
-                user=user,
-                status='active',
-                impact__in=['high', 'medium']
-            ).order_by('-created_at')[:5]
+                user=user, status="active", impact__in=["high", "medium"]
+            ).order_by("-created_at")[:5]
 
             if recommendations.exists():
-                EmailNotificationService.send_ai_recommendation(user, list(recommendations))
+                EmailNotificationService.send_ai_recommendation(
+                    user, list(recommendations)
+                )
 
     except Exception as e:
         logger.error(f"Failed to send AI recommendation digest: {e}")

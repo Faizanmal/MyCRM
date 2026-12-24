@@ -12,35 +12,35 @@ class UnifiedInboxMessage(models.Model):
     """Unified inbox for all communication channels"""
 
     CHANNEL_TYPES = [
-        ('email', 'Email'),
-        ('sms', 'SMS'),
-        ('chat', 'Chat'),
-        ('social_linkedin', 'LinkedIn'),
-        ('social_twitter', 'Twitter'),
-        ('social_facebook', 'Facebook'),
-        ('whatsapp', 'WhatsApp'),
-        ('call', 'Call'),
-        ('voicemail', 'Voicemail'),
+        ("email", "Email"),
+        ("sms", "SMS"),
+        ("chat", "Chat"),
+        ("social_linkedin", "LinkedIn"),
+        ("social_twitter", "Twitter"),
+        ("social_facebook", "Facebook"),
+        ("whatsapp", "WhatsApp"),
+        ("call", "Call"),
+        ("voicemail", "Voicemail"),
     ]
 
     DIRECTION_CHOICES = [
-        ('inbound', 'Inbound'),
-        ('outbound', 'Outbound'),
+        ("inbound", "Inbound"),
+        ("outbound", "Outbound"),
     ]
 
     STATUS_CHOICES = [
-        ('unread', 'Unread'),
-        ('read', 'Read'),
-        ('replied', 'Replied'),
-        ('archived', 'Archived'),
-        ('snoozed', 'Snoozed'),
+        ("unread", "Unread"),
+        ("read", "Read"),
+        ("replied", "Replied"),
+        ("archived", "Archived"),
+        ("snoozed", "Snoozed"),
     ]
 
     PRIORITY_CHOICES = [
-        ('low', 'Low'),
-        ('normal', 'Normal'),
-        ('high', 'High'),
-        ('urgent', 'Urgent'),
+        ("low", "Low"),
+        ("normal", "Normal"),
+        ("high", "High"),
+        ("urgent", "Urgent"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -48,7 +48,7 @@ class UnifiedInboxMessage(models.Model):
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='inbox_messages'
+        related_name="inbox_messages",
     )
 
     # Channel
@@ -74,15 +74,14 @@ class UnifiedInboxMessage(models.Model):
     # Threading
     thread_id = models.CharField(max_length=200, blank=True)
     parent_message = models.ForeignKey(
-        'self',
-        on_delete=models.SET_NULL,
-        blank=True,
-        related_name='replies'
+        "self", on_delete=models.SET_NULL, blank=True, related_name="replies"
     )
 
     # Status
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='unread')
-    priority = models.CharField(max_length=20, choices=PRIORITY_CHOICES, default='normal')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="unread")
+    priority = models.CharField(
+        max_length=20, choices=PRIORITY_CHOICES, default="normal"
+    )
 
     # AI Analysis
     sentiment = models.CharField(max_length=20, blank=True)
@@ -91,22 +90,22 @@ class UnifiedInboxMessage(models.Model):
 
     # Linked CRM objects
     contact = models.ForeignKey(
-        'contact_management.Contact',
+        "contact_management.Contact",
         on_delete=models.SET_NULL,
         blank=True,
-        related_name='inbox_messages'
+        related_name="inbox_messages",
     )
     lead = models.ForeignKey(
-        'lead_management.Lead',
+        "lead_management.Lead",
         on_delete=models.SET_NULL,
         blank=True,
-        related_name='inbox_messages'
+        related_name="inbox_messages",
     )
     opportunity = models.ForeignKey(
-        'opportunity_management.Opportunity',
+        "opportunity_management.Opportunity",
         on_delete=models.SET_NULL,
         blank=True,
-        related_name='inbox_messages'
+        related_name="inbox_messages",
     )
 
     # Labels/Tags
@@ -127,12 +126,12 @@ class UnifiedInboxMessage(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'unified_inbox_messages'
-        ordering = ['-received_at']
+        db_table = "unified_inbox_messages"
+        ordering = ["-received_at"]
         indexes = [
-            models.Index(fields=['user', 'status', 'received_at']),
-            models.Index(fields=['channel', 'received_at']),
-            models.Index(fields=['contact', 'received_at']),
+            models.Index(fields=["user", "status", "received_at"]),
+            models.Index(fields=["channel", "received_at"]),
+            models.Index(fields=["contact", "received_at"]),
         ]
 
     def __str__(self):
@@ -145,13 +144,11 @@ class InboxLabel(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     user = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name='inbox_labels'
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="inbox_labels"
     )
 
     name = models.CharField(max_length=100)
-    color = models.CharField(max_length=20, default='gray')
+    color = models.CharField(max_length=20, default="gray")
     icon = models.CharField(max_length=50, blank=True)
 
     # Smart label rules
@@ -161,8 +158,8 @@ class InboxLabel(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'inbox_labels'
-        unique_together = ['user', 'name']
+        db_table = "inbox_labels"
+        unique_together = ["user", "name"]
 
     def __str__(self):
         return self.name
@@ -172,12 +169,12 @@ class MultiChannelCampaign(models.Model):
     """Coordinated campaigns across multiple channels"""
 
     STATUS_CHOICES = [
-        ('draft', 'Draft'),
-        ('scheduled', 'Scheduled'),
-        ('running', 'Running'),
-        ('paused', 'Paused'),
-        ('completed', 'Completed'),
-        ('cancelled', 'Cancelled'),
+        ("draft", "Draft"),
+        ("scheduled", "Scheduled"),
+        ("running", "Running"),
+        ("paused", "Paused"),
+        ("completed", "Completed"),
+        ("cancelled", "Cancelled"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -185,7 +182,7 @@ class MultiChannelCampaign(models.Model):
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='multi_channel_campaigns'
+        related_name="multi_channel_campaigns",
     )
 
     name = models.CharField(max_length=200)
@@ -199,7 +196,7 @@ class MultiChannelCampaign(models.Model):
     channels = models.JSONField(default=list)  # ['email', 'sms', 'linkedin']
 
     # Schedule
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='draft')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="draft")
     start_date = models.DateTimeField(blank=True)
     end_date = models.DateTimeField(blank=True)
 
@@ -221,8 +218,8 @@ class MultiChannelCampaign(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'multi_channel_campaigns'
-        ordering = ['-created_at']
+        db_table = "multi_channel_campaigns"
+        ordering = ["-created_at"]
 
     def __str__(self):
         return self.name
@@ -232,23 +229,21 @@ class CampaignStep(models.Model):
     """Individual steps in a multi-channel campaign"""
 
     STEP_TYPES = [
-        ('email', 'Send Email'),
-        ('sms', 'Send SMS'),
-        ('linkedin_message', 'LinkedIn Message'),
-        ('linkedin_connect', 'LinkedIn Connection'),
-        ('twitter_dm', 'Twitter DM'),
-        ('call_task', 'Call Task'),
-        ('delay', 'Wait/Delay'),
-        ('condition', 'Condition'),
-        ('ab_test', 'A/B Test'),
+        ("email", "Send Email"),
+        ("sms", "Send SMS"),
+        ("linkedin_message", "LinkedIn Message"),
+        ("linkedin_connect", "LinkedIn Connection"),
+        ("twitter_dm", "Twitter DM"),
+        ("call_task", "Call Task"),
+        ("delay", "Wait/Delay"),
+        ("condition", "Condition"),
+        ("ab_test", "A/B Test"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     campaign = models.ForeignKey(
-        MultiChannelCampaign,
-        on_delete=models.CASCADE,
-        related_name='steps'
+        MultiChannelCampaign, on_delete=models.CASCADE, related_name="steps"
     )
 
     step_type = models.CharField(max_length=30, choices=STEP_TYPES)
@@ -284,8 +279,8 @@ class CampaignStep(models.Model):
     is_active = models.BooleanField(default=True)
 
     class Meta:
-        db_table = 'campaign_steps'
-        ordering = ['order']
+        db_table = "campaign_steps"
+        ordering = ["order"]
 
     def __str__(self):
         return f"{self.campaign.name} - {self.name}"
@@ -295,41 +290,33 @@ class CampaignRecipient(models.Model):
     """Track recipients in a campaign"""
 
     STATUS_CHOICES = [
-        ('pending', 'Pending'),
-        ('in_progress', 'In Progress'),
-        ('completed', 'Completed'),
-        ('failed', 'Failed'),
-        ('unsubscribed', 'Unsubscribed'),
-        ('bounced', 'Bounced'),
+        ("pending", "Pending"),
+        ("in_progress", "In Progress"),
+        ("completed", "Completed"),
+        ("failed", "Failed"),
+        ("unsubscribed", "Unsubscribed"),
+        ("bounced", "Bounced"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     campaign = models.ForeignKey(
-        MultiChannelCampaign,
-        on_delete=models.CASCADE,
-        related_name='recipients'
+        MultiChannelCampaign, on_delete=models.CASCADE, related_name="recipients"
     )
 
     # Recipient
     contact = models.ForeignKey(
-        'contact_management.Contact',
-        on_delete=models.CASCADE,
-        blank=True
+        "contact_management.Contact", on_delete=models.CASCADE, blank=True
     )
     lead = models.ForeignKey(
-        'lead_management.Lead',
-        on_delete=models.CASCADE,
-        blank=True
+        "lead_management.Lead", on_delete=models.CASCADE, blank=True
     )
     email = models.EmailField()
 
     # Progress
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending")
     current_step = models.ForeignKey(
-        CampaignStep,
-        on_delete=models.SET_NULL,
-        blank=True
+        CampaignStep, on_delete=models.SET_NULL, blank=True
     )
 
     # Engagement
@@ -344,8 +331,8 @@ class CampaignRecipient(models.Model):
     completed_at = models.DateTimeField(blank=True)
 
     class Meta:
-        db_table = 'campaign_recipients'
-        unique_together = ['campaign', 'email']
+        db_table = "campaign_recipients"
+        unique_together = ["campaign", "email"]
 
     def __str__(self):
         return f"{self.campaign.name} - {self.email}"
@@ -359,7 +346,7 @@ class AdvancedEmailTracking(models.Model):
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='advanced_email_tracking'
+        related_name="advanced_email_tracking",
     )
 
     # Email reference
@@ -369,9 +356,7 @@ class AdvancedEmailTracking(models.Model):
     # Recipient
     recipient_email = models.EmailField()
     contact = models.ForeignKey(
-        'contact_management.Contact',
-        on_delete=models.SET_NULL,
-        blank=True
+        "contact_management.Contact", on_delete=models.SET_NULL, blank=True
     )
 
     # Email details
@@ -420,8 +405,8 @@ class AdvancedEmailTracking(models.Model):
     locations = models.JSONField(default=list)
 
     class Meta:
-        db_table = 'advanced_email_tracking'
-        ordering = ['-sent_at']
+        db_table = "advanced_email_tracking"
+        ordering = ["-sent_at"]
 
     def __str__(self):
         return f"{self.subject} to {self.recipient_email}"
@@ -456,22 +441,20 @@ class EmailTrackingEvent(models.Model):
     """Individual tracking events for emails"""
 
     EVENT_TYPES = [
-        ('sent', 'Sent'),
-        ('delivered', 'Delivered'),
-        ('opened', 'Opened'),
-        ('clicked', 'Clicked'),
-        ('replied', 'Replied'),
-        ('bounced', 'Bounced'),
-        ('unsubscribed', 'Unsubscribed'),
-        ('complained', 'Complained'),
+        ("sent", "Sent"),
+        ("delivered", "Delivered"),
+        ("opened", "Opened"),
+        ("clicked", "Clicked"),
+        ("replied", "Replied"),
+        ("bounced", "Bounced"),
+        ("unsubscribed", "Unsubscribed"),
+        ("complained", "Complained"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     tracking = models.ForeignKey(
-        AdvancedEmailTracking,
-        on_delete=models.CASCADE,
-        related_name='events'
+        AdvancedEmailTracking, on_delete=models.CASCADE, related_name="events"
     )
 
     event_type = models.CharField(max_length=20, choices=EVENT_TYPES)
@@ -493,8 +476,8 @@ class EmailTrackingEvent(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'email_tracking_events'
-        ordering = ['-created_at']
+        db_table = "email_tracking_events"
+        ordering = ["-created_at"]
 
     def __str__(self):
         return f"{self.event_type} - {self.tracking.subject}"
@@ -506,9 +489,9 @@ class CommunicationPreference(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     contact = models.OneToOneField(
-        'contact_management.Contact',
+        "contact_management.Contact",
         on_delete=models.CASCADE,
-        related_name='communication_preferences'
+        related_name="communication_preferences",
     )
 
     # Channel preferences
@@ -518,7 +501,7 @@ class CommunicationPreference(models.Model):
     social_enabled = models.BooleanField(default=True)
 
     # Email preferences
-    email_frequency = models.CharField(max_length=20, default='normal')
+    email_frequency = models.CharField(max_length=20, default="normal")
     preferred_email_time = models.TimeField(blank=True)
 
     # Topics/Categories
@@ -543,7 +526,7 @@ class CommunicationPreference(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'communication_preferences'
+        db_table = "communication_preferences"
 
     def __str__(self):
         return f"Preferences for {self.contact}"

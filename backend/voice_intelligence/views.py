@@ -53,25 +53,23 @@ class VoiceRecordingViewSet(viewsets.ModelViewSet):
     parser_classes = [MultiPartParser, FormParser]
 
     def get_queryset(self):
-        return VoiceRecording.objects.filter(
-            owner=self.request.user
-        ).select_related(
-            'transcription', 'sentiment_analysis', 'call_score'
-        ).prefetch_related(
-            'summaries', 'action_items', 'key_moments', 'categories'
+        return (
+            VoiceRecording.objects.filter(owner=self.request.user)
+            .select_related("transcription", "sentiment_analysis", "call_score")
+            .prefetch_related("summaries", "action_items", "key_moments", "categories")
         )
 
     def get_serializer_class(self):
-        if self.action == 'list':
+        if self.action == "list":
             return VoiceRecordingListSerializer
-        elif self.action == 'create':
+        elif self.action == "create":
             return VoiceRecordingCreateSerializer
         return VoiceRecordingDetailSerializer
 
     def perform_create(self, serializer):
         serializer.save()
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def process(self, request, __pk=None):
         """Trigger full processing pipeline for a recording"""
         recording = self.get_object()
@@ -81,88 +79,97 @@ class VoiceRecordingViewSet(viewsets.ModelViewSet):
 
         # Queue processing task
         from .tasks import process_recording_task
+
         process_recording_task.delay(str(recording.id))
 
-        return Response({
-            'status': 'processing',
-            'message': 'Recording processing started',
-            'recording_id': str(recording.id)
-        })
+        return Response(
+            {
+                "status": "processing",
+                "message": "Recording processing started",
+                "recording_id": str(recording.id),
+            }
+        )
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def transcribe(self, _request, _pk=None):
         """Transcribe a recording"""
         recording = self.get_object()
 
-        if hasattr(recording, 'transcription'):
+        if hasattr(recording, "transcription"):
             return Response(
-                {'error': 'Recording already has a transcription'},
-                status=status.HTTP_400_BAD_REQUEST
+                {"error": "Recording already has a transcription"},
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
         # Queue transcription task
         from .tasks import transcribe_recording_task
+
         transcribe_recording_task.delay(str(recording.id))
 
-        return Response({
-            'status': 'transcribing',
-            'message': 'Transcription started',
-            'recording_id': str(recording.id)
-        })
+        return Response(
+            {
+                "status": "transcribing",
+                "message": "Transcription started",
+                "recording_id": str(recording.id),
+            }
+        )
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def analyze(self, request, _pk=None):
         """Run AI analysis on a recording"""
         recording = self.get_object()
 
-        if not hasattr(recording, 'transcription'):
+        if not hasattr(recording, "transcription"):
             return Response(
-                {'error': 'Recording must be transcribed first'},
-                status=status.HTTP_400_BAD_REQUEST
+                {"error": "Recording must be transcribed first"},
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
         # Queue analysis task
         from .tasks import analyze_recording_task
+
         analyze_recording_task.delay(str(recording.id))
 
-        return Response({
-            'status': 'analyzing',
-            'message': 'Analysis started',
-            'recording_id': str(recording.id)
-        })
+        return Response(
+            {
+                "status": "analyzing",
+                "message": "Analysis started",
+                "recording_id": str(recording.id),
+            }
+        )
 
-    @action(detail=True, methods=['get'])
+    @action(detail=True, methods=["get"])
     def transcription(self, request, _pk=None):
         """Get transcription for a recording"""
         recording = self.get_object()
 
-        if not hasattr(recording, 'transcription'):
+        if not hasattr(recording, "transcription"):
             return Response(
-                {'error': 'No transcription available'},
-                status=status.HTTP_404_NOT_FOUND
+                {"error": "No transcription available"},
+                status=status.HTTP_404_NOT_FOUND,
             )
 
         serializer = TranscriptionSerializer(recording.transcription)
         return Response(serializer.data)
 
-    @action(detail=True, methods=['patch'])
+    @action(detail=True, methods=["patch"])
     def edit_transcription(self, request, _pk=None):
         """Edit transcription text"""
         recording = self.get_object()
 
-        if not hasattr(recording, 'transcription'):
+        if not hasattr(recording, "transcription"):
             return Response(
-                {'error': 'No transcription available'},
-                status=status.HTTP_404_NOT_FOUND
+                {"error": "No transcription available"},
+                status=status.HTTP_404_NOT_FOUND,
             )
 
         serializer = TranscriptionEditSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
         transcription = recording.transcription
-        transcription.full_text = serializer.validated_data['full_text']
-        if 'segments' in serializer.validated_data:
-            transcription.speaker_segments = serializer.validated_data['segments']
+        transcription.full_text = serializer.validated_data["full_text"]
+        if "segments" in serializer.validated_data:
+            transcription.speaker_segments = serializer.validated_data["segments"]
         transcription.was_edited = True
         transcription.edited_by = request.user
         transcription.edited_at = timezone.now()
@@ -170,95 +177,90 @@ class VoiceRecordingViewSet(viewsets.ModelViewSet):
 
         return Response(TranscriptionSerializer(transcription).data)
 
-    @action(detail=True, methods=['get'])
+    @action(detail=True, methods=["get"])
     def summaries(self, request, _pk=None):
         """Get all summaries for a recording"""
         recording = self.get_object()
-        serializer = ConversationSummarySerializer(
-            recording.summaries.all(), many=True
-        )
+        serializer = ConversationSummarySerializer(recording.summaries.all(), many=True)
         return Response(serializer.data)
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def generate_summary(self, request, _pk=None):
         """Generate a new summary"""
         recording = self.get_object()
-        summary_type = request.data.get('summary_type', 'executive')
+        summary_type = request.data.get("summary_type", "executive")
 
-        if not hasattr(recording, 'transcription'):
+        if not hasattr(recording, "transcription"):
             return Response(
-                {'error': 'Recording must be transcribed first'},
-                status=status.HTTP_400_BAD_REQUEST
+                {"error": "Recording must be transcribed first"},
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
         from .tasks import generate_summary_task
+
         generate_summary_task.delay(str(recording.id), summary_type)
 
-        return Response({
-            'status': 'generating',
-            'message': f'{summary_type} summary generation started'
-        })
+        return Response(
+            {
+                "status": "generating",
+                "message": f"{summary_type} summary generation started",
+            }
+        )
 
-    @action(detail=True, methods=['get'])
+    @action(detail=True, methods=["get"])
     def action_items(self, request, _pk=None):
         """Get action items for a recording"""
         recording = self.get_object()
-        serializer = ActionItemSerializer(
-            recording.action_items.all(), many=True
-        )
+        serializer = ActionItemSerializer(recording.action_items.all(), many=True)
         return Response(serializer.data)
 
-    @action(detail=True, methods=['get'])
+    @action(detail=True, methods=["get"])
     def key_moments(self, request, _pk=None):
         """Get key moments for a recording"""
         recording = self.get_object()
-        serializer = KeyMomentSerializer(
-            recording.key_moments.all(), many=True
-        )
+        serializer = KeyMomentSerializer(recording.key_moments.all(), many=True)
         return Response(serializer.data)
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def add_key_moment(self, request, _pk=None):
         """Manually add a key moment"""
         recording = self.get_object()
 
         moment = KeyMoment.objects.create(
             recording=recording,
-            moment_type=request.data.get('moment_type', 'highlight'),
-            start_timestamp=request.data.get('start_timestamp', 0),
-            end_timestamp=request.data.get('end_timestamp', 0),
-            transcript_excerpt=request.data.get('transcript_excerpt', ''),
-            speaker=request.data.get('speaker', ''),
-            summary=request.data.get('summary', ''),
-            notes=request.data.get('notes', ''),
+            moment_type=request.data.get("moment_type", "highlight"),
+            start_timestamp=request.data.get("start_timestamp", 0),
+            end_timestamp=request.data.get("end_timestamp", 0),
+            transcript_excerpt=request.data.get("transcript_excerpt", ""),
+            speaker=request.data.get("speaker", ""),
+            summary=request.data.get("summary", ""),
+            notes=request.data.get("notes", ""),
             is_ai_detected=False,
-            marked_by=request.user
+            marked_by=request.user,
         )
 
         return Response(
-            KeyMomentSerializer(moment).data,
-            status=status.HTTP_201_CREATED
+            KeyMomentSerializer(moment).data, status=status.HTTP_201_CREATED
         )
 
-    @action(detail=True, methods=['get'])
+    @action(detail=True, methods=["get"])
     def call_score(self, request, _pk=None):
         """Get call score for a recording"""
         recording = self.get_object()
 
-        if not hasattr(recording, 'call_score'):
+        if not hasattr(recording, "call_score"):
             return Response(
-                {'error': 'No call score available'},
-                status=status.HTTP_404_NOT_FOUND
+                {"error": "No call score available"}, status=status.HTTP_404_NOT_FOUND
             )
 
         serializer = CallScoreSerializer(recording.call_score)
         return Response(serializer.data)
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def categorize(self, request, _pk=None):
         """Add categories to a recording"""
         recording = self.get_object()
-        category_ids = request.data.get('category_ids', [])
+        category_ids = request.data.get("category_ids", [])
 
         for cat_id in category_ids:
             try:
@@ -266,14 +268,14 @@ class VoiceRecordingViewSet(viewsets.ModelViewSet):
                 RecordingCategory.objects.get_or_create(
                     recording=recording,
                     category=category,
-                    defaults={'is_auto_classified': False}
+                    defaults={"is_auto_classified": False},
                 )
             except ConversationCategory.DoesNotExist:
                 pass
 
-        return Response({'status': 'success'})
+        return Response({"status": "success"})
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def search(self, request):
         """Search recordings with filters"""
         serializer = SearchRecordingsSerializer(data=request.query_params)
@@ -283,33 +285,33 @@ class VoiceRecordingViewSet(viewsets.ModelViewSet):
         queryset = self.get_queryset()
 
         # Apply filters
-        if data.get('query'):
+        if data.get("query"):
             queryset = queryset.filter(
-                Q(title__icontains=data['query']) |
-                Q(transcription__full_text__icontains=data['query'])
+                Q(title__icontains=data["query"])
+                | Q(transcription__full_text__icontains=data["query"])
             )
-        if data.get('source_type'):
-            queryset = queryset.filter(source_type=data['source_type'])
-        if data.get('status'):
-            queryset = queryset.filter(status=data['status'])
-        if data.get('date_from'):
-            queryset = queryset.filter(recorded_at__gte=data['date_from'])
-        if data.get('date_to'):
-            queryset = queryset.filter(recorded_at__lte=data['date_to'])
-        if data.get('contact_id'):
-            queryset = queryset.filter(contact_id=data['contact_id'])
-        if data.get('lead_id'):
-            queryset = queryset.filter(lead_id=data['lead_id'])
-        if data.get('opportunity_id'):
-            queryset = queryset.filter(opportunity_id=data['opportunity_id'])
-        if data.get('category_id'):
-            queryset = queryset.filter(categories__category_id=data['category_id'])
-        if data.get('has_action_items'):
+        if data.get("source_type"):
+            queryset = queryset.filter(source_type=data["source_type"])
+        if data.get("status"):
+            queryset = queryset.filter(status=data["status"])
+        if data.get("date_from"):
+            queryset = queryset.filter(recorded_at__gte=data["date_from"])
+        if data.get("date_to"):
+            queryset = queryset.filter(recorded_at__lte=data["date_to"])
+        if data.get("contact_id"):
+            queryset = queryset.filter(contact_id=data["contact_id"])
+        if data.get("lead_id"):
+            queryset = queryset.filter(lead_id=data["lead_id"])
+        if data.get("opportunity_id"):
+            queryset = queryset.filter(opportunity_id=data["opportunity_id"])
+        if data.get("category_id"):
+            queryset = queryset.filter(categories__category_id=data["category_id"])
+        if data.get("has_action_items"):
             queryset = queryset.filter(action_items__isnull=False).distinct()
-        if data.get('min_duration'):
-            queryset = queryset.filter(duration_seconds__gte=data['min_duration'])
-        if data.get('max_duration'):
-            queryset = queryset.filter(duration_seconds__lte=data['max_duration'])
+        if data.get("min_duration"):
+            queryset = queryset.filter(duration_seconds__gte=data["min_duration"])
+        if data.get("max_duration"):
+            queryset = queryset.filter(duration_seconds__lte=data["max_duration"])
 
         page = self.paginate_queryset(queryset)
         if page is not None:
@@ -319,21 +321,19 @@ class VoiceRecordingViewSet(viewsets.ModelViewSet):
         serializer = VoiceRecordingListSerializer(queryset, many=True)
         return Response(serializer.data)
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def analytics(self, request):
         """Get recording analytics"""
         queryset = self.get_queryset()
 
         # Date range filter
-        days = int(request.query_params.get('days', 30))
+        days = int(request.query_params.get("days", 30))
         start_date = timezone.now() - timedelta(days=days)
         queryset = queryset.filter(recorded_at__gte=start_date)
 
         # Aggregate stats
         total_recordings = queryset.count()
-        total_duration = queryset.aggregate(
-            total=Sum('duration_seconds')
-        )['total'] or 0
+        total_duration = queryset.aggregate(total=Sum("duration_seconds"))["total"] or 0
 
         # Format duration
         hours = total_duration // 3600
@@ -341,24 +341,27 @@ class VoiceRecordingViewSet(viewsets.ModelViewSet):
         duration_formatted = f"{hours}h {minutes}m"
 
         # By status
-        by_status = dict(queryset.values_list('status').annotate(count=Count('id')))
+        by_status = dict(queryset.values_list("status").annotate(count=Count("id")))
 
         # By source
-        by_source = dict(queryset.values_list('source_type').annotate(count=Count('id')))
+        by_source = dict(
+            queryset.values_list("source_type").annotate(count=Count("id"))
+        )
 
         # By category
         by_category = list(
-            RecordingCategory.objects.filter(
-                recording__in=queryset
-            ).values(
-                'category__name', 'category__color'
-            ).annotate(count=Count('id'))
+            RecordingCategory.objects.filter(recording__in=queryset)
+            .values("category__name", "category__color")
+            .annotate(count=Count("id"))
         )
 
         # Average call score
-        avg_score = CallScore.objects.filter(
-            recording__in=queryset
-        ).aggregate(avg=Avg('overall_score'))['avg'] or 0
+        avg_score = (
+            CallScore.objects.filter(recording__in=queryset).aggregate(
+                avg=Avg("overall_score")
+            )["avg"]
+            or 0
+        )
 
         # Top coaching tips
         all_tips = []
@@ -370,38 +373,38 @@ class VoiceRecordingViewSet(viewsets.ModelViewSet):
         top_tips = sorted(tip_counts.items(), key=lambda x: x[1], reverse=True)[:5]
 
         # Action items summary
-        action_stats = ActionItem.objects.filter(
-            recording__in=queryset
-        ).aggregate(
-            total=Count('id'),
-            pending=Count('id', filter=Q(status='pending')),
-            completed=Count('id', filter=Q(status='completed'))
+        action_stats = ActionItem.objects.filter(recording__in=queryset).aggregate(
+            total=Count("id"),
+            pending=Count("id", filter=Q(status="pending")),
+            completed=Count("id", filter=Q(status="completed")),
         )
 
         # Sentiment distribution
         sentiment_dist = dict(
-            SentimentAnalysis.objects.filter(
-                recording__in=queryset
-            ).values_list('overall_sentiment').annotate(count=Count('id'))
+            SentimentAnalysis.objects.filter(recording__in=queryset)
+            .values_list("overall_sentiment")
+            .annotate(count=Count("id"))
         )
 
         # Recent activity
-        recent = queryset.order_by('-recorded_at')[:5]
+        recent = queryset.order_by("-recorded_at")[:5]
         recent_data = VoiceRecordingListSerializer(recent, many=True).data
 
-        return Response({
-            'total_recordings': total_recordings,
-            'total_duration_seconds': total_duration,
-            'total_duration_formatted': duration_formatted,
-            'recordings_by_status': by_status,
-            'recordings_by_source': by_source,
-            'recordings_by_category': by_category,
-            'average_call_score': round(avg_score, 1),
-            'top_coaching_tips': [{'tip': t[0], 'count': t[1]} for t in top_tips],
-            'action_items_summary': action_stats,
-            'sentiment_distribution': sentiment_dist,
-            'recent_activity': recent_data
-        })
+        return Response(
+            {
+                "total_recordings": total_recordings,
+                "total_duration_seconds": total_duration,
+                "total_duration_formatted": duration_formatted,
+                "recordings_by_status": by_status,
+                "recordings_by_source": by_source,
+                "recordings_by_category": by_category,
+                "average_call_score": round(avg_score, 1),
+                "top_coaching_tips": [{"tip": t[0], "count": t[1]} for t in top_tips],
+                "action_items_summary": action_stats,
+                "sentiment_distribution": sentiment_dist,
+                "recent_activity": recent_data,
+            }
+        )
 
 
 class ActionItemViewSet(viewsets.ModelViewSet):
@@ -413,35 +416,30 @@ class ActionItemViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         return ActionItem.objects.filter(
             recording__owner=self.request.user
-        ).select_related('recording', 'assigned_to')
+        ).select_related("recording", "assigned_to")
 
-    @action(detail=False, methods=['post'])
+    @action(detail=False, methods=["post"])
     def bulk_update(self, request):
         """Bulk update action items"""
         serializer = BulkActionItemUpdateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
 
-        items = self.get_queryset().filter(
-            id__in=data['action_item_ids']
-        )
+        items = self.get_queryset().filter(id__in=data["action_item_ids"])
 
         update_fields = {}
-        if 'status' in data:
-            update_fields['status'] = data['status']
-        if 'priority' in data:
-            update_fields['priority'] = data['priority']
-        if 'assigned_to' in data:
-            update_fields['assigned_to_id'] = data['assigned_to']
+        if "status" in data:
+            update_fields["status"] = data["status"]
+        if "priority" in data:
+            update_fields["priority"] = data["priority"]
+        if "assigned_to" in data:
+            update_fields["assigned_to_id"] = data["assigned_to"]
 
         items.update(**update_fields)
 
-        return Response({
-            'status': 'success',
-            'updated_count': items.count()
-        })
+        return Response({"status": "success", "updated_count": items.count()})
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def confirm(self, request, _pk=None):
         """Confirm an AI-extracted action item"""
         item = self.get_object()
@@ -450,7 +448,7 @@ class ActionItemViewSet(viewsets.ModelViewSet):
 
         return Response(self.get_serializer(item).data)
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def create_task(self, request, _pk=None):
         """Create a task from an action item"""
         item = self.get_object()
@@ -465,21 +463,18 @@ class ActionItemViewSet(viewsets.ModelViewSet):
                 assigned_to=item.assigned_to or request.user,
                 due_date=item.due_date,
                 priority=item.priority,
-                created_by=request.user
+                created_by=request.user,
             )
 
             item.linked_task = task
             item.save()
 
-            return Response({
-                'status': 'success',
-                'task_id': str(task.id)
-            })
+            return Response({"status": "success", "task_id": str(task.id)})
 
         except ImportError:
             return Response(
-                {'error': 'Task management module not available'},
-                status=status.HTTP_400_BAD_REQUEST
+                {"error": "Task management module not available"},
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
 
@@ -493,44 +488,41 @@ class VoiceNoteViewSet(viewsets.ModelViewSet):
         return VoiceNote.objects.filter(owner=self.request.user)
 
     def get_serializer_class(self):
-        if self.action == 'create':
+        if self.action == "create":
             return VoiceNoteCreateSerializer
         return VoiceNoteSerializer
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def for_contact(self, request):
         """Get voice notes for a contact"""
-        contact_id = request.query_params.get('contact_id')
+        contact_id = request.query_params.get("contact_id")
         if not contact_id:
             return Response(
-                {'error': 'contact_id required'},
-                status=status.HTTP_400_BAD_REQUEST
+                {"error": "contact_id required"}, status=status.HTTP_400_BAD_REQUEST
             )
 
         notes = self.get_queryset().filter(contact_id=contact_id)
         return Response(VoiceNoteSerializer(notes, many=True).data)
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def for_lead(self, request):
         """Get voice notes for a lead"""
-        lead_id = request.query_params.get('lead_id')
+        lead_id = request.query_params.get("lead_id")
         if not lead_id:
             return Response(
-                {'error': 'lead_id required'},
-                status=status.HTTP_400_BAD_REQUEST
+                {"error": "lead_id required"}, status=status.HTTP_400_BAD_REQUEST
             )
 
         notes = self.get_queryset().filter(lead_id=lead_id)
         return Response(VoiceNoteSerializer(notes, many=True).data)
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def for_opportunity(self, request):
         """Get voice notes for an opportunity"""
-        opportunity_id = request.query_params.get('opportunity_id')
+        opportunity_id = request.query_params.get("opportunity_id")
         if not opportunity_id:
             return Response(
-                {'error': 'opportunity_id required'},
-                status=status.HTTP_400_BAD_REQUEST
+                {"error": "opportunity_id required"}, status=status.HTTP_400_BAD_REQUEST
             )
 
         notes = self.get_queryset().filter(opportunity_id=opportunity_id)
@@ -544,7 +536,7 @@ class ConversationCategoryViewSet(viewsets.ModelViewSet):
     permission_classes = [permissions.IsAuthenticated]
     queryset = ConversationCategory.objects.all()
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def tree(self, request):
         """Get categories as a tree structure"""
         root_categories = ConversationCategory.objects.filter(parent=None)
@@ -562,9 +554,7 @@ class TranscriptionSettingsViewSet(viewsets.ModelViewSet):
         return TranscriptionSettings.objects.filter(user=self.request.user)
 
     def get_object(self):
-        obj, _ = TranscriptionSettings.objects.get_or_create(
-            user=self.request.user
-        )
+        obj, _ = TranscriptionSettings.objects.get_or_create(user=self.request.user)
         return obj
 
     def list(self, request, *args, **kwargs):

@@ -15,9 +15,9 @@ class SocialSellingService:
     """Service for social selling operations"""
 
     def __init__(self):
-        self.linkedin_client_id = os.environ.get('LINKEDIN_CLIENT_ID', '')
-        self.linkedin_client_secret = os.environ.get('LINKEDIN_CLIENT_SECRET', '')
-        self.openai_available = bool(os.environ.get('OPENAI_API_KEY'))
+        self.linkedin_client_id = os.environ.get("LINKEDIN_CLIENT_ID", "")
+        self.linkedin_client_secret = os.environ.get("LINKEDIN_CLIENT_SECRET", "")
+        self.openai_available = bool(os.environ.get("OPENAI_API_KEY"))
 
     def sync_profile(self, profile):
         """Sync profile data from social network"""
@@ -55,9 +55,15 @@ class SocialSellingService:
 
         return True, "LinkedIn connected successfully"
 
-    def bulk_schedule_engagements(self, user, profile_ids, engagement_type,
-                                   content='', use_ai_personalization=True,
-                                   scheduled_for=None):
+    def bulk_schedule_engagements(
+        self,
+        user,
+        profile_ids,
+        engagement_type,
+        content="",
+        use_ai_personalization=True,
+        scheduled_for=None,
+    ):
         """Bulk schedule engagements"""
         from .models import SocialEngagement, SocialProfile
 
@@ -66,7 +72,7 @@ class SocialSellingService:
 
         for profile in profiles:
             engagement_content = content
-            ai_suggestion = ''
+            ai_suggestion = ""
 
             if use_ai_personalization and self.openai_available:
                 ai_suggestion = self._generate_personalized_content(
@@ -81,7 +87,7 @@ class SocialSellingService:
                 content=engagement_content,
                 ai_suggested=use_ai_personalization,
                 ai_suggestion_text=ai_suggestion,
-                scheduled_for=scheduled_for or timezone.now()
+                scheduled_for=scheduled_for or timezone.now(),
             )
             engagements.append(engagement)
 
@@ -92,7 +98,7 @@ class SocialSellingService:
         # In production, this would use platform APIs
         # For now, mark as completed
 
-        engagement.status = 'completed'
+        engagement.status = "completed"
         engagement.completed_at = timezone.now()
         engagement.save()
 
@@ -103,13 +109,13 @@ class SocialSellingService:
 
     def _generate_personalized_content(self, profile, engagement_type):
         """Generate AI-personalized content"""
-        if engagement_type == 'comment':
+        if engagement_type == "comment":
             return self._generate_comment(profile)
-        elif engagement_type == 'connection_request':
+        elif engagement_type == "connection_request":
             return self._generate_connection_request(profile)
-        elif engagement_type == 'message':
+        elif engagement_type == "message":
             return self._generate_message(profile)
-        return ''
+        return ""
 
     def _generate_comment(self, profile):
         """Generate personalized comment"""
@@ -146,17 +152,16 @@ class SocialSellingService:
 
         today = timezone.now().date()
         analytics, _ = EngagementAnalytics.objects.get_or_create(
-            user=engagement.user,
-            date=today
+            user=engagement.user, date=today
         )
 
-        if engagement.engagement_type == 'like':
+        if engagement.engagement_type == "like":
             analytics.posts_liked += 1
-        elif engagement.engagement_type == 'comment':
+        elif engagement.engagement_type == "comment":
             analytics.posts_commented += 1
-        elif engagement.engagement_type == 'connection_request':
+        elif engagement.engagement_type == "connection_request":
             analytics.connections_sent += 1
-        elif engagement.engagement_type == 'message':
+        elif engagement.engagement_type == "message":
             analytics.messages_sent += 1
 
         analytics.save()
@@ -173,7 +178,7 @@ class SocialSellingService:
             step = sequence.steps.get(order=current_step)
         except SocialSellingStep.DoesNotExist:
             # Sequence completed
-            prospect_in_sequence.status = 'completed'
+            prospect_in_sequence.status = "completed"
             prospect_in_sequence.completed_at = timezone.now()
             prospect_in_sequence.save()
             return None
@@ -182,8 +187,7 @@ class SocialSellingService:
         content = step.message_template
         if step.use_ai_personalization:
             content = self._generate_personalized_content(
-                prospect_in_sequence.profile,
-                step.action_type
+                prospect_in_sequence.profile, step.action_type
             )
 
         engagement = SocialEngagement.objects.create(
@@ -192,12 +196,14 @@ class SocialSellingService:
             engagement_type=step.action_type,
             content=content,
             ai_suggested=step.use_ai_personalization,
-            scheduled_for=timezone.now()
+            scheduled_for=timezone.now(),
         )
 
         # Update prospect's position
         prospect_in_sequence.current_step += 1
-        prospect_in_sequence.next_action_at = timezone.now() + timedelta(days=step.delay_days)
+        prospect_in_sequence.next_action_at = timezone.now() + timedelta(
+            days=step.delay_days
+        )
         prospect_in_sequence.save()
 
         return engagement
@@ -213,28 +219,28 @@ class SocialSellingService:
             insights.append(
                 SocialInsight.objects.create(
                     profile=profile,
-                    insight_type='job_change',
+                    insight_type="job_change",
                     title=f"{profile.contact.first_name} may have changed jobs",
                     description=f"Recent activity suggests {profile.contact.full_name} may have a new role at {profile.company}.",
                     recommended_action="Reach out to congratulate and explore new opportunities",
                     suggested_message=f"Congratulations on the new role at {profile.company}! Would love to catch up and hear about your new challenges.",
-                    urgency='high'
+                    urgency="high",
                 )
             )
 
         # Check for buying signals
-        recent_posts = profile.posts.order_by('-posted_at')[:10]
+        recent_posts = profile.posts.order_by("-posted_at")[:10]
         for post in recent_posts:
             if self._is_buying_signal(post):
                 insights.append(
                     SocialInsight.objects.create(
                         profile=profile,
-                        insight_type='buying_signal',
+                        insight_type="buying_signal",
                         title="Potential buying signal detected",
                         description=f"Post mentions challenges that align with our solution: {post.content[:200]}",
                         related_post=post,
                         recommended_action="Engage with the post and offer value",
-                        urgency='high'
+                        urgency="high",
                     )
                 )
 
@@ -248,9 +254,17 @@ class SocialSellingService:
     def _is_buying_signal(self, post):
         """Check if post contains buying signals"""
         buying_keywords = [
-            'looking for', 'searching for', 'need help', 'recommendation',
-            'evaluating', 'considering', 'pain point', 'challenge',
-            'struggling with', 'anyone know', 'suggestions for'
+            "looking for",
+            "searching for",
+            "need help",
+            "recommendation",
+            "evaluating",
+            "considering",
+            "pain point",
+            "challenge",
+            "struggling with",
+            "anyone know",
+            "suggestions for",
         ]
 
         content_lower = post.content.lower()

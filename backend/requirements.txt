@@ -87,3 +87,4 @@ python-json-logger==4.0.0
 # AI & Machine Learning (New Features)
 openai>=2.16.0  # For AI content generation
 textblob==0.19.0  # For sentiment analysis (optional)
+defusedxml>=0.7.1

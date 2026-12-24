@@ -38,22 +38,22 @@ class TwitterAdapter(SocialPlatformAdapter):
     def sync_messages(self):
         """Sync DMs and mentions from Twitter"""
         # Placeholder - implement with Twitter API v2
-        return {'new_conversations': 0, 'new_messages': 0}
+        return {"new_conversations": 0, "new_messages": 0}
 
     def send_message(self, conversation, content, attachments):
         """Send a DM or reply"""
         # Placeholder - implement with Twitter API v2
-        return {'message_id': 'placeholder', 'success': True}
+        return {"message_id": "placeholder", "success": True}
 
     def publish_post(self, content, media_urls):
         """Publish a tweet"""
         # Placeholder - implement with Twitter API v2
-        return {'post_id': 'placeholder', 'url': 'https://twitter.com/...'}
+        return {"post_id": "placeholder", "url": "https://twitter.com/..."}
 
     def refresh_access_token(self):
         """Refresh OAuth 2.0 token"""
         # Placeholder - implement OAuth refresh flow
-        return {'access_token': 'new_token', 'expires_at': timezone.now()}
+        return {"access_token": "new_token", "expires_at": timezone.now()}
 
 
 class LinkedInAdapter(SocialPlatformAdapter):
@@ -65,19 +65,19 @@ class LinkedInAdapter(SocialPlatformAdapter):
 
     def sync_messages(self):
         """Sync messages from LinkedIn"""
-        return {'new_conversations': 0, 'new_messages': 0}
+        return {"new_conversations": 0, "new_messages": 0}
 
     def send_message(self, conversation, content, attachments):
         """Send a LinkedIn message"""
-        return {'message_id': 'placeholder', 'success': True}
+        return {"message_id": "placeholder", "success": True}
 
     def publish_post(self, content, media_urls):
         """Publish a LinkedIn post"""
-        return {'post_id': 'placeholder', 'url': 'https://linkedin.com/...'}
+        return {"post_id": "placeholder", "url": "https://linkedin.com/..."}
 
     def refresh_access_token(self):
         """Refresh OAuth token"""
-        return {'access_token': 'new_token', 'expires_at': timezone.now()}
+        return {"access_token": "new_token", "expires_at": timezone.now()}
 
 
 class FacebookAdapter(SocialPlatformAdapter):
@@ -89,19 +89,19 @@ class FacebookAdapter(SocialPlatformAdapter):
 
     def sync_messages(self):
         """Sync messages from Facebook Messenger"""
-        return {'new_conversations': 0, 'new_messages': 0}
+        return {"new_conversations": 0, "new_messages": 0}
 
     def send_message(self, conversation, content, attachments):
         """Send a Facebook message"""
-        return {'message_id': 'placeholder', 'success': True}
+        return {"message_id": "placeholder", "success": True}
 
     def publish_post(self, content, media_urls):
         """Publish a Facebook post"""
-        return {'post_id': 'placeholder', 'url': 'https://facebook.com/...'}
+        return {"post_id": "placeholder", "url": "https://facebook.com/..."}
 
     def refresh_access_token(self):
         """Refresh access token"""
-        return {'access_token': 'new_token', 'expires_at': timezone.now()}
+        return {"access_token": "new_token", "expires_at": timezone.now()}
 
 
 class InstagramAdapter(SocialPlatformAdapter):
@@ -113,29 +113,29 @@ class InstagramAdapter(SocialPlatformAdapter):
 
     def sync_messages(self):
         """Sync messages from Instagram Direct"""
-        return {'new_conversations': 0, 'new_messages': 0}
+        return {"new_conversations": 0, "new_messages": 0}
 
     def send_message(self, conversation, content, attachments):
         """Send an Instagram message"""
-        return {'message_id': 'placeholder', 'success': True}
+        return {"message_id": "placeholder", "success": True}
 
     def publish_post(self, content, media_urls):
         """Publish an Instagram post"""
-        return {'post_id': 'placeholder', 'url': 'https://instagram.com/...'}
+        return {"post_id": "placeholder", "url": "https://instagram.com/..."}
 
     def refresh_access_token(self):
         """Refresh access token"""
-        return {'access_token': 'new_token', 'expires_at': timezone.now()}
+        return {"access_token": "new_token", "expires_at": timezone.now()}
 
 
 class SocialPlatformService:
     """Service factory for social platform operations"""
 
     ADAPTERS = {
-        'twitter': TwitterAdapter,
-        'linkedin': LinkedInAdapter,
-        'facebook': FacebookAdapter,
-        'instagram': InstagramAdapter,
+        "twitter": TwitterAdapter,
+        "linkedin": LinkedInAdapter,
+        "facebook": FacebookAdapter,
+        "instagram": InstagramAdapter,
     }
 
     def __init__(self, account):
@@ -164,12 +164,32 @@ class SentimentAnalyzer:
     def __init__(self):
         # In production, use a proper NLP model or API
         self.positive_words = [
-            'great', 'awesome', 'love', 'excellent', 'amazing', 'wonderful',
-            'fantastic', 'good', 'happy', 'thanks', 'thank', 'appreciate'
+            "great",
+            "awesome",
+            "love",
+            "excellent",
+            "amazing",
+            "wonderful",
+            "fantastic",
+            "good",
+            "happy",
+            "thanks",
+            "thank",
+            "appreciate",
         ]
         self.negative_words = [
-            'bad', 'terrible', 'awful', 'horrible', 'hate', 'worst',
-            'disappointed', 'angry', 'frustrated', 'problem', 'issue', 'broken'
+            "bad",
+            "terrible",
+            "awful",
+            "horrible",
+            "hate",
+            "worst",
+            "disappointed",
+            "angry",
+            "frustrated",
+            "problem",
+            "issue",
+            "broken",
         ]
 
     def analyze(self, text):
@@ -181,23 +201,24 @@ class SentimentAnalyzer:
 
         total = positive_count + negative_count
         if total == 0:
-            return {'score': 0, 'label': 'neutral'}
+            return {"score": 0, "label": "neutral"}
 
         score = (positive_count - negative_count) / total
 
         if score > 0.2:
-            label = 'positive'
+            label = "positive"
         elif score < -0.2:
-            label = 'negative'
+            label = "negative"
         else:
-            label = 'neutral'
+            label = "neutral"
 
-        return {'score': score, 'label': label}
+        return {"score": score, "label": label}
 
     def analyze_with_ai(self, text):
         """Analyze sentiment using AI (integration with ai_insights)"""
         try:
             from ai_insights.services import AIService
+
             ai = AIService()
             result = ai.analyze_sentiment(text)
             return result
@@ -217,8 +238,7 @@ class AutoResponder:
         from .models import SocialMonitoringRule
 
         rules = SocialMonitoringRule.objects.filter(
-            is_active=True,
-            actions__contains=['respond']
+            is_active=True, actions__contains=["respond"]
         )
 
         for rule in rules:
@@ -246,13 +266,13 @@ class AutoResponder:
     def personalize_response(self, template, conversation):
         """Personalize a response template"""
         replacements = {
-            '{{name}}': conversation.participant_name,
-            '{{handle}}': conversation.participant_handle,
-            '{{platform}}': conversation.social_account.platform,
+            "{{name}}": conversation.participant_name,
+            "{{handle}}": conversation.participant_handle,
+            "{{platform}}": conversation.social_account.platform,
         }
 
         result = template
         for key, value in replacements.items():
-            result = result.replace(key, value or '')
+            result = result.replace(key, value or "")
 
         return result

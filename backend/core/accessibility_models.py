@@ -16,7 +16,7 @@ class AccessibilityPreference(models.Model):
     user = models.OneToOneField(
         get_user_model(),
         on_delete=models.CASCADE,
-        related_name='accessibility_preferences'
+        related_name="accessibility_preferences",
     )
 
     # Visual Settings
@@ -24,13 +24,13 @@ class AccessibilityPreference(models.Model):
     color_blind_mode = models.CharField(
         max_length=20,
         choices=[
-            ('none', 'None'),
-            ('protanopia', 'Protanopia (Red-blind)'),
-            ('deuteranopia', 'Deuteranopia (Green-blind)'),
-            ('tritanopia', 'Tritanopia (Blue-blind)'),
-            ('achromatopsia', 'Achromatopsia (Monochrome)'),
+            ("none", "None"),
+            ("protanopia", "Protanopia (Red-blind)"),
+            ("deuteranopia", "Deuteranopia (Green-blind)"),
+            ("tritanopia", "Tritanopia (Blue-blind)"),
+            ("achromatopsia", "Achromatopsia (Monochrome)"),
         ],
-        default='none'
+        default="none",
     )
     font_size_multiplier = models.FloatField(default=1.0)  # 0.75 to 2.0
     reduce_motion = models.BooleanField(default=False)
@@ -50,7 +50,7 @@ class AccessibilityPreference(models.Model):
 
     # Voice Control
     voice_commands_enabled = models.BooleanField(default=False)
-    voice_language = models.CharField(max_length=10, default='en-US')
+    voice_language = models.CharField(max_length=10, default="en-US")
     voice_speed = models.FloatField(default=1.0)  # Speech rate
 
     # Cognitive Accessibility
@@ -85,16 +85,18 @@ class VoiceCommand(models.Model):
 
     # Scope
     SCOPE_CHOICES = [
-        ('global', 'Global'),
-        ('navigation', 'Navigation'),
-        ('forms', 'Forms'),
-        ('data', 'Data Actions'),
-        ('custom', 'Custom'),
+        ("global", "Global"),
+        ("navigation", "Navigation"),
+        ("forms", "Forms"),
+        ("data", "Data Actions"),
+        ("custom", "Custom"),
     ]
-    scope = models.CharField(max_length=20, choices=SCOPE_CHOICES, default='global')
+    scope = models.CharField(max_length=20, choices=SCOPE_CHOICES, default="global")
 
     # Context
-    context_required = models.CharField(max_length=100, blank=True)  # Page/component context
+    context_required = models.CharField(
+        max_length=100, blank=True
+    )  # Page/component context
 
     # Status
     is_system = models.BooleanField(default=False)  # Built-in commands
@@ -108,7 +110,7 @@ class VoiceCommand(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        ordering = ['scope', 'phrase']
+        ordering = ["scope", "phrase"]
 
     def __str__(self):
         return f"{self.phrase} -> {self.action}"
@@ -128,13 +130,13 @@ class KeyboardShortcut(models.Model):
 
     # Scope
     SCOPE_CHOICES = [
-        ('global', 'Global'),
-        ('navigation', 'Navigation'),
-        ('editing', 'Editing'),
-        ('search', 'Search'),
-        ('custom', 'Custom'),
+        ("global", "Global"),
+        ("navigation", "Navigation"),
+        ("editing", "Editing"),
+        ("search", "Search"),
+        ("custom", "Custom"),
     ]
-    scope = models.CharField(max_length=20, choices=SCOPE_CHOICES, default='global')
+    scope = models.CharField(max_length=20, choices=SCOPE_CHOICES, default="global")
     context = models.CharField(max_length=100, blank=True)  # Where it applies
 
     # Status
@@ -148,15 +150,15 @@ class KeyboardShortcut(models.Model):
         on_delete=models.CASCADE,
         null=True,
         blank=True,
-        related_name='custom_shortcuts'
+        related_name="custom_shortcuts",
     )
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        unique_together = ['key_combination', 'user', 'context']
-        ordering = ['scope', 'name']
+        unique_together = ["key_combination", "user", "context"]
+        ordering = ["scope", "name"]
 
     def __str__(self):
         return f"{self.name} ({self.key_combination})"
@@ -169,22 +171,20 @@ class AccessibilityAuditLog(models.Model):
 
     # User
     user = models.ForeignKey(
-        get_user_model(),
-        on_delete=models.CASCADE,
-        related_name='accessibility_logs'
+        get_user_model(), on_delete=models.CASCADE, related_name="accessibility_logs"
     )
     session_id = models.CharField(max_length=100)
 
     # Event
     EVENT_CHOICES = [
-        ('feature_enabled', 'Feature Enabled'),
-        ('feature_disabled', 'Feature Disabled'),
-        ('voice_command', 'Voice Command Used'),
-        ('keyboard_shortcut', 'Keyboard Shortcut Used'),
-        ('screen_reader_interaction', 'Screen Reader Interaction'),
-        ('skip_link_used', 'Skip Link Used'),
-        ('focus_trap_exit', 'Focus Trap Exit'),
-        ('error_announcement', 'Error Announcement'),
+        ("feature_enabled", "Feature Enabled"),
+        ("feature_disabled", "Feature Disabled"),
+        ("voice_command", "Voice Command Used"),
+        ("keyboard_shortcut", "Keyboard Shortcut Used"),
+        ("screen_reader_interaction", "Screen Reader Interaction"),
+        ("skip_link_used", "Skip Link Used"),
+        ("focus_trap_exit", "Focus Trap Exit"),
+        ("error_announcement", "Error Announcement"),
     ]
     event_type = models.CharField(max_length=50, choices=EVENT_CHOICES)
 
@@ -203,7 +203,7 @@ class AccessibilityAuditLog(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        ordering = ['-created_at']
+        ordering = ["-created_at"]
 
 
 class AccessibilityIssue(models.Model):
@@ -216,7 +216,7 @@ class AccessibilityIssue(models.Model):
         get_user_model(),
         on_delete=models.SET_NULL,
         null=True,
-        related_name='reported_accessibility_issues'
+        related_name="reported_accessibility_issues",
     )
 
     # Issue details
@@ -225,47 +225,47 @@ class AccessibilityIssue(models.Model):
 
     # Categorization
     CATEGORY_CHOICES = [
-        ('visual', 'Visual'),
-        ('audio', 'Audio'),
-        ('motor', 'Motor'),
-        ('cognitive', 'Cognitive'),
-        ('screen_reader', 'Screen Reader'),
-        ('keyboard', 'Keyboard Navigation'),
-        ('voice', 'Voice Control'),
-        ('other', 'Other'),
+        ("visual", "Visual"),
+        ("audio", "Audio"),
+        ("motor", "Motor"),
+        ("cognitive", "Cognitive"),
+        ("screen_reader", "Screen Reader"),
+        ("keyboard", "Keyboard Navigation"),
+        ("voice", "Voice Control"),
+        ("other", "Other"),
     ]
     category = models.CharField(max_length=20, choices=CATEGORY_CHOICES)
 
     WCAG_CRITERIA_CHOICES = [
-        ('1.1.1', 'Non-text Content'),
-        ('1.2.1', 'Audio-only and Video-only'),
-        ('1.3.1', 'Info and Relationships'),
-        ('1.4.1', 'Use of Color'),
-        ('1.4.3', 'Contrast (Minimum)'),
-        ('2.1.1', 'Keyboard'),
-        ('2.1.2', 'No Keyboard Trap'),
-        ('2.4.1', 'Bypass Blocks'),
-        ('2.4.4', 'Link Purpose'),
-        ('2.4.7', 'Focus Visible'),
-        ('3.1.1', 'Language of Page'),
-        ('3.2.1', 'On Focus'),
-        ('3.3.1', 'Error Identification'),
-        ('4.1.1', 'Parsing'),
-        ('4.1.2', 'Name, Role, Value'),
+        ("1.1.1", "Non-text Content"),
+        ("1.2.1", "Audio-only and Video-only"),
+        ("1.3.1", "Info and Relationships"),
+        ("1.4.1", "Use of Color"),
+        ("1.4.3", "Contrast (Minimum)"),
+        ("2.1.1", "Keyboard"),
+        ("2.1.2", "No Keyboard Trap"),
+        ("2.4.1", "Bypass Blocks"),
+        ("2.4.4", "Link Purpose"),
+        ("2.4.7", "Focus Visible"),
+        ("3.1.1", "Language of Page"),
+        ("3.2.1", "On Focus"),
+        ("3.3.1", "Error Identification"),
+        ("4.1.1", "Parsing"),
+        ("4.1.2", "Name, Role, Value"),
     ]
     wcag_criteria = models.CharField(
-        max_length=10,
-        choices=WCAG_CRITERIA_CHOICES,
-        blank=True
+        max_length=10, choices=WCAG_CRITERIA_CHOICES, blank=True
     )
 
     SEVERITY_CHOICES = [
-        ('critical', 'Critical'),
-        ('major', 'Major'),
-        ('minor', 'Minor'),
-        ('enhancement', 'Enhancement'),
+        ("critical", "Critical"),
+        ("major", "Major"),
+        ("minor", "Minor"),
+        ("enhancement", "Enhancement"),
     ]
-    severity = models.CharField(max_length=20, choices=SEVERITY_CHOICES, default='major')
+    severity = models.CharField(
+        max_length=20, choices=SEVERITY_CHOICES, default="major"
+    )
 
     # Location
     page_url = models.URLField()
@@ -274,13 +274,13 @@ class AccessibilityIssue(models.Model):
 
     # Status
     STATUS_CHOICES = [
-        ('new', 'New'),
-        ('triaged', 'Triaged'),
-        ('in_progress', 'In Progress'),
-        ('resolved', 'Resolved'),
-        ('wont_fix', "Won't Fix"),
+        ("new", "New"),
+        ("triaged", "Triaged"),
+        ("in_progress", "In Progress"),
+        ("resolved", "Resolved"),
+        ("wont_fix", "Won't Fix"),
     ]
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='new')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="new")
 
     # Resolution
     resolution_notes = models.TextField(blank=True)
@@ -294,7 +294,7 @@ class AccessibilityIssue(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        ordering = ['-created_at']
+        ordering = ["-created_at"]
 
     def __str__(self):
         return f"{self.title} ({self.severity})"

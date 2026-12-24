@@ -27,20 +27,22 @@ class CacheConfiguration(models.Model):
     layer = models.CharField(
         max_length=20,
         choices=[
-            ('memory', 'In-Memory (Redis)'),
-            ('database', 'Database Query Cache'),
-            ('edge', 'Edge/CDN Cache'),
-            ('browser', 'Browser Cache'),
-        ]
+            ("memory", "In-Memory (Redis)"),
+            ("database", "Database Query Cache"),
+            ("edge", "Edge/CDN Cache"),
+            ("browser", "Browser Cache"),
+        ],
     )
 
     # Pattern matching
     url_pattern = models.CharField(max_length=500)  # Regex pattern
-    method = models.CharField(max_length=10, default='GET')
+    method = models.CharField(max_length=10, default="GET")
 
     # TTL settings
     ttl_seconds = models.PositiveIntegerField(default=300)
-    stale_ttl_seconds = models.PositiveIntegerField(default=60)  # Serve stale while revalidating
+    stale_ttl_seconds = models.PositiveIntegerField(
+        default=60
+    )  # Serve stale while revalidating
 
     # Cache key configuration
     vary_headers = ArrayField(models.CharField(max_length=100), default=list)
@@ -66,8 +68,8 @@ class CacheConfiguration(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'cache_configuration'
-        ordering = ['-priority']
+        db_table = "cache_configuration"
+        ordering = ["-priority"]
 
 
 class CacheEntry(models.Model):
@@ -102,11 +104,11 @@ class CacheEntry(models.Model):
     tags = ArrayField(models.CharField(max_length=100), default=list)
 
     class Meta:
-        db_table = 'cache_entry'
+        db_table = "cache_entry"
         indexes = [
-            models.Index(fields=['cache_key']),
-            models.Index(fields=['expires_at']),
-            models.Index(fields=['tags']),
+            models.Index(fields=["cache_key"]),
+            models.Index(fields=["expires_at"]),
+            models.Index(fields=["tags"]),
         ]
 
 
@@ -122,31 +124,29 @@ class PrefetchRule(models.Model):
     trigger_type = models.CharField(
         max_length=30,
         choices=[
-            ('page_load', 'On Page Load'),
-            ('user_action', 'On User Action'),
-            ('time_based', 'Time-Based'),
-            ('prediction', 'Predictive'),
-        ]
+            ("page_load", "On Page Load"),
+            ("user_action", "On User Action"),
+            ("time_based", "Time-Based"),
+            ("prediction", "Predictive"),
+        ],
     )
     trigger_pattern = models.CharField(max_length=500)  # URL pattern or action name
 
     # What to prefetch
     prefetch_urls = ArrayField(models.CharField(max_length=500), default=list)
     prefetch_priority = models.CharField(
-        max_length=10,
-        choices=[('high', 'High'), ('low', 'Low')],
-        default='low'
+        max_length=10, choices=[("high", "High"), ("low", "Low")], default="low"
     )
 
     # Conditions
     require_connection = models.CharField(
         max_length=20,
         choices=[
-            ('any', 'Any Connection'),
-            ('fast', 'Fast Connection Only'),
-            ('wifi', 'WiFi Only'),
+            ("any", "Any Connection"),
+            ("fast", "Fast Connection Only"),
+            ("wifi", "WiFi Only"),
         ],
-        default='fast'
+        default="fast",
     )
     max_prefetch_count = models.PositiveIntegerField(default=5)
     delay_ms = models.PositiveIntegerField(default=100)
@@ -159,7 +159,7 @@ class PrefetchRule(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'cache_prefetch_rule'
+        db_table = "cache_prefetch_rule"
 
 
 class QueryCacheEntry(models.Model):
@@ -168,7 +168,9 @@ class QueryCacheEntry(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     # Query identification
-    query_hash = models.CharField(max_length=64, unique=True)  # SHA256 of query + params
+    query_hash = models.CharField(
+        max_length=64, unique=True
+    )  # SHA256 of query + params
     query_type = models.CharField(max_length=50)  # model name or custom identifier
 
     # Query details (for debugging)
@@ -194,10 +196,10 @@ class QueryCacheEntry(models.Model):
     # e.g., ['model:Contact', 'user:123']
 
     class Meta:
-        db_table = 'cache_query_entry'
+        db_table = "cache_query_entry"
         indexes = [
-            models.Index(fields=['query_type']),
-            models.Index(fields=['expires_at']),
+            models.Index(fields=["query_type"]),
+            models.Index(fields=["expires_at"]),
         ]
 
 
@@ -208,8 +210,7 @@ class CacheMetrics(models.Model):
 
     # Time period
     period_type = models.CharField(
-        max_length=10,
-        choices=[('minute', 'Minute'), ('hour', 'Hour'), ('day', 'Day')]
+        max_length=10, choices=[("minute", "Minute"), ("hour", "Hour"), ("day", "Day")]
     )
     period_start = models.DateTimeField()
 
@@ -221,7 +222,9 @@ class CacheMetrics(models.Model):
     total_requests = models.PositiveIntegerField(default=0)
     cache_hits = models.PositiveIntegerField(default=0)
     cache_misses = models.PositiveIntegerField(default=0)
-    stale_hits = models.PositiveIntegerField(default=0)  # Served stale while revalidating
+    stale_hits = models.PositiveIntegerField(
+        default=0
+    )  # Served stale while revalidating
 
     # Performance
     avg_hit_time_ms = models.FloatField(default=0)
@@ -239,14 +242,15 @@ class CacheMetrics(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'cache_metrics'
+        db_table = "cache_metrics"
         indexes = [
-            models.Index(fields=['period_type', 'period_start']),
-            models.Index(fields=['cache_layer', 'period_start']),
+            models.Index(fields=["period_type", "period_start"]),
+            models.Index(fields=["cache_layer", "period_start"]),
         ]
 
 
 # Services
+
 
 class CacheKeyGenerator:
     """Generates consistent cache keys."""
@@ -255,7 +259,7 @@ class CacheKeyGenerator:
     def generate(
         prefix: str,
         path: str,
-        method: str = 'GET',
+        method: str = "GET",
         user_id: str | None = None,
         query_params: dict | None = None,
         vary_headers: dict | None = None,
@@ -264,33 +268,37 @@ class CacheKeyGenerator:
         key_parts = [prefix, method, path]
 
         if user_id:
-            key_parts.append(f'user:{user_id}')
+            key_parts.append(f"user:{user_id}")
 
         if query_params:
             sorted_params = sorted(query_params.items())
-            params_str = '&'.join(f'{k}={v}' for k, v in sorted_params)
-            key_parts.append(f'params:{hashlib.md5(params_str.encode()).hexdigest()[:8]}')
+            params_str = "&".join(f"{k}={v}" for k, v in sorted_params)
+            key_parts.append(
+                f"params:{hashlib.md5(params_str.encode(), usedforsecurity=False).hexdigest()[:8]}"
+            )
 
         if vary_headers:
             sorted_headers = sorted(vary_headers.items())
-            headers_str = '&'.join(f'{k}={v}' for k, v in sorted_headers)
-            key_parts.append(f'headers:{hashlib.md5(headers_str.encode()).hexdigest()[:8]}')
+            headers_str = "&".join(f"{k}={v}" for k, v in sorted_headers)
+            key_parts.append(
+                f"headers:{hashlib.md5(headers_str.encode(), usedforsecurity=False).hexdigest()[:8]}"
+            )
 
-        return ':'.join(key_parts)
+        return ":".join(key_parts)
 
     @staticmethod
     def generate_query_key(query_type: str, query_params: dict) -> str:
         """Generate a cache key for a database query."""
         params_json = json.dumps(query_params, sort_keys=True)
         params_hash = hashlib.sha256(params_json.encode()).hexdigest()
-        return f'query:{query_type}:{params_hash}'
+        return f"query:{query_type}:{params_hash}"
 
 
 class CacheInvalidationService:
     """Service for cache invalidation."""
 
     def __init__(self):
-        self.cache = caches['default']
+        self.cache = caches["default"]
 
     def invalidate_by_tag(self, tag: str) -> int:
         """Invalidate all cache entries with a specific tag."""
@@ -299,15 +307,14 @@ class CacheInvalidationService:
 
         # Find all entries with this tag
         entries = CacheEntry.objects.filter(
-            tags__contains=[tag],
-            invalidated_at__isnull=True
+            tags__contains=[tag], invalidated_at__isnull=True
         )
 
         for entry in entries:
             self.cache.delete(entry.cache_key)
             entry.invalidated_at = timezone.now()
-            entry.invalidation_reason = f'tag:{tag}'
-            entry.save(update_fields=['invalidated_at', 'invalidation_reason'])
+            entry.invalidation_reason = f"tag:{tag}"
+            entry.save(update_fields=["invalidated_at", "invalidation_reason"])
             invalidated += 1
 
         return invalidated
@@ -317,12 +324,14 @@ class CacheInvalidationService:
         # In production, use Redis SCAN with pattern matching
         return 0
 
-    def invalidate_for_model(self, model_name: str, instance_id: str | None = None) -> int:
+    def invalidate_for_model(
+        self, model_name: str, instance_id: str | None = None
+    ) -> int:
         """Invalidate cache for a model change."""
-        tags_to_invalidate = [f'model:{model_name}']
+        tags_to_invalidate = [f"model:{model_name}"]
 
         if instance_id:
-            tags_to_invalidate.append(f'{model_name}:{instance_id}')
+            tags_to_invalidate.append(f"{model_name}:{instance_id}")
 
         total = 0
         for tag in tags_to_invalidate:
@@ -332,14 +341,14 @@ class CacheInvalidationService:
 
     def invalidate_for_user(self, user_id: str) -> int:
         """Invalidate all user-specific cache entries."""
-        return self.invalidate_by_tag(f'user:{user_id}')
+        return self.invalidate_by_tag(f"user:{user_id}")
 
 
 class SmartCacheService:
     """Intelligent caching with automatic optimization."""
 
     def __init__(self):
-        self.cache = caches['default']
+        self.cache = caches["default"]
         self.key_generator = CacheKeyGenerator()
         self.invalidation_service = CacheInvalidationService()
 
@@ -374,11 +383,11 @@ class SmartCacheService:
         if tags:
             CacheEntry.objects.create(
                 cache_key=key,
-                cache_layer='memory',
-                url='',
-                method='GET',
+                cache_layer="memory",
+                url="",
+                method="GET",
                 response_size=len(str(result)),
-                content_type='application/json',
+                content_type="application/json",
                 ttl_seconds=ttl,
                 expires_at=timezone.now() + timedelta(seconds=ttl),
                 tags=tags,
@@ -394,8 +403,8 @@ class SmartCacheService:
         stale_ttl: int = 60,
     ) -> Any:
         """Get from cache, serving stale data while revalidating."""
-        stale_key = f'{key}:stale'
-        fresh_key = f'{key}:fresh'
+        stale_key = f"{key}:stale"
+        fresh_key = f"{key}:fresh"
 
         # Check for fresh data
         fresh = self.cache.get(fresh_key)
@@ -422,8 +431,7 @@ class SmartCacheService:
     def _record_hit(self, key: str) -> None:
         """Record a cache hit."""
         CacheEntry.objects.filter(cache_key=key).update(
-            hit_count=models.F('hit_count') + 1,
-            last_hit_at=timezone.now()
+            hit_count=models.F("hit_count") + 1, last_hit_at=timezone.now()
         )
 
     def _record_miss(self, key: str, execution_time: float) -> None:
@@ -454,17 +462,18 @@ class PrefetchService:
 
         # Get matching prefetch rules
         rules = PrefetchRule.objects.filter(
-            is_active=True,
-            trigger_pattern__icontains=current_url.split('?')[0]
+            is_active=True, trigger_pattern__icontains=current_url.split("?")[0]
         )
 
         for rule in rules:
-            for url in rule.prefetch_urls[:rule.max_prefetch_count]:
-                hints.append({
-                    'url': url,
-                    'priority': rule.prefetch_priority,
-                    'delay_ms': rule.delay_ms,
-                })
+            for url in rule.prefetch_urls[: rule.max_prefetch_count]:
+                hints.append(
+                    {
+                        "url": url,
+                        "priority": rule.prefetch_priority,
+                        "delay_ms": rule.delay_ms,
+                    }
+                )
 
         # Add predictive prefetches based on user behavior
         predicted = self._predict_next_pages(current_url, user_id)
@@ -478,10 +487,14 @@ class PrefetchService:
         predictions = []
 
         # Simple heuristics
-        if '/contacts' in current_url:
-            predictions.append({'url': '/api/contacts/recent', 'priority': 'low', 'delay_ms': 500})
-        elif '/deals' in current_url:
-            predictions.append({'url': '/api/deals/pipeline', 'priority': 'low', 'delay_ms': 500})
+        if "/contacts" in current_url:
+            predictions.append(
+                {"url": "/api/contacts/recent", "priority": "low", "delay_ms": 500}
+            )
+        elif "/deals" in current_url:
+            predictions.append(
+                {"url": "/api/deals/pipeline", "priority": "low", "delay_ms": 500}
+            )
 
         return predictions
 
@@ -491,9 +504,7 @@ class PrefetchService:
 
         for url in urls:
             cache_key = self.cache_service.key_generator.generate(
-                prefix='prefetch',
-                path=url,
-                user_id=user_id
+                prefix="prefetch", path=url, user_id=user_id
             )
 
             # Check if already cached
@@ -511,7 +522,7 @@ class QueryOptimizer:
     """Service for query caching and optimization."""
 
     def __init__(self):
-        self.cache = caches['default']
+        self.cache = caches["default"]
 
     def cached_query(
         self,
@@ -541,12 +552,12 @@ class QueryOptimizer:
         QueryCacheEntry.objects.update_or_create(
             query_hash=cache_key,
             defaults={
-                'query_type': query_type,
-                'result_count': len(result),
-                'original_execution_ms': int(execution_time),
-                'ttl_seconds': ttl,
-                'expires_at': timezone.now() + timedelta(seconds=ttl),
-            }
+                "query_type": query_type,
+                "result_count": len(result),
+                "original_execution_ms": int(execution_time),
+                "ttl_seconds": ttl,
+                "expires_at": timezone.now() + timedelta(seconds=ttl),
+            },
         )
 
         return result
@@ -554,7 +565,7 @@ class QueryOptimizer:
     def _record_query_hit(self, cache_key: str) -> None:
         """Record a query cache hit."""
         QueryCacheEntry.objects.filter(query_hash=cache_key).update(
-            hit_count=models.F('hit_count') + 1
+            hit_count=models.F("hit_count") + 1
         )
 
     def get_optimization_suggestions(self) -> list[dict]:
@@ -563,18 +574,20 @@ class QueryOptimizer:
 
         # Find frequently executed slow queries
         slow_queries = QueryCacheEntry.objects.filter(
-            original_execution_ms__gt=100,
-            hit_count__gt=10
-        ).order_by('-hit_count')[:10]
+            original_execution_ms__gt=100, hit_count__gt=10
+        ).order_by("-hit_count")[:10]
 
         for query in slow_queries:
-            suggestions.append({
-                'query_type': query.query_type,
-                'avg_time_ms': query.original_execution_ms,
-                'hit_count': query.hit_count,
-                'recommendation': 'Consider adding database indexes or optimizing query',
-                'potential_time_saved_ms': query.original_execution_ms * query.hit_count,
-            })
+            suggestions.append(
+                {
+                    "query_type": query.query_type,
+                    "avg_time_ms": query.original_execution_ms,
+                    "hit_count": query.hit_count,
+                    "recommendation": "Consider adding database indexes or optimizing query",
+                    "potential_time_saved_ms": query.original_execution_ms
+                    * query.hit_count,
+                }
+            )
 
         return suggestions
 
@@ -582,7 +595,7 @@ class QueryOptimizer:
 class EdgeCacheService:
     """Service for CDN/edge cache management."""
 
-    def __init__(self, cdn_provider: str = 'cloudflare'):
+    def __init__(self, cdn_provider: str = "cloudflare"):
         self.provider = cdn_provider
 
     def purge_url(self, url: str) -> bool:
@@ -600,17 +613,19 @@ class EdgeCacheService:
         headers = {}
 
         if config.cache_private:
-            headers['Cache-Control'] = f'private, max-age={config.ttl_seconds}'
+            headers["Cache-Control"] = f"private, max-age={config.ttl_seconds}"
         else:
-            headers['Cache-Control'] = f'public, max-age={config.ttl_seconds}'
+            headers["Cache-Control"] = f"public, max-age={config.ttl_seconds}"
 
         if config.stale_ttl_seconds:
-            headers['Cache-Control'] += f', stale-while-revalidate={config.stale_ttl_seconds}'
+            headers[
+                "Cache-Control"
+            ] += f", stale-while-revalidate={config.stale_ttl_seconds}"
 
         if config.vary_headers:
-            headers['Vary'] = ', '.join(config.vary_headers)
+            headers["Vary"] = ", ".join(config.vary_headers)
 
         if config.invalidation_tags:
-            headers['Cache-Tag'] = ','.join(config.invalidation_tags)
+            headers["Cache-Tag"] = ",".join(config.invalidation_tags)
 
         return headers

@@ -25,7 +25,7 @@ def send_campaign_emails(self, campaign_id):
         campaign = Campaign.objects.get(id=campaign_id)
 
         # Get all pending recipients
-        recipients = campaign.recipients.filter(status='pending')
+        recipients = campaign.recipients.filter(status="pending")
 
         sg = SendGridAPIClient(settings.SENDGRID_API_KEY)
 
@@ -35,28 +35,35 @@ def send_campaign_emails(self, campaign_id):
                 content = campaign.content_html
                 # Replace variables like {{first_name}} with actual values
                 if recipient.contact:
-                    content = content.replace('{{first_name}}', recipient.contact.first_name or '')
-                    content = content.replace('{{last_name}}', recipient.contact.last_name or '')
+                    content = content.replace(
+                        "{{first_name}}", recipient.contact.first_name or ""
+                    )
+                    content = content.replace(
+                        "{{last_name}}", recipient.contact.last_name or ""
+                    )
                 elif recipient.lead:
-                    content = content.replace('{{first_name}}', recipient.lead.name.split()[0] if recipient.lead.name else '')
+                    content = content.replace(
+                        "{{first_name}}",
+                        recipient.lead.name.split()[0] if recipient.lead.name else "",
+                    )
 
                 # Create email
                 message = Mail(
                     from_email=settings.DEFAULT_FROM_EMAIL,
                     to_emails=recipient.email,
                     subject=campaign.subject,
-                    html_content=content
+                    html_content=content,
                 )
 
                 # Send via SendGrid
                 response = sg.send(message)
 
                 if response.status_code in [200, 202]:
-                    recipient.status = 'sent'
+                    recipient.status = "sent"
                     recipient.sent_at = timezone.now()
                     campaign.sent_count += 1
                 else:
-                    recipient.status = 'bounced'
+                    recipient.status = "bounced"
                     recipient.error_message = f"SendGrid error: {response.status_code}"
                     campaign.bounced_count += 1
 
@@ -64,14 +71,14 @@ def send_campaign_emails(self, campaign_id):
 
             except Exception as e:
                 logger.error(f"Error sending to {recipient.email}: {str(e)}")
-                recipient.status = 'bounced'
+                recipient.status = "bounced"
                 recipient.error_message = str(e)
                 recipient.save()
                 campaign.bounced_count += 1
 
         # Update campaign status
-        if campaign.recipients.filter(status='pending').count() == 0:
-            campaign.status = 'completed'
+        if campaign.recipients.filter(status="pending").count() == 0:
+            campaign.status = "completed"
             campaign.completed_at = timezone.now()
 
         campaign.save()
@@ -105,11 +112,11 @@ def process_campaign_segment(segment_id):
 
         # Apply filters dynamically
         # Example: filters = {'status': 'active', 'industry': 'Technology'}
-        if 'status' in filters:
-            contacts = contacts.filter(status=filters['status'])
+        if "status" in filters:
+            contacts = contacts.filter(status=filters["status"])
 
-        if 'lead_status' in filters:
-            leads = leads.filter(status=filters['lead_status'])
+        if "lead_status" in filters:
+            leads = leads.filter(status=filters["lead_status"])
 
         # Calculate total count
         total_count = contacts.count() + leads.count()
@@ -161,16 +168,14 @@ def create_campaign_recipients(campaign_id, segment_id=None):
                 CampaignRecipient.objects.get_or_create(
                     campaign=campaign,
                     email=contact.email,
-                    defaults={'contact': contact}
+                    defaults={"contact": contact},
                 )
                 recipient_count += 1
 
         for lead in leads:
             if lead.email:
                 CampaignRecipient.objects.get_or_create(
-                    campaign=campaign,
-                    email=lead.email,
-                    defaults={'lead': lead}
+                    campaign=campaign, email=lead.email, defaults={"lead": lead}
                 )
                 recipient_count += 1
 
@@ -195,8 +200,8 @@ def track_email_open(recipient_id):
     try:
         recipient = CampaignRecipient.objects.get(id=recipient_id)
 
-        if recipient.status == 'sent':
-            recipient.status = 'opened'
+        if recipient.status == "sent":
+            recipient.status = "opened"
 
         if not recipient.opened_at:
             recipient.opened_at = timezone.now()
@@ -223,14 +228,11 @@ def track_email_click(recipient_id, url):
         recipient = CampaignRecipient.objects.get(id=recipient_id)
 
         # Create click record
-        CampaignClick.objects.create(
-            recipient=recipient,
-            url=url
-        )
+        CampaignClick.objects.create(recipient=recipient, url=url)
 
         # Update recipient status
-        if recipient.status in ['sent', 'opened']:
-            recipient.status = 'clicked'
+        if recipient.status in ["sent", "opened"]:
+            recipient.status = "clicked"
 
         if not recipient.first_clicked_at:
             recipient.first_clicked_at = timezone.now()

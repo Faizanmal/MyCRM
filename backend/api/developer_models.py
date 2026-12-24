@@ -21,16 +21,14 @@ class APIKey(models.Model):
 
     # Ownership
     user = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name='api_keys'
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="api_keys"
     )
     organization = models.ForeignKey(
-        'multi_tenant.Organization',
+        "multi_tenant.Organization",
         on_delete=models.CASCADE,
         null=True,
         blank=True,
-        related_name='api_keys'
+        related_name="api_keys",
     )
 
     # Permissions and scopes
@@ -58,10 +56,10 @@ class APIKey(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'api_key'
+        db_table = "api_key"
         indexes = [
-            models.Index(fields=['key_prefix']),
-            models.Index(fields=['user', 'is_active']),
+            models.Index(fields=["key_prefix"]),
+            models.Index(fields=["user", "is_active"]),
         ]
 
 
@@ -79,13 +77,10 @@ class APIRequest(models.Model):
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='requests'
+        related_name="requests",
     )
     user = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True
     )
 
     # Request details
@@ -111,17 +106,19 @@ class APIRequest(models.Model):
     # GraphQL specific
     is_graphql = models.BooleanField(default=False)
     graphql_operation_name = models.CharField(max_length=200, blank=True)
-    graphql_operation_type = models.CharField(max_length=20, blank=True)  # query, mutation, subscription
+    graphql_operation_type = models.CharField(
+        max_length=20, blank=True
+    )  # query, mutation, subscription
 
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'api_request'
+        db_table = "api_request"
         indexes = [
-            models.Index(fields=['created_at']),
-            models.Index(fields=['api_key', 'created_at']),
-            models.Index(fields=['path', 'created_at']),
-            models.Index(fields=['status_code']),
+            models.Index(fields=["created_at"]),
+            models.Index(fields=["api_key", "created_at"]),
+            models.Index(fields=["path", "created_at"]),
+            models.Index(fields=["status_code"]),
         ]
 
 
@@ -135,16 +132,14 @@ class Webhook(models.Model):
 
     # Owner
     user = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name='webhooks'
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="webhooks"
     )
     organization = models.ForeignKey(
-        'multi_tenant.Organization',
+        "multi_tenant.Organization",
         on_delete=models.CASCADE,
         null=True,
         blank=True,
-        related_name='webhooks'
+        related_name="webhooks",
     )
 
     # Endpoint configuration
@@ -181,7 +176,7 @@ class Webhook(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'api_webhook'
+        db_table = "api_webhook"
 
 
 class WebhookDelivery(models.Model):
@@ -190,9 +185,7 @@ class WebhookDelivery(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     webhook = models.ForeignKey(
-        Webhook,
-        on_delete=models.CASCADE,
-        related_name='deliveries'
+        Webhook, on_delete=models.CASCADE, related_name="deliveries"
     )
 
     # Event information
@@ -204,13 +197,13 @@ class WebhookDelivery(models.Model):
     status = models.CharField(
         max_length=20,
         choices=[
-            ('pending', 'Pending'),
-            ('sending', 'Sending'),
-            ('success', 'Success'),
-            ('failed', 'Failed'),
-            ('retrying', 'Retrying'),
+            ("pending", "Pending"),
+            ("sending", "Sending"),
+            ("success", "Success"),
+            ("failed", "Failed"),
+            ("retrying", "Retrying"),
         ],
-        default='pending'
+        default="pending",
     )
 
     # Attempt tracking
@@ -233,12 +226,12 @@ class WebhookDelivery(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'api_webhook_delivery'
-        ordering = ['-created_at']
+        db_table = "api_webhook_delivery"
+        ordering = ["-created_at"]
         indexes = [
-            models.Index(fields=['webhook', 'status']),
-            models.Index(fields=['event_type', 'created_at']),
-            models.Index(fields=['next_retry_at']),
+            models.Index(fields=["webhook", "status"]),
+            models.Index(fields=["event_type", "created_at"]),
+            models.Index(fields=["next_retry_at"]),
         ]
 
 
@@ -267,8 +260,8 @@ class GraphQLSchema(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'api_graphql_schema'
-        ordering = ['-created_at']
+        db_table = "api_graphql_schema"
+        ordering = ["-created_at"]
 
 
 class GraphQLPersistedQuery(models.Model):
@@ -289,7 +282,7 @@ class GraphQLPersistedQuery(models.Model):
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
         null=True,
-        related_name='persisted_queries'
+        related_name="persisted_queries",
     )
 
     # Usage
@@ -304,7 +297,7 @@ class GraphQLPersistedQuery(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'api_graphql_persisted_query'
+        db_table = "api_graphql_persisted_query"
 
 
 class APIAnalytics(models.Model):
@@ -316,11 +309,11 @@ class APIAnalytics(models.Model):
     period_type = models.CharField(
         max_length=10,
         choices=[
-            ('hour', 'Hourly'),
-            ('day', 'Daily'),
-            ('week', 'Weekly'),
-            ('month', 'Monthly'),
-        ]
+            ("hour", "Hourly"),
+            ("day", "Daily"),
+            ("week", "Weekly"),
+            ("month", "Monthly"),
+        ],
     )
     period_start = models.DateTimeField()
     period_end = models.DateTimeField()
@@ -331,7 +324,7 @@ class APIAnalytics(models.Model):
         on_delete=models.CASCADE,
         null=True,
         blank=True,
-        related_name='analytics'
+        related_name="analytics",
     )
     endpoint = models.CharField(max_length=500, blank=True)
 
@@ -367,11 +360,11 @@ class APIAnalytics(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'api_analytics'
+        db_table = "api_analytics"
         indexes = [
-            models.Index(fields=['period_type', 'period_start']),
-            models.Index(fields=['api_key', 'period_start']),
-            models.Index(fields=['endpoint', 'period_start']),
+            models.Index(fields=["period_type", "period_start"]),
+            models.Index(fields=["api_key", "period_start"]),
+            models.Index(fields=["endpoint", "period_start"]),
         ]
 
 
@@ -402,16 +395,14 @@ class APIDocumentation(models.Model):
     version = models.CharField(max_length=50, blank=True)
 
     created_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.SET_NULL,
-        null=True
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'api_documentation'
-        ordering = ['category', 'order']
+        db_table = "api_documentation"
+        ordering = ["category", "order"]
 
 
 class SDKDownload(models.Model):
@@ -425,10 +416,7 @@ class SDKDownload(models.Model):
 
     # Download context
     user = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True
     )
     ip_address = models.GenericIPAddressField(null=True)
     user_agent = models.TextField(blank=True)
@@ -438,7 +426,7 @@ class SDKDownload(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'api_sdk_download'
+        db_table = "api_sdk_download"
 
 
 class DeveloperApp(models.Model):
@@ -455,7 +443,7 @@ class DeveloperApp(models.Model):
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='developer_apps'
+        related_name="developer_apps",
     )
 
     # OAuth credentials
@@ -470,11 +458,11 @@ class DeveloperApp(models.Model):
     app_type = models.CharField(
         max_length=20,
         choices=[
-            ('web', 'Web Application'),
-            ('native', 'Native Application'),
-            ('spa', 'Single Page Application'),
-            ('service', 'Service Account'),
-        ]
+            ("web", "Web Application"),
+            ("native", "Native Application"),
+            ("spa", "Single Page Application"),
+            ("service", "Service Account"),
+        ],
     )
 
     # Status
@@ -490,7 +478,7 @@ class DeveloperApp(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'api_developer_app'
+        db_table = "api_developer_app"
 
 
 class AppInstallation(models.Model):
@@ -499,22 +487,17 @@ class AppInstallation(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     app = models.ForeignKey(
-        DeveloperApp,
-        on_delete=models.CASCADE,
-        related_name='installations'
+        DeveloperApp, on_delete=models.CASCADE, related_name="installations"
     )
 
     # Installer
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='app_installations'
+        related_name="app_installations",
     )
     organization = models.ForeignKey(
-        'multi_tenant.Organization',
-        on_delete=models.CASCADE,
-        null=True,
-        blank=True
+        "multi_tenant.Organization", on_delete=models.CASCADE, null=True, blank=True
     )
 
     # Granted scopes
@@ -529,5 +512,5 @@ class AppInstallation(models.Model):
     uninstalled_at = models.DateTimeField(blank=True)
 
     class Meta:
-        db_table = 'api_app_installation'
-        unique_together = ['app', 'user', 'organization']
+        db_table = "api_app_installation"
+        unique_together = ["app", "user", "organization"]

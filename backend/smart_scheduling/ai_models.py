@@ -15,11 +15,17 @@ class AISchedulingPreference(models.Model):
     """AI-learned scheduling preferences for users"""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='ai_scheduling_prefs')
+    user = models.OneToOneField(
+        User, on_delete=models.CASCADE, related_name="ai_scheduling_prefs"
+    )
 
     # Learned preferences
-    preferred_meeting_times = models.JSONField(default=dict, help_text="Hour -> preference score mapping")
-    preferred_days = models.JSONField(default=dict, help_text="Day of week -> preference score")
+    preferred_meeting_times = models.JSONField(
+        default=dict, help_text="Hour -> preference score mapping"
+    )
+    preferred_days = models.JSONField(
+        default=dict, help_text="Day of week -> preference score"
+    )
     preferred_meeting_duration = models.IntegerField(default=30)
     max_meetings_per_day = models.IntegerField(default=8)
     max_consecutive_meetings = models.IntegerField(default=3)
@@ -34,7 +40,9 @@ class AISchedulingPreference(models.Model):
     low_energy_hours = models.JSONField(default=list)
 
     # Meeting type preferences
-    meeting_type_preferences = models.JSONField(default=dict, help_text="Meeting type -> preferred time/day")
+    meeting_type_preferences = models.JSONField(
+        default=dict, help_text="Meeting type -> preferred time/day"
+    )
 
     # Context switching
     min_gap_between_meetings = models.IntegerField(default=15)
@@ -50,7 +58,7 @@ class AISchedulingPreference(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'ai_scheduling_preferences'
+        db_table = "ai_scheduling_preferences"
 
     def __str__(self):
         return f"AI Preferences for {self.user.username}"
@@ -60,22 +68,26 @@ class AITimeSuggestion(models.Model):
     """AI-generated optimal time suggestions"""
 
     SUGGESTION_TYPE_CHOICES = [
-        ('optimal', 'Optimal Time'),
-        ('alternative', 'Alternative Time'),
-        ('reschedule', 'Reschedule Suggestion'),
-        ('batch', 'Batch Meeting'),
+        ("optimal", "Optimal Time"),
+        ("alternative", "Alternative Time"),
+        ("reschedule", "Reschedule Suggestion"),
+        ("batch", "Batch Meeting"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='ai_time_suggestions')
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="ai_time_suggestions"
+    )
     meeting_type = models.ForeignKey(
-        'smart_scheduling.MeetingType',
+        "smart_scheduling.MeetingType",
         on_delete=models.CASCADE,
-        related_name='ai_suggestions'
+        related_name="ai_suggestions",
     )
 
-    suggestion_type = models.CharField(max_length=20, choices=SUGGESTION_TYPE_CHOICES, default='optimal')
+    suggestion_type = models.CharField(
+        max_length=20, choices=SUGGESTION_TYPE_CHOICES, default="optimal"
+    )
 
     # Suggested times
     suggested_start = models.DateTimeField()
@@ -105,8 +117,8 @@ class AITimeSuggestion(models.Model):
     expires_at = models.DateTimeField()
 
     class Meta:
-        db_table = 'ai_time_suggestions'
-        ordering = ['-overall_score']
+        db_table = "ai_time_suggestions"
+        ordering = ["-overall_score"]
 
     def __str__(self):
         return f"AI Suggestion: {self.suggested_start} (Score: {self.overall_score})"
@@ -118,9 +130,9 @@ class NoShowPrediction(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     meeting = models.OneToOneField(
-        'smart_scheduling.Meeting',
+        "smart_scheduling.Meeting",
         on_delete=models.CASCADE,
-        related_name='no_show_prediction'
+        related_name="no_show_prediction",
     )
 
     # Prediction
@@ -159,7 +171,7 @@ class NoShowPrediction(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'no_show_predictions'
+        db_table = "no_show_predictions"
 
     def __str__(self):
         return f"No-Show Risk: {self.risk_score}% for {self.meeting}"
@@ -171,9 +183,7 @@ class MeetingPrepAI(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     meeting = models.OneToOneField(
-        'smart_scheduling.Meeting',
-        on_delete=models.CASCADE,
-        related_name='ai_prep'
+        "smart_scheduling.Meeting", on_delete=models.CASCADE, related_name="ai_prep"
     )
 
     # Participant research
@@ -219,7 +229,7 @@ class MeetingPrepAI(models.Model):
     feedback = models.TextField(blank=True)
 
     class Meta:
-        db_table = 'meeting_prep_ai'
+        db_table = "meeting_prep_ai"
 
     def __str__(self):
         return f"AI Prep for {self.meeting}"
@@ -229,27 +239,27 @@ class SmartReschedule(models.Model):
     """AI-powered automatic rescheduling suggestions"""
 
     TRIGGER_TYPES = [
-        ('conflict', 'Calendar Conflict'),
-        ('optimization', 'Schedule Optimization'),
-        ('no_show_risk', 'High No-Show Risk'),
-        ('user_request', 'User Request'),
-        ('emergency', 'Emergency'),
+        ("conflict", "Calendar Conflict"),
+        ("optimization", "Schedule Optimization"),
+        ("no_show_risk", "High No-Show Risk"),
+        ("user_request", "User Request"),
+        ("emergency", "Emergency"),
     ]
 
     STATUS_CHOICES = [
-        ('pending', 'Pending'),
-        ('suggested', 'Suggested to Participants'),
-        ('accepted', 'Accepted'),
-        ('declined', 'Declined'),
-        ('expired', 'Expired'),
+        ("pending", "Pending"),
+        ("suggested", "Suggested to Participants"),
+        ("accepted", "Accepted"),
+        ("declined", "Declined"),
+        ("expired", "Expired"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     meeting = models.ForeignKey(
-        'smart_scheduling.Meeting',
+        "smart_scheduling.Meeting",
         on_delete=models.CASCADE,
-        related_name='reschedule_suggestions'
+        related_name="reschedule_suggestions",
     )
 
     trigger_type = models.CharField(max_length=20, choices=TRIGGER_TYPES)
@@ -260,7 +270,9 @@ class SmartReschedule(models.Model):
     original_end = models.DateTimeField()
 
     # Suggested alternatives
-    alternatives = models.JSONField(default=list, help_text="List of alternative time slots")
+    alternatives = models.JSONField(
+        default=list, help_text="List of alternative time slots"
+    )
 
     # Best suggestion
     suggested_start = models.DateTimeField(null=True)
@@ -268,7 +280,7 @@ class SmartReschedule(models.Model):
     suggestion_score = models.FloatField(default=0.0)
 
     # Status tracking
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending")
 
     # Communication
     notification_sent = models.BooleanField(default=False)
@@ -285,8 +297,8 @@ class SmartReschedule(models.Model):
     expires_at = models.DateTimeField()
 
     class Meta:
-        db_table = 'smart_reschedule'
-        ordering = ['-created_at']
+        db_table = "smart_reschedule"
+        ordering = ["-created_at"]
 
     def __str__(self):
         return f"Reschedule for {self.meeting} - {self.status}"
@@ -296,19 +308,19 @@ class SmartReminder(models.Model):
     """AI-optimized smart reminders based on behavior"""
 
     REMINDER_CHANNEL = [
-        ('email', 'Email'),
-        ('sms', 'SMS'),
-        ('push', 'Push Notification'),
-        ('slack', 'Slack'),
-        ('teams', 'MS Teams'),
+        ("email", "Email"),
+        ("sms", "SMS"),
+        ("push", "Push Notification"),
+        ("slack", "Slack"),
+        ("teams", "MS Teams"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     meeting = models.ForeignKey(
-        'smart_scheduling.Meeting',
+        "smart_scheduling.Meeting",
         on_delete=models.CASCADE,
-        related_name='smart_reminders'
+        related_name="smart_reminders",
     )
 
     # Timing (AI-optimized)
@@ -318,7 +330,9 @@ class SmartReminder(models.Model):
     # AI optimization
     is_ai_optimized = models.BooleanField(default=False)
     optimization_reason = models.TextField(blank=True)
-    optimal_channel = models.CharField(max_length=20, choices=REMINDER_CHANNEL, default='email')
+    optimal_channel = models.CharField(
+        max_length=20, choices=REMINDER_CHANNEL, default="email"
+    )
 
     # Channel engagement history
     channel_preference_score = models.JSONField(default=dict)
@@ -341,14 +355,16 @@ class SmartReminder(models.Model):
     clicked_at = models.DateTimeField(null=True)
 
     # For guest or host
-    recipient_type = models.CharField(max_length=20, default='guest')  # 'host' or 'guest'
+    recipient_type = models.CharField(
+        max_length=20, default="guest"
+    )  # 'host' or 'guest'
     recipient_email = models.EmailField()
 
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'smart_reminders'
-        ordering = ['scheduled_at']
+        db_table = "smart_reminders"
+        ordering = ["scheduled_at"]
 
     def __str__(self):
         return f"Smart Reminder for {self.meeting} at {self.scheduled_at}"
@@ -358,16 +374,18 @@ class ScheduleOptimization(models.Model):
     """AI-driven schedule optimization suggestions"""
 
     OPTIMIZATION_TYPE = [
-        ('batch_meetings', 'Batch Similar Meetings'),
-        ('create_focus_time', 'Create Focus Time'),
-        ('reduce_context_switch', 'Reduce Context Switching'),
-        ('energy_alignment', 'Align with Energy Levels'),
-        ('travel_optimization', 'Optimize for Travel'),
+        ("batch_meetings", "Batch Similar Meetings"),
+        ("create_focus_time", "Create Focus Time"),
+        ("reduce_context_switch", "Reduce Context Switching"),
+        ("energy_alignment", "Align with Energy Levels"),
+        ("travel_optimization", "Optimize for Travel"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='schedule_optimizations')
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="schedule_optimizations"
+    )
 
     optimization_type = models.CharField(max_length=30, choices=OPTIMIZATION_TYPE)
 
@@ -399,15 +417,15 @@ class ScheduleOptimization(models.Model):
     explanation = models.TextField(blank=True)
 
     # Status
-    status = models.CharField(max_length=20, default='pending')
+    status = models.CharField(max_length=20, default="pending")
     applied = models.BooleanField(default=False)
     applied_at = models.DateTimeField(null=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'schedule_optimizations'
-        ordering = ['-created_at']
+        db_table = "schedule_optimizations"
+        ordering = ["-created_at"]
 
     def __str__(self):
         return f"{self.optimization_type} for {self.user.username}"
@@ -459,7 +477,7 @@ class AttendeeIntelligence(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'attendee_intelligence'
+        db_table = "attendee_intelligence"
 
     def __str__(self):
         return f"Intelligence for {self.email}"

@@ -14,12 +14,12 @@ from .views import (
 )
 
 router = DefaultRouter()
-router.register(r'activities', ActivityViewSet, basename='activity')
-router.register(r'comments', CommentViewSet, basename='comment')
-router.register(r'mentions', MentionViewSet, basename='mention')
-router.register(r'notifications', NotificationViewSet, basename='notification')
-router.register(r'follows', FollowViewSet, basename='follow')
+router.register(r"activities", ActivityViewSet, basename="activity")
+router.register(r"comments", CommentViewSet, basename="comment")
+router.register(r"mentions", MentionViewSet, basename="mention")
+router.register(r"notifications", NotificationViewSet, basename="notification")
+router.register(r"follows", FollowViewSet, basename="follow")
 
 urlpatterns = [
-    path('', include(router.urls)),
+    path("", include(router.urls)),
 ]

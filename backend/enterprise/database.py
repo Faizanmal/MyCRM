@@ -32,12 +32,13 @@ from django.db.models import QuerySet
 
 logger = logging.getLogger(__name__)
 
-T = TypeVar('T')
+T = TypeVar("T")
 
 
 # =============================================================================
 # Read Replica Router
 # =============================================================================
+
 
 class ReadReplicaRouter:
     """
@@ -58,28 +59,28 @@ class ReadReplicaRouter:
     def __init__(self):
         self._replica_index = 0
         self._lock = threading.Lock()
-        self._replicas = getattr(settings, 'READ_REPLICA_DATABASES', [])
+        self._replicas = getattr(settings, "READ_REPLICA_DATABASES", [])
         self._lag_thresholds: dict[str, float] = {}
 
     def db_for_read(self, model, **hints):
         """Route read queries to replicas with health-aware load balancing."""
         # Check if we should use primary (e.g., immediately after write)
-        if hints.get('instance') and hints['instance']._state.db:
-            return hints['instance']._state.db
+        if hints.get("instance") and hints["instance"]._state.db:
+            return hints["instance"]._state.db
 
         # Check for explicit primary hint
-        if hints.get('use_primary'):
-            return 'default'
+        if hints.get("use_primary"):
+            return "default"
 
         # Check if replicas are configured
         if not self._replicas:
-            return 'default'
+            return "default"
 
         # Health-aware replica selection
         healthy_replicas = self._get_healthy_replicas()
         if not healthy_replicas:
             logger.warning("No healthy replicas available, using primary")
-            return 'default'
+            return "default"
 
         # Round-robin with thread safety
         with self._lock:
@@ -90,23 +91,23 @@ class ReadReplicaRouter:
 
     def db_for_write(self, model, **hints):
         """Route write queries to primary."""
-        return 'default'
+        return "default"
 
     def allow_relation(self, obj1, obj2, **hints):
         """Allow relations between objects in same database group."""
-        db_set = {'default'} | set(self._replicas)
+        db_set = {"default"} | set(self._replicas)
         if obj1._state.db in db_set and obj2._state.db in db_set:
             return True
         return None
 
     def allow_migrate(self, db, app_label, model_name=None, **hints):
         """Only allow migrations on primary."""
-        return db == 'default'
+        return db == "default"
 
     def _get_healthy_replicas(self) -> list[str]:
         """Get list of healthy replicas based on lag."""
         healthy = []
-        max_lag_seconds = getattr(settings, 'MAX_REPLICA_LAG_SECONDS', 5.0)
+        max_lag_seconds = getattr(settings, "MAX_REPLICA_LAG_SECONDS", 5.0)
 
         for replica in self._replicas:
             lag = self._get_replica_lag(replica)
@@ -155,9 +156,9 @@ class ReplicaContext:
         self._previous_state = None
 
     def __enter__(self):
-        self._previous_state = getattr(self._local, 'db_override', None)
+        self._previous_state = getattr(self._local, "db_override", None)
         if self.use_primary:
-            self._local.db_override = 'default'
+            self._local.db_override = "default"
         elif self.use_replica:
             self._local.db_override = self.use_replica
         return self
@@ -165,22 +166,24 @@ class ReplicaContext:
     def __exit__(self, exc_type, exc_val, exc_tb):
         if self._previous_state is not None:
             self._local.db_override = self._previous_state
-        elif hasattr(self._local, 'db_override'):
-            delattr(self._local, 'db_override')
+        elif hasattr(self._local, "db_override"):
+            delattr(self._local, "db_override")
         return False
 
     @classmethod
     def get_override(cls) -> str | None:
         """Get current database override if set."""
-        return getattr(cls._local, 'db_override', None)
+        return getattr(cls._local, "db_override", None)
 
 
 def use_primary(func: Callable[..., T]) -> Callable[..., T]:
     """Decorator to force primary database for a function."""
+
     @wraps(func)
     def wrapper(*args, **kwargs) -> T:
         with ReplicaContext(use_primary=True):
             return func(*args, **kwargs)
+
     return wrapper
 
 
@@ -188,9 +191,11 @@ def use_primary(func: Callable[..., T]) -> Callable[..., T]:
 # Connection Pool Manager
 # =============================================================================
 
+
 @dataclass
 class PoolStats:
     """Connection pool statistics."""
+
     pool_size: int = 0
     active_connections: int = 0
     idle_connections: int = 0
@@ -213,7 +218,7 @@ class ConnectionPoolManager:
         reserve_pool_size = 5
     """
 
-    _instance: Optional['ConnectionPoolManager'] = None
+    _instance: Optional["ConnectionPoolManager"] = None
     _lock = threading.Lock()
 
     def __new__(cls):
@@ -223,14 +228,14 @@ class ConnectionPoolManager:
             return cls._instance
 
     def __init__(self):
-        if hasattr(self, '_initialized'):
+        if hasattr(self, "_initialized"):
             return
         self._initialized = True
         self._stats: dict[str, PoolStats] = {}
         self._health_check_interval = 30
         self._last_health_check: dict[str, datetime] = {}
 
-    def get_stats(self, alias: str = 'default') -> PoolStats:
+    def get_stats(self, alias: str = "default") -> PoolStats:
         """Get connection pool statistics."""
         try:
             with connections[alias].cursor() as cursor:
@@ -248,14 +253,14 @@ class ConnectionPoolManager:
                     return PoolStats(
                         pool_size=result[1] or 0,
                         active_connections=result[0] or 0,
-                        idle_connections=(result[1] or 0) - (result[0] or 0)
+                        idle_connections=(result[1] or 0) - (result[0] or 0),
                     )
         except Exception as e:
             logger.error(f"Error getting pool stats: {e}")
 
         return PoolStats()
 
-    def health_check(self, alias: str = 'default') -> bool:
+    def health_check(self, alias: str = "default") -> bool:
         """Perform health check on database connection."""
         try:
             with connections[alias].cursor() as cursor:
@@ -292,9 +297,11 @@ class ConnectionPoolManager:
 # Query Analyzer
 # =============================================================================
 
+
 @dataclass
 class QueryAnalysis:
     """Analysis result for a SQL query."""
+
     query: str
     execution_time_ms: float
     rows_examined: int
@@ -313,14 +320,14 @@ class QueryAnalyzer:
 
     # Patterns that indicate potential issues
     PROBLEMATIC_PATTERNS = [
-        (r'SELECT \*', 'Avoid SELECT *, specify needed columns'),
-        (r'NOT IN', 'Consider using NOT EXISTS for better performance'),
-        (r'OR\s+\w+\s*=', 'Multiple ORs may prevent index usage, consider UNION'),
-        (r'LIKE\s+[\'"]%', 'Leading wildcard prevents index usage'),
-        (r'!=|<>', 'Not-equal operators may prevent index usage'),
+        (r"SELECT \*", "Avoid SELECT *, specify needed columns"),
+        (r"NOT IN", "Consider using NOT EXISTS for better performance"),
+        (r"OR\s+\w+\s*=", "Multiple ORs may prevent index usage, consider UNION"),
+        (r'LIKE\s+[\'"]%', "Leading wildcard prevents index usage"),
+        (r"!=|<>", "Not-equal operators may prevent index usage"),
     ]
 
-    def __init__(self, connection_alias: str = 'default'):
+    def __init__(self, connection_alias: str = "default"):
         self.alias = connection_alias
         self._slow_queries: list[QueryAnalysis] = []
         self._query_stats: dict[str, dict] = {}
@@ -340,14 +347,14 @@ class QueryAnalyzer:
         # Parse explain result
         analysis = QueryAnalysis(
             query=query,
-            execution_time_ms=explain_result.get('execution_time', 0),
-            rows_examined=explain_result.get('rows_examined', 0),
-            rows_returned=explain_result.get('rows_returned', 0),
-            index_used=explain_result.get('index_used', False),
-            index_name=explain_result.get('index_name'),
-            scan_type=explain_result.get('scan_type', 'unknown'),
+            execution_time_ms=explain_result.get("execution_time", 0),
+            rows_examined=explain_result.get("rows_examined", 0),
+            rows_returned=explain_result.get("rows_returned", 0),
+            index_used=explain_result.get("index_used", False),
+            index_name=explain_result.get("index_name"),
+            scan_type=explain_result.get("scan_type", "unknown"),
             recommendations=recommendations,
-            explain_plan=explain_result.get('plan')
+            explain_plan=explain_result.get("plan"),
         )
 
         # Additional recommendations based on analysis
@@ -376,13 +383,14 @@ class QueryAnalyzer:
                 if result and len(result) > 0:
                     plan = result[0]
                     return {
-                        'execution_time': plan.get('Execution Time', 0),
-                        'rows_examined': plan.get('Plan', {}).get('Actual Rows', 0),
-                        'rows_returned': plan.get('Plan', {}).get('Actual Rows', 0),
-                        'index_used': 'Index' in plan.get('Plan', {}).get('Node Type', ''),
-                        'index_name': plan.get('Plan', {}).get('Index Name'),
-                        'scan_type': plan.get('Plan', {}).get('Node Type', 'unknown'),
-                        'plan': str(plan)
+                        "execution_time": plan.get("Execution Time", 0),
+                        "rows_examined": plan.get("Plan", {}).get("Actual Rows", 0),
+                        "rows_returned": plan.get("Plan", {}).get("Actual Rows", 0),
+                        "index_used": "Index"
+                        in plan.get("Plan", {}).get("Node Type", ""),
+                        "index_name": plan.get("Plan", {}).get("Index Name"),
+                        "scan_type": plan.get("Plan", {}).get("Node Type", "unknown"),
+                        "plan": str(plan),
                     }
         except Exception as e:
             logger.error(f"Error analyzing query: {e}")
@@ -396,7 +404,8 @@ class QueryAnalyzer:
         try:
             with connections[self.alias].cursor() as cursor:
                 # Get columns frequently used in WHERE clauses
-                cursor.execute("""
+                cursor.execute(
+                    """
                     SELECT
                         attname as column_name,
                         n_distinct,
@@ -404,16 +413,21 @@ class QueryAnalyzer:
                     FROM pg_stats
                     WHERE tablename = %s
                     ORDER BY n_distinct DESC
-                """, [table_name])
+                """,
+                    [table_name],
+                )
 
                 columns = cursor.fetchall()
 
                 # Get existing indexes
-                cursor.execute("""
+                cursor.execute(
+                    """
                     SELECT indexname, indexdef
                     FROM pg_indexes
                     WHERE tablename = %s
-                """, [table_name])
+                """,
+                    [table_name],
+                )
 
                 existing_indexes = {row[0]: row[1] for row in cursor.fetchall()}
 
@@ -441,11 +455,7 @@ class SlowQueryLogger:
         SLOW_QUERY_LOG_FILE = '/var/log/mycrm/slow_queries.log'
     """
 
-    def __init__(
-        self,
-        threshold_ms: float = 100,
-        log_file: str | None = None
-    ):
+    def __init__(self, threshold_ms: float = 100, log_file: str | None = None):
         self.threshold_ms = threshold_ms
         self.log_file = log_file
         self._queries: list[dict] = []
@@ -456,16 +466,16 @@ class SlowQueryLogger:
         query: str,
         duration_ms: float,
         params: tuple | None = None,
-        stack_trace: str | None = None
+        stack_trace: str | None = None,
     ):
         """Log a query if it exceeds threshold."""
         if duration_ms >= self.threshold_ms:
             entry = {
-                'timestamp': datetime.now().isoformat(),
-                'query': query,
-                'duration_ms': duration_ms,
-                'params': str(params) if params else None,
-                'stack_trace': stack_trace
+                "timestamp": datetime.now().isoformat(),
+                "query": query,
+                "duration_ms": duration_ms,
+                "params": str(params) if params else None,
+                "stack_trace": stack_trace,
             }
 
             with self._lock:
@@ -487,39 +497,38 @@ class SlowQueryLogger:
         """Write slow query to log file."""
         try:
             import json
-            with open(self.log_file, 'a') as f:
-                f.write(json.dumps(entry) + '\n')
+
+            with open(self.log_file, "a") as f:
+                f.write(json.dumps(entry) + "\n")
         except Exception as e:
             logger.error(f"Error writing to slow query log: {e}")
 
     def get_slow_queries(
-        self,
-        limit: int = 100,
-        min_duration_ms: float | None = None
+        self, limit: int = 100, min_duration_ms: float | None = None
     ) -> list[dict]:
         """Get recent slow queries."""
         with self._lock:
             queries = self._queries.copy()
 
         if min_duration_ms:
-            queries = [q for q in queries if q['duration_ms'] >= min_duration_ms]
+            queries = [q for q in queries if q["duration_ms"] >= min_duration_ms]
 
-        return sorted(queries, key=lambda x: -x['duration_ms'])[:limit]
+        return sorted(queries, key=lambda x: -x["duration_ms"])[:limit]
 
     def get_query_stats(self) -> dict:
         """Get slow query statistics."""
         with self._lock:
             if not self._queries:
-                return {'count': 0}
+                return {"count": 0}
 
-            durations = [q['duration_ms'] for q in self._queries]
+            durations = [q["duration_ms"] for q in self._queries]
 
             return {
-                'count': len(self._queries),
-                'avg_duration_ms': sum(durations) / len(durations),
-                'max_duration_ms': max(durations),
-                'min_duration_ms': min(durations),
-                'total_time_ms': sum(durations)
+                "count": len(self._queries),
+                "avg_duration_ms": sum(durations) / len(durations),
+                "max_duration_ms": max(durations),
+                "min_duration_ms": min(durations),
+                "total_time_ms": sum(durations),
             }
 
 
@@ -527,8 +536,10 @@ class SlowQueryLogger:
 # Table Partitioning Helper
 # =============================================================================
 
+
 class PartitionType(Enum):
     """Partition types."""
+
     RANGE = "RANGE"
     LIST = "LIST"
     HASH = "HASH"
@@ -537,6 +548,7 @@ class PartitionType(Enum):
 @dataclass
 class PartitionConfig:
     """Configuration for table partitioning."""
+
     table_name: str
     partition_column: str
     partition_type: PartitionType
@@ -567,20 +579,20 @@ class PartitionManager:
         manager.maintain_partitions('activity_log')
     """
 
-    def __init__(self, connection_alias: str = 'default'):
+    def __init__(self, connection_alias: str = "default"):
         self.alias = connection_alias
 
     def create_partitioned_table(
         self,
         config: PartitionConfig,
         columns: list[str],
-        primary_key: str | None = None
+        primary_key: str | None = None,
     ) -> bool:
         """Create a partitioned table."""
         try:
             with connections[self.alias].cursor() as cursor:
                 # Build column definitions
-                cols_sql = ', '.join(columns)
+                cols_sql = ", ".join(columns)
 
                 # Build partition clause
                 partition_clause = f"PARTITION BY {config.partition_type.value} ({config.partition_column})"
@@ -588,7 +600,9 @@ class PartitionManager:
                 # Add primary key if specified (must include partition column)
                 pk_clause = ""
                 if primary_key:
-                    pk_clause = f", PRIMARY KEY ({primary_key}, {config.partition_column})"
+                    pk_clause = (
+                        f", PRIMARY KEY ({primary_key}, {config.partition_column})"
+                    )
 
                 sql = f"""
                     CREATE TABLE IF NOT EXISTS {config.table_name} (
@@ -618,19 +632,23 @@ class PartitionManager:
 
         now = datetime.now()
 
-        if config.partition_interval == 'month':
+        if config.partition_interval == "month":
             delta = relativedelta(months=1)
-            format_str = '%Y_%m'
-        elif config.partition_interval == 'year':
+            format_str = "%Y_%m"
+        elif config.partition_interval == "year":
             delta = relativedelta(years=1)
-            format_str = '%Y'
+            format_str = "%Y"
         else:  # day
             delta = timedelta(days=1)
-            format_str = '%Y_%m_%d'
+            format_str = "%Y_%m_%d"
 
         # Create partitions for past and future
-        start = now - (delta * 3 if hasattr(delta, '__mul__') else relativedelta(months=3))
-        end = now + (delta * 3 if hasattr(delta, '__mul__') else relativedelta(months=3))
+        start = now - (
+            delta * 3 if hasattr(delta, "__mul__") else relativedelta(months=3)
+        )
+        end = now + (
+            delta * 3 if hasattr(delta, "__mul__") else relativedelta(months=3)
+        )
 
         current = start
         while current < end:
@@ -648,7 +666,7 @@ class PartitionManager:
                 cursor.execute(sql)
                 logger.info(f"Created partition: {partition_name}")
             except Exception as e:
-                if 'already exists' not in str(e).lower():
+                if "already exists" not in str(e).lower():
                     logger.error(f"Error creating partition {partition_name}: {e}")
 
             current = next_period
@@ -670,7 +688,7 @@ class PartitionManager:
                 cursor.execute(sql)
                 logger.info(f"Created hash partition: {partition_name}")
             except Exception as e:
-                if 'already exists' not in str(e).lower():
+                if "already exists" not in str(e).lower():
                     logger.error(f"Error creating partition {partition_name}: {e}")
 
     def maintain_partitions(self, table_name: str):
@@ -681,7 +699,8 @@ class PartitionManager:
         try:
             with connections[self.alias].cursor() as cursor:
                 # Get partition info
-                cursor.execute("""
+                cursor.execute(
+                    """
                     SELECT
                         child.relname as partition_name,
                         pg_get_expr(child.relpartbound, child.oid) as partition_range
@@ -690,7 +709,9 @@ class PartitionManager:
                     JOIN pg_class child ON pg_inherits.inhrelid = child.oid
                     WHERE parent.relname = %s
                     ORDER BY child.relname
-                """, [table_name])
+                """,
+                    [table_name],
+                )
 
                 partitions = cursor.fetchall()
                 logger.info(f"Found {len(partitions)} partitions for {table_name}")
@@ -700,11 +721,7 @@ class PartitionManager:
         except Exception as e:
             logger.error(f"Error maintaining partitions for {table_name}: {e}")
 
-    def drop_old_partitions(
-        self,
-        table_name: str,
-        retention_days: int
-    ) -> int:
+    def drop_old_partitions(self, table_name: str, retention_days: int) -> int:
         """Drop partitions older than retention period."""
         dropped = 0
         cutoff = datetime.now() - timedelta(days=retention_days)
@@ -712,13 +729,16 @@ class PartitionManager:
         try:
             with connections[self.alias].cursor() as cursor:
                 # Find old partitions
-                cursor.execute("""
+                cursor.execute(
+                    """
                     SELECT child.relname as partition_name
                     FROM pg_inherits
                     JOIN pg_class parent ON pg_inherits.inhparent = parent.oid
                     JOIN pg_class child ON pg_inherits.inhrelid = child.oid
                     WHERE parent.relname = %s
-                """, [table_name])
+                """,
+                    [table_name],
+                )
 
                 for (partition_name,) in cursor.fetchall():
                     # Extract date from partition name
@@ -750,8 +770,10 @@ class PartitionManager:
 # Query Decorator and Context Manager
 # =============================================================================
 
+
 def log_slow_queries(threshold_ms: float = 100):
     """Decorator to log slow database queries."""
+
     def decorator(func: Callable[..., T]) -> Callable[..., T]:
         @wraps(func)
         def wrapper(*args, **kwargs) -> T:
@@ -764,7 +786,9 @@ def log_slow_queries(threshold_ms: float = 100):
                     logger.warning(
                         f"Slow function {func.__name__} took {duration_ms:.2f}ms"
                     )
+
         return wrapper
+
     return decorator
 
 
@@ -785,7 +809,9 @@ class QueryOptimizer:
     """
 
     @staticmethod
-    def prefetch_related_for_serializer(queryset: QuerySet, serializer_class) -> QuerySet:
+    def prefetch_related_for_serializer(
+        queryset: QuerySet, serializer_class
+    ) -> QuerySet:
         """
         Automatically add prefetch_related based on serializer fields.
         Analyzes serializer to determine related fields to prefetch.
@@ -794,18 +820,20 @@ class QueryOptimizer:
         select_fields = []
 
         # Analyze serializer fields
-        if hasattr(serializer_class, 'Meta') and hasattr(serializer_class.Meta, 'model'):
+        if hasattr(serializer_class, "Meta") and hasattr(
+            serializer_class.Meta, "model"
+        ):
             model = serializer_class.Meta.model
 
             for field_name, _field in serializer_class().fields.items():
                 # Check if it's a relation field
                 if hasattr(model, field_name):
                     model_field = getattr(model, field_name, None)
-                    if model_field and hasattr(model_field, 'field'):
-                        related = getattr(model_field.field, 'related_model', None)
+                    if model_field and hasattr(model_field, "field"):
+                        related = getattr(model_field.field, "related_model", None)
                         if related:
                             # Determine if FK or M2M
-                            if hasattr(model_field, 'is_cached'):
+                            if hasattr(model_field, "is_cached"):
                                 select_fields.append(field_name)
                             else:
                                 prefetch_fields.append(field_name)
@@ -828,7 +856,7 @@ class QueryOptimizer:
         """
         start = 0
         while True:
-            chunk = list(queryset[start:start + chunk_size])
+            chunk = list(queryset[start : start + chunk_size])
             if not chunk:
                 break
             yield chunk
@@ -839,28 +867,29 @@ class QueryOptimizer:
 # Database Health Monitor
 # =============================================================================
 
+
 class DatabaseHealthMonitor:
     """
     Monitors database health and performance.
     """
 
-    def __init__(self, connection_alias: str = 'default'):
+    def __init__(self, connection_alias: str = "default"):
         self.alias = connection_alias
 
     def get_health_report(self) -> dict:
         """Generate comprehensive database health report."""
         report = {
-            'timestamp': datetime.now().isoformat(),
-            'connection': self._check_connection(),
-            'performance': self._get_performance_metrics(),
-            'storage': self._get_storage_metrics(),
-            'locks': self._get_lock_info(),
-            'replication': self._get_replication_status(),
-            'recommendations': []
+            "timestamp": datetime.now().isoformat(),
+            "connection": self._check_connection(),
+            "performance": self._get_performance_metrics(),
+            "storage": self._get_storage_metrics(),
+            "locks": self._get_lock_info(),
+            "replication": self._get_replication_status(),
+            "recommendations": [],
         }
 
         # Add recommendations based on metrics
-        report['recommendations'] = self._generate_recommendations(report)
+        report["recommendations"] = self._generate_recommendations(report)
 
         return report
 
@@ -872,15 +901,9 @@ class DatabaseHealthMonitor:
                 cursor.execute("SELECT 1")
             latency_ms = (time.time() - start) * 1000
 
-            return {
-                'status': 'healthy',
-                'latency_ms': latency_ms
-            }
+            return {"status": "healthy", "latency_ms": latency_ms}
         except Exception as e:
-            return {
-                'status': 'unhealthy',
-                'error': str(e)
-            }
+            return {"status": "unhealthy", "error": str(e)}
 
     def _get_performance_metrics(self) -> dict:
         """Get database performance metrics."""
@@ -909,13 +932,13 @@ class DatabaseHealthMonitor:
                 db_stats = cursor.fetchone()
 
                 return {
-                    'cache_hit_ratio': float(cache_hit_ratio),
-                    'transactions_committed': db_stats[0] if db_stats else 0,
-                    'transactions_rolled_back': db_stats[1] if db_stats else 0,
-                    'blocks_read': db_stats[2] if db_stats else 0,
-                    'blocks_hit': db_stats[3] if db_stats else 0,
-                    'temp_files': db_stats[4] if db_stats else 0,
-                    'temp_bytes': db_stats[5] if db_stats else 0
+                    "cache_hit_ratio": float(cache_hit_ratio),
+                    "transactions_committed": db_stats[0] if db_stats else 0,
+                    "transactions_rolled_back": db_stats[1] if db_stats else 0,
+                    "blocks_read": db_stats[2] if db_stats else 0,
+                    "blocks_hit": db_stats[3] if db_stats else 0,
+                    "temp_files": db_stats[4] if db_stats else 0,
+                    "temp_bytes": db_stats[5] if db_stats else 0,
                 }
         except Exception as e:
             logger.error(f"Error getting performance metrics: {e}")
@@ -941,14 +964,13 @@ class DatabaseHealthMonitor:
                     LIMIT 10
                 """)
                 top_tables = [
-                    {'table': row[0], 'size_bytes': row[1]}
-                    for row in cursor.fetchall()
+                    {"table": row[0], "size_bytes": row[1]} for row in cursor.fetchall()
                 ]
 
                 return {
-                    'database_size_bytes': db_size,
-                    'database_size_human': self._human_size(db_size),
-                    'top_tables': top_tables
+                    "database_size_bytes": db_size,
+                    "database_size_human": self._human_size(db_size),
+                    "top_tables": top_tables,
                 }
         except Exception as e:
             logger.error(f"Error getting storage metrics: {e}")
@@ -967,8 +989,8 @@ class DatabaseHealthMonitor:
                 result = cursor.fetchone()
 
                 return {
-                    'total_locks': result[0] if result else 0,
-                    'waiting_locks': result[1] if result else 0
+                    "total_locks": result[0] if result else 0,
+                    "waiting_locks": result[1] if result else 0,
                 }
         except Exception as e:
             logger.error(f"Error getting lock info: {e}")
@@ -990,40 +1012,37 @@ class DatabaseHealthMonitor:
                 """)
                 replicas = [
                     {
-                        'address': str(row[0]),
-                        'state': row[1],
-                        'sent_lsn': str(row[2]),
-                        'replay_lsn': str(row[5])
+                        "address": str(row[0]),
+                        "state": row[1],
+                        "sent_lsn": str(row[2]),
+                        "replay_lsn": str(row[5]),
                     }
                     for row in cursor.fetchall()
                 ]
 
-                return {
-                    'is_primary': len(replicas) > 0,
-                    'replicas': replicas
-                }
+                return {"is_primary": len(replicas) > 0, "replicas": replicas}
         except Exception:
-            return {'is_primary': None, 'replicas': []}
+            return {"is_primary": None, "replicas": []}
 
     def _generate_recommendations(self, report: dict) -> list[str]:
         """Generate recommendations based on metrics."""
         recommendations = []
 
-        perf = report.get('performance', {})
-        if perf.get('cache_hit_ratio', 1) < 0.95:
+        perf = report.get("performance", {})
+        if perf.get("cache_hit_ratio", 1) < 0.95:
             recommendations.append(
                 f"Cache hit ratio is {perf['cache_hit_ratio']:.2%}. "
                 "Consider increasing shared_buffers."
             )
 
-        if perf.get('temp_files', 0) > 0:
+        if perf.get("temp_files", 0) > 0:
             recommendations.append(
                 f"Database created {perf['temp_files']} temp files. "
                 "Consider increasing work_mem."
             )
 
-        locks = report.get('locks', {})
-        if locks.get('waiting_locks', 0) > 10:
+        locks = report.get("locks", {})
+        if locks.get("waiting_locks", 0) > 10:
             recommendations.append(
                 f"High lock contention: {locks['waiting_locks']} waiting locks. "
                 "Review long-running transactions."
@@ -1034,7 +1053,7 @@ class DatabaseHealthMonitor:
     @staticmethod
     def _human_size(size_bytes: int) -> str:
         """Convert bytes to human-readable format."""
-        for unit in ['B', 'KB', 'MB', 'GB', 'TB']:
+        for unit in ["B", "KB", "MB", "GB", "TB"]:
             if abs(size_bytes) < 1024:
                 return f"{size_bytes:.2f} {unit}"
             size_bytes /= 1024

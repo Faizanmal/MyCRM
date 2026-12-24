@@ -10,34 +10,49 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        ('contact_management', '0001_initial'),
+        ("contact_management", "0001_initial"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='contact',
-            name='assigned_to',
-            field=models.ForeignKey(blank=True, on_delete=django.db.models.deletion.SET_NULL, related_name='assigned_contacts', to=settings.AUTH_USER_MODEL),
+            model_name="contact",
+            name="assigned_to",
+            field=models.ForeignKey(
+                blank=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name="assigned_contacts",
+                to=settings.AUTH_USER_MODEL,
+            ),
         ),
         migrations.AddField(
-            model_name='contact',
-            name='created_by',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.SET_NULL, related_name='created_contacts', to=settings.AUTH_USER_MODEL),
+            model_name="contact",
+            name="created_by",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name="created_contacts",
+                to=settings.AUTH_USER_MODEL,
+            ),
         ),
         migrations.AddField(
-            model_name='contactgroup',
-            name='contacts',
-            field=models.ManyToManyField(blank=True, related_name='groups', to='contact_management.contact'),
+            model_name="contactgroup",
+            name="contacts",
+            field=models.ManyToManyField(
+                blank=True, related_name="groups", to="contact_management.contact"
+            ),
         ),
         migrations.AddField(
-            model_name='contactgroup',
-            name='created_by',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to=settings.AUTH_USER_MODEL),
+            model_name="contactgroup",
+            name="created_by",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE, to=settings.AUTH_USER_MODEL
+            ),
         ),
         migrations.AddField(
-            model_name='contactimport',
-            name='created_by',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to=settings.AUTH_USER_MODEL),
+            model_name="contactimport",
+            name="created_by",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE, to=settings.AUTH_USER_MODEL
+            ),
         ),
     ]

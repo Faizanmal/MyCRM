@@ -2,6 +2,7 @@
 Sensitive Data Masking Logging Filter
 Prevents secrets, keys, passwords, and tokens from leaking into logs.
 """
+
 import logging
 import re
 
@@ -38,7 +39,7 @@ class SensitiveDataFilter(logging.Filter):
     @classmethod
     def mask_message(cls, message: str) -> str:
         for pattern in SENSITIVE_PATTERNS:
-            message = pattern.sub(r'\1\2[REDACTED]\2', message)
+            message = pattern.sub(r"\1\2[REDACTED]\2", message)
         return message
 
     @classmethod

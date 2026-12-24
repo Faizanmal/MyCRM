@@ -47,16 +47,13 @@ class BulkOperationService:
         queryset,
         ids: list[int],
         update_data: dict[str, Any],
-        allowed_fields: list[str]
+        allowed_fields: list[str],
     ) -> dict[str, Any]:
         """
         Perform bulk update on objects.
         """
         # Filter to only allowed fields
-        sanitized_data = {
-            k: v for k, v in update_data.items()
-            if k in allowed_fields
-        }
+        sanitized_data = {k: v for k, v in update_data.items() if k in allowed_fields}
 
         if not sanitized_data:
             raise ValueError("No valid fields to update")
@@ -67,11 +64,13 @@ class BulkOperationService:
             raise ValueError("No valid objects found")
 
         # Perform update
-        count = queryset.filter(id__in=[obj.id for obj in objects]).update(**sanitized_data)
+        count = queryset.filter(id__in=[obj.id for obj in objects]).update(
+            **sanitized_data
+        )
 
         return {
-            'updated': count,
-            'missing_ids': missing_ids,
+            "updated": count,
+            "missing_ids": missing_ids,
         }
 
     @classmethod
@@ -88,8 +87,8 @@ class BulkOperationService:
         count = queryset.filter(id__in=[obj.id for obj in objects]).delete()[0]
 
         return {
-            'deleted': count,
-            'missing_ids': missing_ids,
+            "deleted": count,
+            "missing_ids": missing_ids,
         }
 
     @classmethod
@@ -99,12 +98,13 @@ class BulkOperationService:
         queryset,
         ids: list[int],
         assignee_id: int,
-        assignee_field: str = 'assigned_to'
+        assignee_field: str = "assigned_to",
     ) -> dict[str, Any]:
         """
         Bulk assign objects to a user.
         """
         from django.contrib.auth import get_user_model
+
         User = get_user_model()
 
         try:
@@ -122,220 +122,225 @@ class BulkOperationService:
         )
 
         return {
-            'assigned': count,
-            'assignee': assignee.get_full_name() or assignee.username,
-            'missing_ids': missing_ids,
+            "assigned": count,
+            "assignee": assignee.get_full_name() or assignee.username,
+            "missing_ids": missing_ids,
         }
 
 
-@api_view(['POST'])
+@api_view(["POST"])
 @permission_classes([IsAuthenticated])
 def bulk_update_leads(request):
     """Bulk update leads."""
     try:
         from lead_management.models import Lead
 
-        ids = request.data.get('ids', [])
-        update_data = request.data.get('data', {})
+        ids = request.data.get("ids", [])
+        update_data = request.data.get("data", {})
 
         if not ids:
-            return Response({
-                'success': False,
-                'message': 'No IDs provided'
-            }, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"success": False, "message": "No IDs provided"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         # Get user's accessible leads
         queryset = Lead.objects.filter(created_by=request.user)
 
         # Allowed fields for bulk update
-        allowed_fields = ['status', 'source', 'assigned_to', 'score']
+        allowed_fields = ["status", "source", "assigned_to", "score"]
 
         result = BulkOperationService.bulk_update(
             queryset, ids, update_data, allowed_fields
         )
 
-        return Response({
-            'success': True,
-            'message': f"Updated {result['updated']} leads",
-            'data': result
-        })
+        return Response(
+            {
+                "success": True,
+                "message": f"Updated {result['updated']} leads",
+                "data": result,
+            }
+        )
 
     except ValueError as e:
-        return Response({
-            'success': False,
-            'message': str(e)
-        }, status=status.HTTP_400_BAD_REQUEST)
+        return Response(
+            {"success": False, "message": str(e)}, status=status.HTTP_400_BAD_REQUEST
+        )
     except Exception as e:
         logger.error(f"Bulk update leads error: {e}")
-        return Response({
-            'success': False,
-            'message': 'An error occurred'
-        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        return Response(
+            {"success": False, "message": "An error occurred"},
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        )
 
 
-@api_view(['POST'])
+@api_view(["POST"])
 @permission_classes([IsAuthenticated])
 def bulk_delete_leads(request):
     """Bulk delete leads."""
     try:
         from lead_management.models import Lead
 
-        ids = request.data.get('ids', [])
+        ids = request.data.get("ids", [])
 
         if not ids:
-            return Response({
-                'success': False,
-                'message': 'No IDs provided'
-            }, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"success": False, "message": "No IDs provided"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         queryset = Lead.objects.filter(created_by=request.user)
         result = BulkOperationService.bulk_delete(queryset, ids)
 
-        return Response({
-            'success': True,
-            'message': f"Deleted {result['deleted']} leads",
-            'data': result
-        })
+        return Response(
+            {
+                "success": True,
+                "message": f"Deleted {result['deleted']} leads",
+                "data": result,
+            }
+        )
 
     except ValueError as e:
-        return Response({
-            'success': False,
-            'message': str(e)
-        }, status=status.HTTP_400_BAD_REQUEST)
+        return Response(
+            {"success": False, "message": str(e)}, status=status.HTTP_400_BAD_REQUEST
+        )
     except Exception as e:
         logger.error(f"Bulk delete leads error: {e}")
-        return Response({
-            'success': False,
-            'message': 'An error occurred'
-        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        return Response(
+            {"success": False, "message": "An error occurred"},
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        )
 
 
-@api_view(['POST'])
+@api_view(["POST"])
 @permission_classes([IsAuthenticated])
 def bulk_assign_leads(request):
     """Bulk assign leads to a user."""
     try:
         from lead_management.models import Lead
 
-        ids = request.data.get('ids', [])
-        assignee_id = request.data.get('assignee_id')
+        ids = request.data.get("ids", [])
+        assignee_id = request.data.get("assignee_id")
 
         if not ids:
-            return Response({
-                'success': False,
-                'message': 'No IDs provided'
-            }, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"success": False, "message": "No IDs provided"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         if not assignee_id:
-            return Response({
-                'success': False,
-                'message': 'No assignee provided'
-            }, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"success": False, "message": "No assignee provided"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         queryset = Lead.objects.filter(created_by=request.user)
         result = BulkOperationService.bulk_assign(
-            queryset, ids, assignee_id, 'assigned_to'
+            queryset, ids, assignee_id, "assigned_to"
         )
 
-        return Response({
-            'success': True,
-            'message': f"Assigned {result['assigned']} leads to {result['assignee']}",
-            'data': result
-        })
+        return Response(
+            {
+                "success": True,
+                "message": f"Assigned {result['assigned']} leads to {result['assignee']}",
+                "data": result,
+            }
+        )
 
     except ValueError as e:
-        return Response({
-            'success': False,
-            'message': str(e)
-        }, status=status.HTTP_400_BAD_REQUEST)
+        return Response(
+            {"success": False, "message": str(e)}, status=status.HTTP_400_BAD_REQUEST
+        )
     except Exception as e:
         logger.error(f"Bulk assign leads error: {e}")
-        return Response({
-            'success': False,
-            'message': 'An error occurred'
-        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        return Response(
+            {"success": False, "message": "An error occurred"},
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        )
 
 
-@api_view(['POST'])
+@api_view(["POST"])
 @permission_classes([IsAuthenticated])
 def bulk_update_tasks(request):
     """Bulk update tasks."""
     try:
         from task_management.models import Task
 
-        ids = request.data.get('ids', [])
-        update_data = request.data.get('data', {})
+        ids = request.data.get("ids", [])
+        update_data = request.data.get("data", {})
 
         if not ids:
-            return Response({
-                'success': False,
-                'message': 'No IDs provided'
-            }, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"success": False, "message": "No IDs provided"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         queryset = Task.objects.filter(created_by=request.user)
-        allowed_fields = ['status', 'priority', 'assigned_to', 'due_date']
+        allowed_fields = ["status", "priority", "assigned_to", "due_date"]
 
         result = BulkOperationService.bulk_update(
             queryset, ids, update_data, allowed_fields
         )
 
-        return Response({
-            'success': True,
-            'message': f"Updated {result['updated']} tasks",
-            'data': result
-        })
+        return Response(
+            {
+                "success": True,
+                "message": f"Updated {result['updated']} tasks",
+                "data": result,
+            }
+        )
 
     except ValueError as e:
-        return Response({
-            'success': False,
-            'message': str(e)
-        }, status=status.HTTP_400_BAD_REQUEST)
+        return Response(
+            {"success": False, "message": str(e)}, status=status.HTTP_400_BAD_REQUEST
+        )
     except Exception as e:
         logger.error(f"Bulk update tasks error: {e}")
-        return Response({
-            'success': False,
-            'message': 'An error occurred'
-        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        return Response(
+            {"success": False, "message": "An error occurred"},
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        )
 
 
-@api_view(['POST'])
+@api_view(["POST"])
 @permission_classes([IsAuthenticated])
 def bulk_complete_tasks(request):
     """Bulk mark tasks as complete."""
     try:
         from task_management.models import Task
 
-        ids = request.data.get('ids', [])
+        ids = request.data.get("ids", [])
 
         if not ids:
-            return Response({
-                'success': False,
-                'message': 'No IDs provided'
-            }, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"success": False, "message": "No IDs provided"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         queryset = Task.objects.filter(created_by=request.user)
 
         result = BulkOperationService.bulk_update(
-            queryset, ids, {'status': 'completed'}, ['status']
+            queryset, ids, {"status": "completed"}, ["status"]
         )
 
-        return Response({
-            'success': True,
-            'message': f"Completed {result['updated']} tasks",
-            'data': result
-        })
+        return Response(
+            {
+                "success": True,
+                "message": f"Completed {result['updated']} tasks",
+                "data": result,
+            }
+        )
 
     except ValueError as e:
-        return Response({
-            'success': False,
-            'message': str(e)
-        }, status=status.HTTP_400_BAD_REQUEST)
+        return Response(
+            {"success": False, "message": str(e)}, status=status.HTTP_400_BAD_REQUEST
+        )
     except Exception as e:
         logger.error(f"Bulk complete tasks error: {e}")
-        return Response({
-            'success': False,
-            'message': 'An error occurred'
-        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        return Response(
+            {"success": False, "message": "An error occurred"},
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        )
 
 
 # URL patterns to add to urls.py:

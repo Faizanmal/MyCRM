@@ -12,7 +12,7 @@ class IsCustomerAuthenticated(BasePermission):
     """
 
     def has_permission(self, request, view):
-        return hasattr(request, 'customer') and request.customer is not None
+        return hasattr(request, "customer") and request.customer is not None
 
 
 class IsCustomerVerified(BasePermission):
@@ -22,9 +22,9 @@ class IsCustomerVerified(BasePermission):
 
     def has_permission(self, request, view):
         return (
-            hasattr(request, 'customer') and
-            request.customer is not None and
-            request.customer.is_verified
+            hasattr(request, "customer")
+            and request.customer is not None
+            and request.customer.is_verified
         )
 
 
@@ -35,7 +35,7 @@ class IsPortalEnabled(BasePermission):
 
     def has_permission(self, request, view):
         return (
-            hasattr(request, 'customer') and
-            request.customer is not None and
-            request.customer.portal_access_enabled
+            hasattr(request, "customer")
+            and request.customer is not None
+            and request.customer.portal_access_enabled
         )

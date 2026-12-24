@@ -50,12 +50,12 @@ def extract_text_from_pdf(file_path):
         import PyPDF2
 
         text = []
-        with open(file_path, 'rb') as file:
+        with open(file_path, "rb") as file:
             pdf_reader = PyPDF2.PdfReader(file)
             for page in pdf_reader.pages:
                 text.append(page.extract_text())
 
-        return '\n'.join(text)
+        return "\n".join(text)
 
     except ImportError:
         logger.warning("PyPDF2 not installed. PDF text extraction skipped.")
@@ -85,7 +85,9 @@ def extract_text_from_image(file_path):
 
 
 @shared_task
-def generate_document_from_template(template_id, variables, entity_type, entity_id, user_id):
+def generate_document_from_template(
+    template_id, variables, entity_type, entity_id, user_id
+):
     """
     Generate a document from a template with variable substitution
     """
@@ -103,7 +105,7 @@ def generate_document_from_template(template_id, variables, entity_type, entity_
         user = User.objects.get(id=user_id)
 
         # Read template content
-        with template.file.open('r') as f:
+        with template.file.open("r") as f:
             content = f.read()
 
         # Get file size for audit
@@ -118,37 +120,40 @@ def generate_document_from_template(template_id, variables, entity_type, entity_
         filename = f"{template.name}_{entity_type}_{entity_id}.{template.file.name.split('.')[-1]}"
 
         document_data = {
-            'name': filename,
-            'category': template.template_type,
-            'uploaded_by': user,
-            'size': file_size,
+            "name": filename,
+            "category": template.template_type,
+            "uploaded_by": user,
+            "size": file_size,
         }
 
         # Set entity relationship with validation
-        if entity_type == 'lead':
+        if entity_type == "lead":
             from lead_management.models import Lead
+
             try:
                 Lead.objects.get(id=entity_id)
-                document_data['lead_id'] = entity_id
+                document_data["lead_id"] = entity_id
             except Lead.DoesNotExist:
                 pass
-        elif entity_type == 'contact':
+        elif entity_type == "contact":
             from contact_management.models import Contact
+
             try:
                 Contact.objects.get(id=entity_id)
-                document_data['contact_id'] = entity_id
+                document_data["contact_id"] = entity_id
             except Contact.DoesNotExist:
                 pass
-        elif entity_type == 'opportunity':
+        elif entity_type == "opportunity":
             from opportunity_management.models import Opportunity
+
             try:
                 Opportunity.objects.get(id=entity_id)
-                document_data['opportunity_id'] = entity_id
+                document_data["opportunity_id"] = entity_id
             except Opportunity.DoesNotExist:
                 pass
 
         document = Document.objects.create(**document_data)
-        document.file.save(filename, ContentFile(content.encode('utf-8')))
+        document.file.save(filename, ContentFile(content.encode("utf-8")))
 
         logger.info(f"Document generated from template {template_id}: {document.id}")
 
@@ -169,9 +174,7 @@ def cleanup_expired_shares():
 
     from .models import DocumentShare
 
-    expired_shares = DocumentShare.objects.filter(
-        expires_at__lt=timezone.now()
-    )
+    expired_shares = DocumentShare.objects.filter(expires_at__lt=timezone.now())
 
     count = expired_shares.count()
     expired_shares.delete()
@@ -189,16 +192,19 @@ def generate_document_analytics():
     from .models import Document
 
     analytics = {
-        'total_documents': Document.objects.count(),
-        'by_category': list(Document.objects.values('category').annotate(
-            count=Count('id')
-        )),
-        'total_downloads': Document.objects.aggregate(
-            total=Sum('download_count')
-        )['total'] or 0,
-        'most_downloaded': list(Document.objects.order_by('-download_count')[:10].values(
-            'id', 'name', 'download_count'
-        ))
+        "total_documents": Document.objects.count(),
+        "by_category": list(
+            Document.objects.values("category").annotate(count=Count("id"))
+        ),
+        "total_downloads": Document.objects.aggregate(total=Sum("download_count"))[
+            "total"
+        ]
+        or 0,
+        "most_downloaded": list(
+            Document.objects.order_by("-download_count")[:10].values(
+                "id", "name", "download_count"
+            )
+        ),
     }
 
     logger.info(f"Document analytics generated: {analytics}")

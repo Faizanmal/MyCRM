@@ -28,9 +28,10 @@ logger = logging.getLogger(__name__)
 @dataclass
 class HealthCheck:
     """Health check result."""
+
     name: str
     status: str  # 'healthy', 'degraded', 'unhealthy'
-    message: str = ''
+    message: str = ""
     latency_ms: float = 0
     details: dict[str, Any] = field(default_factory=dict)
 
@@ -46,22 +47,22 @@ class HealthChecker:
         start = time.time()
         try:
             with connection.cursor() as cursor:
-                cursor.execute('SELECT 1')
+                cursor.execute("SELECT 1")
                 cursor.fetchone()
             latency = (time.time() - start) * 1000
 
             return HealthCheck(
-                name='database',
-                status='healthy' if latency < 100 else 'degraded',
-                message='Database connection OK',
-                latency_ms=round(latency, 2)
+                name="database",
+                status="healthy" if latency < 100 else "degraded",
+                message="Database connection OK",
+                latency_ms=round(latency, 2),
             )
         except Exception as e:
             return HealthCheck(
-                name='database',
-                status='unhealthy',
-                message=f'Database error: {str(e)}',
-                latency_ms=(time.time() - start) * 1000
+                name="database",
+                status="unhealthy",
+                message=f"Database error: {str(e)}",
+                latency_ms=(time.time() - start) * 1000,
             )
 
     @classmethod
@@ -69,32 +70,32 @@ class HealthChecker:
         """Check cache connectivity (Redis)."""
         start = time.time()
         try:
-            test_key = '_health_check_test'
-            cache.set(test_key, 'ok', timeout=10)
+            test_key = "_health_check_test"
+            cache.set(test_key, "ok", timeout=10)
             result = cache.get(test_key)
             cache.delete(test_key)
             latency = (time.time() - start) * 1000
 
-            if result == 'ok':
+            if result == "ok":
                 return HealthCheck(
-                    name='cache',
-                    status='healthy' if latency < 50 else 'degraded',
-                    message='Cache connection OK',
-                    latency_ms=round(latency, 2)
+                    name="cache",
+                    status="healthy" if latency < 50 else "degraded",
+                    message="Cache connection OK",
+                    latency_ms=round(latency, 2),
                 )
             else:
                 return HealthCheck(
-                    name='cache',
-                    status='degraded',
-                    message='Cache read/write mismatch',
-                    latency_ms=round(latency, 2)
+                    name="cache",
+                    status="degraded",
+                    message="Cache read/write mismatch",
+                    latency_ms=round(latency, 2),
                 )
         except Exception as e:
             return HealthCheck(
-                name='cache',
-                status='unhealthy',
-                message=f'Cache error: {str(e)}',
-                latency_ms=(time.time() - start) * 1000
+                name="cache",
+                status="unhealthy",
+                message=f"Cache error: {str(e)}",
+                latency_ms=(time.time() - start) * 1000,
             )
 
     @classmethod
@@ -111,53 +112,51 @@ class HealthChecker:
             if stats:
                 worker_count = len(stats)
                 return HealthCheck(
-                    name='celery',
-                    status='healthy',
-                    message=f'{worker_count} worker(s) active',
+                    name="celery",
+                    status="healthy",
+                    message=f"{worker_count} worker(s) active",
                     latency_ms=round(latency, 2),
-                    details={'workers': list(stats.keys())}
+                    details={"workers": list(stats.keys())},
                 )
             else:
                 return HealthCheck(
-                    name='celery',
-                    status='degraded',
-                    message='No Celery workers found',
-                    latency_ms=round(latency, 2)
+                    name="celery",
+                    status="degraded",
+                    message="No Celery workers found",
+                    latency_ms=round(latency, 2),
                 )
         except Exception as e:
             return HealthCheck(
-                name='celery',
-                status='unhealthy',
-                message=f'Celery error: {str(e)}',
-                latency_ms=(time.time() - start) * 1000
+                name="celery",
+                status="unhealthy",
+                message=f"Celery error: {str(e)}",
+                latency_ms=(time.time() - start) * 1000,
             )
 
     @classmethod
     def check_disk_space(cls) -> HealthCheck:
         """Check available disk space."""
         try:
-            usage = psutil.disk_usage('/')
+            usage = psutil.disk_usage("/")
             percent_used = usage.percent
-            free_gb = usage.free / (1024 ** 3)
+            free_gb = usage.free / (1024**3)
 
             if percent_used > 90:
-                status = 'unhealthy'
+                status = "unhealthy"
             elif percent_used > 80:
-                status = 'degraded'
+                status = "degraded"
             else:
-                status = 'healthy'
+                status = "healthy"
 
             return HealthCheck(
-                name='disk',
+                name="disk",
                 status=status,
-                message=f'{percent_used}% used, {free_gb:.1f}GB free',
-                details={'percent_used': percent_used, 'free_gb': round(free_gb, 2)}
+                message=f"{percent_used}% used, {free_gb:.1f}GB free",
+                details={"percent_used": percent_used, "free_gb": round(free_gb, 2)},
             )
         except Exception as e:
             return HealthCheck(
-                name='disk',
-                status='unhealthy',
-                message=f'Disk check error: {str(e)}'
+                name="disk", status="unhealthy", message=f"Disk check error: {str(e)}"
             )
 
     @classmethod
@@ -166,26 +165,29 @@ class HealthChecker:
         try:
             memory = psutil.virtual_memory()
             percent_used = memory.percent
-            available_mb = memory.available / (1024 ** 2)
+            available_mb = memory.available / (1024**2)
 
             if percent_used > 95:
-                status = 'unhealthy'
+                status = "unhealthy"
             elif percent_used > 85:
-                status = 'degraded'
+                status = "degraded"
             else:
-                status = 'healthy'
+                status = "healthy"
 
             return HealthCheck(
-                name='memory',
+                name="memory",
                 status=status,
-                message=f'{percent_used}% used, {available_mb:.0f}MB available',
-                details={'percent_used': percent_used, 'available_mb': round(available_mb)}
+                message=f"{percent_used}% used, {available_mb:.0f}MB available",
+                details={
+                    "percent_used": percent_used,
+                    "available_mb": round(available_mb),
+                },
             )
         except Exception as e:
             return HealthCheck(
-                name='memory',
-                status='unhealthy',
-                message=f'Memory check error: {str(e)}'
+                name="memory",
+                status="unhealthy",
+                message=f"Memory check error: {str(e)}",
             )
 
     @classmethod
@@ -201,24 +203,25 @@ class HealthChecker:
 
         # Determine overall status
         statuses = [c.status for c in checks]
-        if 'unhealthy' in statuses:
-            overall_status = 'unhealthy'
-        elif 'degraded' in statuses:
-            overall_status = 'degraded'
+        if "unhealthy" in statuses:
+            overall_status = "unhealthy"
+        elif "degraded" in statuses:
+            overall_status = "degraded"
         else:
-            overall_status = 'healthy'
+            overall_status = "healthy"
 
         return {
-            'status': overall_status,
-            'timestamp': datetime.now().isoformat(),
-            'checks': {
+            "status": overall_status,
+            "timestamp": datetime.now().isoformat(),
+            "checks": {
                 c.name: {
-                    'status': c.status,
-                    'message': c.message,
-                    'latency_ms': c.latency_ms,
-                    'details': c.details
-                } for c in checks
-            }
+                    "status": c.status,
+                    "message": c.message,
+                    "latency_ms": c.latency_ms,
+                    "details": c.details,
+                }
+                for c in checks
+            },
         }
 
 
@@ -237,29 +240,28 @@ class MetricsCollector:
             cls._instance._histograms = {}
         return cls._instance
 
-    def increment(self, name: str, value: int = 1, labels: dict[str, str] | None = None) -> None:
+    def increment(
+        self, name: str, value: int = 1, labels: dict[str, str] | None = None
+    ) -> None:
         """Increment a counter."""
         key = self._get_key(name, labels)
         self._counters[key] = self._counters.get(key, 0) + value
 
-    def gauge(self, name: str, value: float, labels: dict[str, str] | None = None) -> None:
+    def gauge(
+        self, name: str, value: float, labels: dict[str, str] | None = None
+    ) -> None:
         """Set a gauge value."""
         key = self._get_key(name, labels)
-        self._metrics[key] = {
-            'type': 'gauge',
-            'value': value,
-            'timestamp': time.time()
-        }
+        self._metrics[key] = {"type": "gauge", "value": value, "timestamp": time.time()}
 
-    def histogram(self, name: str, value: float, labels: dict[str, str] | None = None) -> None:
+    def histogram(
+        self, name: str, value: float, labels: dict[str, str] | None = None
+    ) -> None:
         """Record a histogram value."""
         key = self._get_key(name, labels)
         if key not in self._histograms:
             self._histograms[key] = []
-        self._histograms[key].append({
-            'value': value,
-            'timestamp': time.time()
-        })
+        self._histograms[key].append({"value": value, "timestamp": time.time()})
 
         # Keep only last 1000 values
         if len(self._histograms[key]) > 1000:
@@ -268,8 +270,8 @@ class MetricsCollector:
     def _get_key(self, name: str, labels: dict[str, str] | None = None) -> str:
         """Generate metric key with labels."""
         if labels:
-            label_str = ','.join(f'{k}="{v}"' for k, v in sorted(labels.items()))
-            return f'{name}{{{label_str}}}'
+            label_str = ",".join(f'{k}="{v}"' for k, v in sorted(labels.items()))
+            return f"{name}{{{label_str}}}"
         return name
 
     def get_metrics(self) -> dict[str, Any]:
@@ -278,7 +280,7 @@ class MetricsCollector:
 
         # Counters
         for key, value in self._counters.items():
-            metrics[key] = {'type': 'counter', 'value': value}
+            metrics[key] = {"type": "counter", "value": value}
 
         # Gauges
         for key, data in self._metrics.items():
@@ -287,16 +289,20 @@ class MetricsCollector:
         # Histograms (compute percentiles)
         for key, values in self._histograms.items():
             if values:
-                sorted_values = sorted(v['value'] for v in values)
+                sorted_values = sorted(v["value"] for v in values)
                 count = len(sorted_values)
                 metrics[key] = {
-                    'type': 'histogram',
-                    'count': count,
-                    'sum': sum(sorted_values),
-                    'avg': sum(sorted_values) / count,
-                    'p50': sorted_values[int(count * 0.5)],
-                    'p95': sorted_values[int(count * 0.95)],
-                    'p99': sorted_values[int(count * 0.99)] if count > 100 else sorted_values[-1],
+                    "type": "histogram",
+                    "count": count,
+                    "sum": sum(sorted_values),
+                    "avg": sum(sorted_values) / count,
+                    "p50": sorted_values[int(count * 0.5)],
+                    "p95": sorted_values[int(count * 0.95)],
+                    "p99": (
+                        sorted_values[int(count * 0.99)]
+                        if count > 100
+                        else sorted_values[-1]
+                    ),
                 }
 
         return metrics
@@ -306,22 +312,28 @@ class MetricsCollector:
         lines = []
 
         for key, value in self._counters.items():
-            lines.append(f'{key} {value}')
+            lines.append(f"{key} {value}")
 
         for key, data in self._metrics.items():
             lines.append(f'{key} {data["value"]}')
 
         for key, values in self._histograms.items():
             if values:
-                sorted_values = sorted(v['value'] for v in values)
+                sorted_values = sorted(v["value"] for v in values)
                 count = len(sorted_values)
-                lines.append(f'{key}_count {count}')
-                lines.append(f'{key}_sum {sum(sorted_values)}')
-                lines.append(f'{key}{{quantile="0.5"}} {sorted_values[int(count * 0.5)]}')
-                lines.append(f'{key}{{quantile="0.95"}} {sorted_values[int(count * 0.95)]}')
-                lines.append(f'{key}{{quantile="0.99"}} {sorted_values[int(count * 0.99)] if count > 100 else sorted_values[-1]}')
+                lines.append(f"{key}_count {count}")
+                lines.append(f"{key}_sum {sum(sorted_values)}")
+                lines.append(
+                    f'{key}{{quantile="0.5"}} {sorted_values[int(count * 0.5)]}'
+                )
+                lines.append(
+                    f'{key}{{quantile="0.95"}} {sorted_values[int(count * 0.95)]}'
+                )
+                lines.append(
+                    f'{key}{{quantile="0.99"}} {sorted_values[int(count * 0.99)] if count > 100 else sorted_values[-1]}'
+                )
 
-        return '\n'.join(lines)
+        return "\n".join(lines)
 
 
 # Global metrics collector
@@ -330,13 +342,14 @@ metrics = MetricsCollector()
 
 def track_request_metrics(view_func):
     """Decorator to track request metrics."""
+
     @wraps(view_func)
     def wrapper(request, *args, **kwargs):
         start = time.time()
 
         try:
             response = view_func(request, *args, **kwargs)
-            status_code = getattr(response, 'status_code', 200)
+            status_code = getattr(response, "status_code", 200)
         except Exception:
             status_code = 500
             raise
@@ -344,59 +357,61 @@ def track_request_metrics(view_func):
             duration = (time.time() - start) * 1000
 
             labels = {
-                'method': request.method,
-                'endpoint': request.path[:50],
-                'status': str(status_code)
+                "method": request.method,
+                "endpoint": request.path[:50],
+                "status": str(status_code),
             }
 
-            metrics.increment('http_requests_total', labels=labels)
-            metrics.histogram('http_request_duration_ms', duration, labels=labels)
+            metrics.increment("http_requests_total", labels=labels)
+            metrics.histogram("http_request_duration_ms", duration, labels=labels)
 
         return response
+
     return wrapper
 
 
 # Health check views
-@api_view(['GET'])
+@api_view(["GET"])
 @permission_classes([AllowAny])
 def health_check(request: HttpRequest) -> JsonResponse:
     """Detailed health check endpoint."""
     result = HealthChecker.run_all_checks()
-    status_code = 200 if result['status'] == 'healthy' else 503
+    status_code = 200 if result["status"] == "healthy" else 503
     return JsonResponse(result, status=status_code)
 
 
-@api_view(['GET'])
+@api_view(["GET"])
 @permission_classes([AllowAny])
 def liveness_check(request: HttpRequest) -> JsonResponse:
     """Simple liveness check for Kubernetes."""
-    return JsonResponse({'status': 'ok'})
+    return JsonResponse({"status": "ok"})
 
 
-@api_view(['GET'])
+@api_view(["GET"])
 @permission_classes([AllowAny])
 def readiness_check(request: HttpRequest) -> JsonResponse:
     """Readiness check for Kubernetes."""
     db_check = HealthChecker.check_database()
 
-    if db_check.status == 'healthy':
-        return JsonResponse({'status': 'ready'})
+    if db_check.status == "healthy":
+        return JsonResponse({"status": "ready"})
     else:
-        return JsonResponse({'status': 'not_ready', 'reason': db_check.message}, status=503)
+        return JsonResponse(
+            {"status": "not_ready", "reason": db_check.message}, status=503
+        )
 
 
-@api_view(['GET'])
+@api_view(["GET"])
 @permission_classes([AllowAny])
 def metrics_endpoint(request: HttpRequest) -> JsonResponse:
     """Expose Prometheus metrics."""
     from django.http import HttpResponse
 
-    prometheus_format = request.GET.get('format') == 'prometheus'
+    prometheus_format = request.GET.get("format") == "prometheus"
 
     if prometheus_format:
         return HttpResponse(
-            metrics.export_prometheus(),
-            content_type='text/plain; version=0.0.4'
+            metrics.export_prometheus(), content_type="text/plain; version=0.0.4"
         )
     else:
         return JsonResponse(metrics.get_metrics())

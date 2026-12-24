@@ -6,23 +6,25 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('lead_management', '0005_lead_organization'),
+        ("lead_management", "0005_lead_organization"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='lead',
-            name='estimated_value',
-            field=models.DecimalField(blank=True, decimal_places=2, max_digits=12, null=True),
+            model_name="lead",
+            name="estimated_value",
+            field=models.DecimalField(
+                blank=True, decimal_places=2, max_digits=12, null=True
+            ),
         ),
         migrations.AlterField(
-            model_name='lead',
-            name='last_contact_date',
+            model_name="lead",
+            name="last_contact_date",
             field=models.DateTimeField(blank=True, null=True),
         ),
         migrations.AlterField(
-            model_name='lead',
-            name='next_follow_up',
+            model_name="lead",
+            name="next_follow_up",
             field=models.DateTimeField(blank=True, null=True),
         ),
     ]

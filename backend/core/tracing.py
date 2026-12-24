@@ -6,7 +6,7 @@ Provides distributed tracing across all services
 from django.conf import settings
 
 # Only initialize if OpenTelemetry is enabled
-OTEL_ENABLED = getattr(settings, 'OTEL_ENABLED', False)
+OTEL_ENABLED = getattr(settings, "OTEL_ENABLED", False)
 
 if OTEL_ENABLED:
     from opentelemetry import trace
@@ -23,19 +23,25 @@ if OTEL_ENABLED:
         """Initialize OpenTelemetry tracer"""
 
         # Create resource with service information
-        resource = Resource.create({
-            SERVICE_NAME: getattr(settings, 'OTEL_SERVICE_NAME', 'mycrm-backend'),
-            SERVICE_VERSION: getattr(settings, 'VERSION', '1.0.0'),
-            "deployment.environment": "production" if not settings.DEBUG else "development"
-        })
+        resource = Resource.create(
+            {
+                SERVICE_NAME: getattr(settings, "OTEL_SERVICE_NAME", "mycrm-backend"),
+                SERVICE_VERSION: getattr(settings, "VERSION", "1.0.0"),
+                "deployment.environment": (
+                    "production" if not settings.DEBUG else "development"
+                ),
+            }
+        )
 
         # Create tracer provider
         provider = TracerProvider(resource=resource)
 
         # Configure OTLP exporter
         otlp_exporter = OTLPSpanExporter(
-            endpoint=getattr(settings, 'OTEL_EXPORTER_OTLP_ENDPOINT', 'http://localhost:4317'),
-            insecure=True  # Use insecure for local development
+            endpoint=getattr(
+                settings, "OTEL_EXPORTER_OTLP_ENDPOINT", "http://localhost:4317"
+            ),
+            insecure=True,  # Use insecure for local development
         )
 
         # Add span processor

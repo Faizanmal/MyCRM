@@ -2,26 +2,27 @@
 Audit Utilities
 Credential redaction, canonical serialization, and cryptographic hashing.
 """
+
 import hashlib
 import json
 import re
 
 SENSITIVE_KEY_PATTERN = re.compile(
-    r'(password|passwd|token|secret|api[_-]?key|access[_-]?token|auth|authorization|'
-    r'private[_-]?key|credit[_-]?card|cvv|ssn|encryption[_-]?key|salt|hash)',
-    re.IGNORECASE
+    r"(password|passwd|token|secret|api[_-]?key|access[_-]?token|auth|authorization|"
+    r"private[_-]?key|credit[_-]?card|cvv|ssn|encryption[_-]?key|salt|hash)",
+    re.IGNORECASE,
 )
 
 SENSITIVE_VAL_PATTERN = re.compile(
-    r'(Bearer\s+[a-zA-Z0-9_\-\.]+|'
-    r'sk-[a-zA-Z0-9]{20,}|'
-    r'ghp_[a-zA-Z0-9]{20,}|'
-    r'AKIA[0-9A-Z]{16}|'
-    r'(?:[0-9]{4}[- ]?){3}[0-9]{4})',
-    re.IGNORECASE
+    r"(Bearer\s+[a-zA-Z0-9_\-\.]+|"
+    r"sk-[a-zA-Z0-9]{20,}|"
+    r"ghp_[a-zA-Z0-9]{20,}|"
+    r"AKIA[0-9A-Z]{16}|"
+    r"(?:[0-9]{4}[- ]?){3}[0-9]{4})",
+    re.IGNORECASE,
 )
 
-REDACTED_MASK = '***REDACTED***'
+REDACTED_MASK = "***REDACTED***"
 
 
 def redact_sensitive_data(data):
@@ -91,4 +92,4 @@ def compute_audit_record_hash(
         f"{canonical_json_dump(new_values)}:"
         f"{canonical_json_dump(metadata or {})}"
     )
-    return hashlib.sha256(canonical_payload.encode('utf-8')).hexdigest()
+    return hashlib.sha256(canonical_payload.encode("utf-8")).hexdigest()

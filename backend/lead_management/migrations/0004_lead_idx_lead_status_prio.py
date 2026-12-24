@@ -7,13 +7,15 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('lead_management', '0003_alter_lead_assigned_to'),
+        ("lead_management", "0003_alter_lead_assigned_to"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
         migrations.AddIndex(
-            model_name='lead',
-            index=models.Index(fields=['status', 'priority'], name='idx_lead_status_prio'),
+            model_name="lead",
+            index=models.Index(
+                fields=["status", "priority"], name="idx_lead_status_prio"
+            ),
         ),
     ]

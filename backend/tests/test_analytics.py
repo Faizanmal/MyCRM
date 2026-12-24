@@ -30,11 +30,11 @@ def api_client():
 def test_user(db):
     """Create and return a test user."""
     user = User.objects.create_user(
-        username='analyticsuser',
-        email='analytics@example.com',
-        password='TestPass123!',
-        first_name='Analytics',
-        last_name='User'
+        username="analyticsuser",
+        email="analytics@example.com",
+        password="TestPass123!",
+        first_name="Analytics",
+        last_name="User",
     )
     return user
 
@@ -57,25 +57,25 @@ def sample_data(db, test_user):
     leads = []
     for i in range(10):
         lead = Lead.objects.create(
-            first_name=f'Lead{i}',
-            last_name=f'Test{i}',
-            email=f'lead{i}@example.com',
-            status='new' if i % 2 == 0 else 'qualified',
-            source='website',
-            created_by=test_user
+            first_name=f"Lead{i}",
+            last_name=f"Test{i}",
+            email=f"lead{i}@example.com",
+            status="new" if i % 2 == 0 else "qualified",
+            source="website",
+            created_by=test_user,
         )
         leads.append(lead)
 
     # Create opportunities
     opportunities = []
-    stages = ['prospecting', 'qualification', 'proposal', 'closed_won', 'closed_lost']
+    stages = ["prospecting", "qualification", "proposal", "closed_won", "closed_lost"]
     for i in range(10):
         opp = Opportunity.objects.create(
-            name=f'Deal{i}',
+            name=f"Deal{i}",
             value=Decimal(str((i + 1) * 10000)),
             stage=stages[i % len(stages)],
             probability=20 * (i % 5 + 1),
-            owner=test_user
+            owner=test_user,
         )
         opportunities.append(opp)
 
@@ -83,18 +83,18 @@ def sample_data(db, test_user):
     tasks = []
     for i in range(10):
         task = Task.objects.create(
-            title=f'Task{i}',
-            status='completed' if i % 2 == 0 else 'pending',
-            priority='high' if i % 3 == 0 else 'medium',
+            title=f"Task{i}",
+            status="completed" if i % 2 == 0 else "pending",
+            priority="high" if i % 3 == 0 else "medium",
             due_date=date.today() + timedelta(days=i - 5),
-            created_by=test_user
+            created_by=test_user,
         )
         tasks.append(task)
 
     return {
-        'leads': leads,
-        'opportunities': opportunities,
-        'tasks': tasks,
+        "leads": leads,
+        "opportunities": opportunities,
+        "tasks": tasks,
     }
 
 
@@ -104,29 +104,29 @@ class TestDashboardMetrics:
     @pytest.mark.django_db
     def test_get_dashboard_metrics(self, authenticated_client, sample_data):
         """Test getting dashboard metrics."""
-        url = reverse('core:analytics-dashboard')
+        url = reverse("core:analytics-dashboard")
         response = authenticated_client.get(url)
 
         assert response.status_code == status.HTTP_200_OK
-        assert response.data.get('success') is True
+        assert response.data.get("success") is True
 
-        data = response.data.get('data', {})
-        assert 'leads' in data
-        assert 'revenue' in data
+        data = response.data.get("data", {})
+        assert "leads" in data
+        assert "revenue" in data
 
     @pytest.mark.django_db
     def test_dashboard_metrics_with_period(self, authenticated_client, sample_data):
         """Test dashboard metrics with different periods."""
-        url = reverse('core:analytics-dashboard')
+        url = reverse("core:analytics-dashboard")
 
-        for period in ['today', 'week', 'month', 'quarter', 'year']:
-            response = authenticated_client.get(url, {'period': period})
+        for period in ["today", "week", "month", "quarter", "year"]:
+            response = authenticated_client.get(url, {"period": period})
             assert response.status_code == status.HTTP_200_OK
 
     @pytest.mark.django_db
     def test_dashboard_metrics_unauthenticated(self, api_client):
         """Test dashboard metrics requires authentication."""
-        url = reverse('core:analytics-dashboard')
+        url = reverse("core:analytics-dashboard")
         response = api_client.get(url)
 
         assert response.status_code == status.HTTP_401_UNAUTHORIZED
@@ -138,22 +138,22 @@ class TestRevenueAnalytics:
     @pytest.mark.django_db
     def test_get_revenue_analytics(self, authenticated_client, sample_data):
         """Test getting revenue analytics."""
-        url = reverse('core:analytics-revenue')
+        url = reverse("core:analytics-revenue")
         response = authenticated_client.get(url)
 
         assert response.status_code == status.HTTP_200_OK
-        assert response.data.get('success') is True
+        assert response.data.get("success") is True
 
-        data = response.data.get('data', {})
-        assert 'trend' in data
-        assert 'pipeline' in data
+        data = response.data.get("data", {})
+        assert "trend" in data
+        assert "pipeline" in data
 
     @pytest.mark.django_db
     def test_revenue_analytics_grouping(self, authenticated_client, sample_data):
         """Test revenue analytics with different grouping."""
-        url = reverse('core:analytics-revenue')
+        url = reverse("core:analytics-revenue")
 
-        response = authenticated_client.get(url, {'group_by': 'week'})
+        response = authenticated_client.get(url, {"group_by": "week"})
         assert response.status_code == status.HTTP_200_OK
 
 
@@ -163,25 +163,25 @@ class TestPipelineAnalytics:
     @pytest.mark.django_db
     def test_get_pipeline_analytics(self, authenticated_client, sample_data):
         """Test getting pipeline analytics."""
-        url = reverse('core:analytics-pipeline')
+        url = reverse("core:analytics-pipeline")
         response = authenticated_client.get(url)
 
         assert response.status_code == status.HTTP_200_OK
-        assert response.data.get('success') is True
+        assert response.data.get("success") is True
 
-        data = response.data.get('data', {})
-        assert 'stages' in data
-        assert 'metrics' in data
+        data = response.data.get("data", {})
+        assert "stages" in data
+        assert "metrics" in data
 
     @pytest.mark.django_db
     def test_pipeline_metrics_content(self, authenticated_client, sample_data):
         """Test pipeline metrics contains expected data."""
-        url = reverse('core:analytics-pipeline')
+        url = reverse("core:analytics-pipeline")
         response = authenticated_client.get(url)
 
-        metrics = response.data.get('data', {}).get('metrics', {})
-        assert 'conversionRate' in metrics
-        assert 'avgDealSize' in metrics
+        metrics = response.data.get("data", {}).get("metrics", {})
+        assert "conversionRate" in metrics
+        assert "avgDealSize" in metrics
 
 
 class TestActivityAnalytics:
@@ -190,14 +190,14 @@ class TestActivityAnalytics:
     @pytest.mark.django_db
     def test_get_activity_analytics(self, authenticated_client, sample_data):
         """Test getting activity analytics."""
-        url = reverse('core:analytics-activity')
+        url = reverse("core:analytics-activity")
         response = authenticated_client.get(url)
 
         assert response.status_code == status.HTTP_200_OK
-        assert response.data.get('success') is True
+        assert response.data.get("success") is True
 
-        data = response.data.get('data', {})
-        assert 'byStatus' in data or 'dailyActivity' in data
+        data = response.data.get("data", {})
+        assert "byStatus" in data or "dailyActivity" in data
 
 
 class TestTeamPerformance:
@@ -206,11 +206,11 @@ class TestTeamPerformance:
     @pytest.mark.django_db
     def test_get_team_performance(self, authenticated_client, sample_data):
         """Test getting team performance metrics."""
-        url = reverse('core:analytics-team')
+        url = reverse("core:analytics-team")
         response = authenticated_client.get(url)
 
         assert response.status_code == status.HTTP_200_OK
-        assert response.data.get('success') is True
+        assert response.data.get("success") is True
 
 
 class TestLeadSourceAnalytics:
@@ -219,12 +219,12 @@ class TestLeadSourceAnalytics:
     @pytest.mark.django_db
     def test_get_lead_source_analytics(self, authenticated_client, sample_data):
         """Test getting lead source analytics."""
-        url = reverse('core:analytics-lead-sources')
+        url = reverse("core:analytics-lead-sources")
         response = authenticated_client.get(url)
 
         assert response.status_code == status.HTTP_200_OK
-        assert response.data.get('success') is True
+        assert response.data.get("success") is True
 
         # Should return list of sources
-        data = response.data.get('data', [])
+        data = response.data.get("data", [])
         assert isinstance(data, list)

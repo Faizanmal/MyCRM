@@ -15,16 +15,17 @@ class DealRoom(TenantAwareModel):
     Secure collaboration space for deals/opportunities.
     Virtual rooms where teams can collaborate on specific deals.
     """
+
     STATUS_CHOICES = [
-        ('active', 'Active'),
-        ('archived', 'Archived'),
-        ('completed', 'Completed'),
+        ("active", "Active"),
+        ("archived", "Archived"),
+        ("completed", "Completed"),
     ]
 
     PRIVACY_CHOICES = [
-        ('private', 'Private - Invite Only'),
-        ('team', 'Team - All team members'),
-        ('public', 'Public - Organization wide'),
+        ("private", "Private - Invite Only"),
+        ("team", "Team - All team members"),
+        ("public", "Public - Organization wide"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -33,21 +34,21 @@ class DealRoom(TenantAwareModel):
 
     # Link to opportunity or custom deal
     opportunity = models.ForeignKey(
-        'opportunity_management.Opportunity',
+        "opportunity_management.Opportunity",
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='deal_rooms'
+        related_name="deal_rooms",
     )
 
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='active')
-    privacy = models.CharField(max_length=20, choices=PRIVACY_CHOICES, default='private')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="active")
+    privacy = models.CharField(
+        max_length=20, choices=PRIVACY_CHOICES, default="private"
+    )
 
     # Owner and participants
     owner = models.ForeignKey(
-        User,
-        on_delete=models.CASCADE,
-        related_name='owned_deal_rooms'
+        User, on_delete=models.CASCADE, related_name="owned_deal_rooms"
     )
 
     # Metadata
@@ -61,10 +62,10 @@ class DealRoom(TenantAwareModel):
     participant_count = models.PositiveIntegerField(default=0)
 
     class Meta:
-        ordering = ['-updated_at']
+        ordering = ["-updated_at"]
         indexes = [
-            models.Index(fields=['organization', 'status']),
-            models.Index(fields=['owner', 'status']),
+            models.Index(fields=["organization", "status"]),
+            models.Index(fields=["owner", "status"]),
         ]
 
     def __str__(self):
@@ -75,21 +76,20 @@ class DealRoomParticipant(TenantAwareModel):
     """
     Participants in a deal room with specific roles and permissions.
     """
+
     ROLE_CHOICES = [
-        ('owner', 'Owner'),
-        ('admin', 'Admin'),
-        ('contributor', 'Contributor'),
-        ('viewer', 'Viewer'),
+        ("owner", "Owner"),
+        ("admin", "Admin"),
+        ("contributor", "Contributor"),
+        ("viewer", "Viewer"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     deal_room = models.ForeignKey(
-        DealRoom,
-        on_delete=models.CASCADE,
-        related_name='participants'
+        DealRoom, on_delete=models.CASCADE, related_name="participants"
     )
     user = models.ForeignKey(User, on_delete=models.CASCADE)
-    role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='viewer')
+    role = models.CharField(max_length=20, choices=ROLE_CHOICES, default="viewer")
 
     # Permissions
     can_invite = models.BooleanField(default=False)
@@ -107,11 +107,11 @@ class DealRoomParticipant(TenantAwareModel):
     push_notifications = models.BooleanField(default=True)
 
     class Meta:
-        unique_together = [('deal_room', 'user')]
-        ordering = ['-joined_at']
+        unique_together = [("deal_room", "user")]
+        ordering = ["-joined_at"]
         indexes = [
-            models.Index(fields=['deal_room', 'is_active']),
-            models.Index(fields=['user', 'is_active']),
+            models.Index(fields=["deal_room", "is_active"]),
+            models.Index(fields=["user", "is_active"]),
         ]
 
     def __str__(self):
@@ -122,29 +122,27 @@ class Channel(TenantAwareModel):
     """
     Team messaging channel for real-time collaboration.
     """
+
     CHANNEL_TYPE_CHOICES = [
-        ('public', 'Public Channel'),
-        ('private', 'Private Channel'),
-        ('direct', 'Direct Message'),
-        ('group', 'Group Chat'),
+        ("public", "Public Channel"),
+        ("private", "Private Channel"),
+        ("direct", "Direct Message"),
+        ("group", "Group Chat"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField(max_length=200)
     description = models.TextField(blank=True)
-    channel_type = models.CharField(max_length=20, choices=CHANNEL_TYPE_CHOICES, default='public')
+    channel_type = models.CharField(
+        max_length=20, choices=CHANNEL_TYPE_CHOICES, default="public"
+    )
 
     # Creator and members
     created_by = models.ForeignKey(
-        User,
-        on_delete=models.SET_NULL,
-        null=True,
-        related_name='created_channels'
+        User, on_delete=models.SET_NULL, null=True, related_name="created_channels"
     )
     members = models.ManyToManyField(
-        User,
-        through='ChannelMembership',
-        related_name='channels'
+        User, through="ChannelMembership", related_name="channels"
     )
 
     # Settings
@@ -163,20 +161,21 @@ class Channel(TenantAwareModel):
     member_count = models.PositiveIntegerField(default=0)
 
     class Meta:
-        ordering = ['-updated_at']
+        ordering = ["-updated_at"]
         indexes = [
-            models.Index(fields=['organization', 'channel_type']),
-            models.Index(fields=['created_by', 'is_archived']),
+            models.Index(fields=["organization", "channel_type"]),
+            models.Index(fields=["created_by", "is_archived"]),
         ]
 
     def __str__(self):
-        return f"#{self.name}" if self.channel_type == 'public' else self.name
+        return f"#{self.name}" if self.channel_type == "public" else self.name
 
 
 class ChannelMembership(models.Model):
     """
     Tracks user membership in channels.
     """
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     channel = models.ForeignKey(Channel, on_delete=models.CASCADE)
     user = models.ForeignKey(User, on_delete=models.CASCADE)
@@ -193,8 +192,8 @@ class ChannelMembership(models.Model):
     can_invite = models.BooleanField(default=False)
 
     class Meta:
-        unique_together = [('channel', 'user')]
-        ordering = ['-joined_at']
+        unique_together = [("channel", "user")]
+        ordering = ["-joined_at"]
 
     def __str__(self):
         return f"{self.user.email} in {self.channel.name}"
@@ -204,11 +203,12 @@ class Message(TenantAwareModel):
     """
     Chat message in a channel or deal room.
     """
+
     MESSAGE_TYPE_CHOICES = [
-        ('text', 'Text Message'),
-        ('file', 'File Attachment'),
-        ('system', 'System Message'),
-        ('code', 'Code Snippet'),
+        ("text", "Text Message"),
+        ("file", "File Attachment"),
+        ("system", "System Message"),
+        ("code", "Code Snippet"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -219,33 +219,28 @@ class Message(TenantAwareModel):
         on_delete=models.CASCADE,
         null=True,
         blank=True,
-        related_name='messages'
+        related_name="messages",
     )
     deal_room = models.ForeignKey(
         DealRoom,
         on_delete=models.CASCADE,
         null=True,
         blank=True,
-        related_name='messages'
+        related_name="messages",
     )
 
     # Message content
     sender = models.ForeignKey(
-        User,
-        on_delete=models.SET_NULL,
-        null=True,
-        related_name='sent_messages'
+        User, on_delete=models.SET_NULL, null=True, related_name="sent_messages"
     )
-    message_type = models.CharField(max_length=20, choices=MESSAGE_TYPE_CHOICES, default='text')
+    message_type = models.CharField(
+        max_length=20, choices=MESSAGE_TYPE_CHOICES, default="text"
+    )
     content = models.TextField()
 
     # Threading
     parent_message = models.ForeignKey(
-        'self',
-        on_delete=models.CASCADE,
-        null=True,
-        blank=True,
-        related_name='replies'
+        "self", on_delete=models.CASCADE, null=True, blank=True, related_name="replies"
     )
     thread_reply_count = models.PositiveIntegerField(default=0)
 
@@ -253,7 +248,9 @@ class Message(TenantAwareModel):
     attachments = models.JSONField(default=list, blank=True)
 
     # Reactions and interactions
-    reactions = models.JSONField(default=dict, blank=True)  # {"👍": ["user_id1", "user_id2"]}
+    reactions = models.JSONField(
+        default=dict, blank=True
+    )  # {"👍": ["user_id1", "user_id2"]}
 
     # Metadata
     created_at = models.DateTimeField(auto_now_add=True)
@@ -268,49 +265,52 @@ class Message(TenantAwareModel):
 
     # Mentions
     mentioned_users = models.ManyToManyField(
-        User,
-        related_name='mentioned_in_messages',
-        blank=True
+        User, related_name="mentioned_in_messages", blank=True
     )
 
     class Meta:
-        ordering = ['created_at']
+        ordering = ["created_at"]
         indexes = [
-            models.Index(fields=['channel', 'created_at']),
-            models.Index(fields=['deal_room', 'created_at']),
-            models.Index(fields=['parent_message', 'created_at']),
-            models.Index(fields=['sender', 'created_at']),
+            models.Index(fields=["channel", "created_at"]),
+            models.Index(fields=["deal_room", "created_at"]),
+            models.Index(fields=["parent_message", "created_at"]),
+            models.Index(fields=["sender", "created_at"]),
         ]
 
     def __str__(self):
         location = self.channel.name if self.channel else self.deal_room.name
-        return f"Message by {self.sender.email if self.sender else 'System'} in {location}"
+        return (
+            f"Message by {self.sender.email if self.sender else 'System'} in {location}"
+        )
 
 
 class CollaborativeDocument(TenantAwareModel):
     """
     Document with collaboration features (versioning, comments, co-editing).
     """
+
     DOC_TYPE_CHOICES = [
-        ('document', 'Document'),
-        ('spreadsheet', 'Spreadsheet'),
-        ('presentation', 'Presentation'),
-        ('pdf', 'PDF'),
-        ('other', 'Other'),
+        ("document", "Document"),
+        ("spreadsheet", "Spreadsheet"),
+        ("presentation", "Presentation"),
+        ("pdf", "PDF"),
+        ("other", "Other"),
     ]
 
     STATUS_CHOICES = [
-        ('draft', 'Draft'),
-        ('review', 'In Review'),
-        ('approved', 'Approved'),
-        ('archived', 'Archived'),
+        ("draft", "Draft"),
+        ("review", "In Review"),
+        ("approved", "Approved"),
+        ("archived", "Archived"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     title = models.CharField(max_length=300)
     description = models.TextField(blank=True)
-    doc_type = models.CharField(max_length=20, choices=DOC_TYPE_CHOICES, default='document')
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='draft')
+    doc_type = models.CharField(
+        max_length=20, choices=DOC_TYPE_CHOICES, default="document"
+    )
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="draft")
 
     # File information
     file_path = models.CharField(max_length=500)
@@ -319,9 +319,7 @@ class CollaborativeDocument(TenantAwareModel):
 
     # Ownership and access
     owner = models.ForeignKey(
-        User,
-        on_delete=models.CASCADE,
-        related_name='collaboration_owned_documents'
+        User, on_delete=models.CASCADE, related_name="collaboration_owned_documents"
     )
 
     # Link to deal room if applicable
@@ -330,17 +328,17 @@ class CollaborativeDocument(TenantAwareModel):
         on_delete=models.CASCADE,
         null=True,
         blank=True,
-        related_name='documents'
+        related_name="documents",
     )
 
     # Versioning
     version = models.PositiveIntegerField(default=1)
     parent_version = models.ForeignKey(
-        'self',
+        "self",
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='versions'
+        related_name="versions",
     )
 
     # Collaboration settings
@@ -352,7 +350,7 @@ class CollaborativeDocument(TenantAwareModel):
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='collaboration_locked_documents'
+        related_name="collaboration_locked_documents",
     )
 
     # Metadata
@@ -365,11 +363,11 @@ class CollaborativeDocument(TenantAwareModel):
     comment_count = models.PositiveIntegerField(default=0)
 
     class Meta:
-        ordering = ['-updated_at']
+        ordering = ["-updated_at"]
         indexes = [
-            models.Index(fields=['organization', 'status']),
-            models.Index(fields=['owner', 'status']),
-            models.Index(fields=['deal_room', 'status']),
+            models.Index(fields=["organization", "status"]),
+            models.Index(fields=["owner", "status"]),
+            models.Index(fields=["deal_room", "status"]),
         ]
 
     def __str__(self):
@@ -380,16 +378,13 @@ class DocumentComment(TenantAwareModel):
     """
     Comments on collaborative documents.
     """
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     document = models.ForeignKey(
-        CollaborativeDocument,
-        on_delete=models.CASCADE,
-        related_name='comments'
+        CollaborativeDocument, on_delete=models.CASCADE, related_name="comments"
     )
     author = models.ForeignKey(
-        User,
-        on_delete=models.CASCADE,
-        related_name='collaboration_document_comments'
+        User, on_delete=models.CASCADE, related_name="collaboration_document_comments"
     )
 
     # Comment content
@@ -402,11 +397,7 @@ class DocumentComment(TenantAwareModel):
 
     # Threading
     parent_comment = models.ForeignKey(
-        'self',
-        on_delete=models.CASCADE,
-        null=True,
-        blank=True,
-        related_name='replies'
+        "self", on_delete=models.CASCADE, null=True, blank=True, related_name="replies"
     )
 
     # Status
@@ -416,7 +407,7 @@ class DocumentComment(TenantAwareModel):
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='collaboration_resolved_comments'
+        related_name="collaboration_resolved_comments",
     )
     resolved_at = models.DateTimeField(null=True, blank=True)
 
@@ -425,10 +416,10 @@ class DocumentComment(TenantAwareModel):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        ordering = ['created_at']
+        ordering = ["created_at"]
         indexes = [
-            models.Index(fields=['document', 'is_resolved']),
-            models.Index(fields=['author', 'created_at']),
+            models.Index(fields=["document", "is_resolved"]),
+            models.Index(fields=["author", "created_at"]),
         ]
 
     def __str__(self):
@@ -439,6 +430,7 @@ class ApprovalWorkflow(TenantAwareModel):
     """
     Configurable approval workflow template.
     """
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField(max_length=200)
     description = models.TextField(blank=True)
@@ -447,7 +439,7 @@ class ApprovalWorkflow(TenantAwareModel):
     is_active = models.BooleanField(default=True)
     is_sequential = models.BooleanField(
         default=True,
-        help_text='If True, steps execute in order. If False, all steps run in parallel.'
+        help_text="If True, steps execute in order. If False, all steps run in parallel.",
     )
 
     # Auto-start conditions
@@ -455,15 +447,12 @@ class ApprovalWorkflow(TenantAwareModel):
     trigger_conditions = models.JSONField(
         default=dict,
         blank=True,
-        help_text='Conditions to auto-start workflow: {"amount_gt": 10000, "status": "draft"}'
+        help_text='Conditions to auto-start workflow: {"amount_gt": 10000, "status": "draft"}',
     )
 
     # Creator
     created_by = models.ForeignKey(
-        User,
-        on_delete=models.SET_NULL,
-        null=True,
-        related_name='created_workflows'
+        User, on_delete=models.SET_NULL, null=True, related_name="created_workflows"
     )
 
     # Metadata
@@ -475,9 +464,9 @@ class ApprovalWorkflow(TenantAwareModel):
     completed_instances = models.PositiveIntegerField(default=0)
 
     class Meta:
-        ordering = ['-created_at']
+        ordering = ["-created_at"]
         indexes = [
-            models.Index(fields=['organization', 'is_active']),
+            models.Index(fields=["organization", "is_active"]),
         ]
 
     def __str__(self):
@@ -488,41 +477,37 @@ class ApprovalStep(TenantAwareModel):
     """
     Individual step in an approval workflow.
     """
+
     STEP_TYPE_CHOICES = [
-        ('approval', 'Approval Required'),
-        ('review', 'Review Only'),
-        ('notification', 'Notification'),
-        ('condition', 'Conditional Branch'),
+        ("approval", "Approval Required"),
+        ("review", "Review Only"),
+        ("notification", "Notification"),
+        ("condition", "Conditional Branch"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     workflow = models.ForeignKey(
-        ApprovalWorkflow,
-        on_delete=models.CASCADE,
-        related_name='steps'
+        ApprovalWorkflow, on_delete=models.CASCADE, related_name="steps"
     )
 
     name = models.CharField(max_length=200)
     description = models.TextField(blank=True)
-    step_type = models.CharField(max_length=20, choices=STEP_TYPE_CHOICES, default='approval')
+    step_type = models.CharField(
+        max_length=20, choices=STEP_TYPE_CHOICES, default="approval"
+    )
     order = models.PositiveIntegerField(default=0)
 
     # Approvers
-    approvers = models.ManyToManyField(
-        User,
-        related_name='approval_steps',
-        blank=True
-    )
+    approvers = models.ManyToManyField(User, related_name="approval_steps", blank=True)
     approver_count_required = models.PositiveIntegerField(
-        default=1,
-        help_text='Number of approvals required to pass this step'
+        default=1, help_text="Number of approvals required to pass this step"
     )
 
     # Conditions for conditional steps
     conditions = models.JSONField(
         default=dict,
         blank=True,
-        help_text='Conditions to execute this step: {"field": "amount", "operator": "gt", "value": 5000}'
+        help_text='Conditions to execute this step: {"field": "amount", "operator": "gt", "value": 5000}',
     )
 
     # Settings
@@ -531,21 +516,25 @@ class ApprovalStep(TenantAwareModel):
     timeout_hours = models.PositiveIntegerField(
         null=True,
         blank=True,
-        help_text='Auto-escalate or auto-approve after this many hours'
+        help_text="Auto-escalate or auto-approve after this many hours",
     )
 
     # Actions on timeout
     timeout_action = models.CharField(
         max_length=20,
-        choices=[('approve', 'Auto-Approve'), ('reject', 'Auto-Reject'), ('escalate', 'Escalate')],
-        default='escalate',
-        blank=True
+        choices=[
+            ("approve", "Auto-Approve"),
+            ("reject", "Auto-Reject"),
+            ("escalate", "Escalate"),
+        ],
+        default="escalate",
+        blank=True,
     )
 
     class Meta:
-        ordering = ['order']
+        ordering = ["order"]
         indexes = [
-            models.Index(fields=['workflow', 'order']),
+            models.Index(fields=["workflow", "order"]),
         ]
 
     def __str__(self):
@@ -556,43 +545,40 @@ class ApprovalInstance(TenantAwareModel):
     """
     Running instance of an approval workflow.
     """
+
     STATUS_CHOICES = [
-        ('pending', 'Pending'),
-        ('in_progress', 'In Progress'),
-        ('approved', 'Approved'),
-        ('rejected', 'Rejected'),
-        ('cancelled', 'Cancelled'),
+        ("pending", "Pending"),
+        ("in_progress", "In Progress"),
+        ("approved", "Approved"),
+        ("rejected", "Rejected"),
+        ("cancelled", "Cancelled"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     workflow = models.ForeignKey(
-        ApprovalWorkflow,
-        on_delete=models.CASCADE,
-        related_name='instances'
+        ApprovalWorkflow, on_delete=models.CASCADE, related_name="instances"
     )
 
     # What is being approved (generic relation)
     content_type = models.ForeignKey(ContentType, on_delete=models.CASCADE)
     object_id = models.UUIDField()
-    content_object = GenericForeignKey('content_type', 'object_id')
+    content_object = GenericForeignKey("content_type", "object_id")
 
     # Request details
     requested_by = models.ForeignKey(
-        User,
-        on_delete=models.CASCADE,
-        related_name='requested_approvals'
+        User, on_delete=models.CASCADE, related_name="requested_approvals"
     )
     title = models.CharField(max_length=300)
     description = models.TextField(blank=True)
 
     # Status
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending")
     current_step = models.ForeignKey(
         ApprovalStep,
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='current_instances'
+        related_name="current_instances",
     )
 
     # Metadata
@@ -605,12 +591,12 @@ class ApprovalInstance(TenantAwareModel):
     metadata = models.JSONField(default=dict, blank=True)
 
     class Meta:
-        ordering = ['-created_at']
+        ordering = ["-created_at"]
         indexes = [
-            models.Index(fields=['organization', 'status']),
-            models.Index(fields=['requested_by', 'status']),
-            models.Index(fields=['workflow', 'status']),
-            models.Index(fields=['content_type', 'object_id']),
+            models.Index(fields=["organization", "status"]),
+            models.Index(fields=["requested_by", "status"]),
+            models.Index(fields=["workflow", "status"]),
+            models.Index(fields=["content_type", "object_id"]),
         ]
 
     def __str__(self):
@@ -621,30 +607,25 @@ class ApprovalAction(TenantAwareModel):
     """
     Individual approval action taken on a workflow instance step.
     """
+
     ACTION_CHOICES = [
-        ('approved', 'Approved'),
-        ('rejected', 'Rejected'),
-        ('delegated', 'Delegated'),
-        ('commented', 'Commented'),
+        ("approved", "Approved"),
+        ("rejected", "Rejected"),
+        ("delegated", "Delegated"),
+        ("commented", "Commented"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     instance = models.ForeignKey(
-        ApprovalInstance,
-        on_delete=models.CASCADE,
-        related_name='actions'
+        ApprovalInstance, on_delete=models.CASCADE, related_name="actions"
     )
     step = models.ForeignKey(
-        ApprovalStep,
-        on_delete=models.CASCADE,
-        related_name='actions'
+        ApprovalStep, on_delete=models.CASCADE, related_name="actions"
     )
 
     # Action details
     actor = models.ForeignKey(
-        User,
-        on_delete=models.CASCADE,
-        related_name='approval_actions'
+        User, on_delete=models.CASCADE, related_name="approval_actions"
     )
     action = models.CharField(max_length=20, choices=ACTION_CHOICES)
     comment = models.TextField(blank=True)
@@ -655,7 +636,7 @@ class ApprovalAction(TenantAwareModel):
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='delegated_approvals'
+        related_name="delegated_approvals",
     )
 
     # Metadata
@@ -663,10 +644,10 @@ class ApprovalAction(TenantAwareModel):
     ip_address = models.GenericIPAddressField(blank=True, null=True)
 
     class Meta:
-        ordering = ['created_at']
+        ordering = ["created_at"]
         indexes = [
-            models.Index(fields=['instance', 'step']),
-            models.Index(fields=['actor', 'created_at']),
+            models.Index(fields=["instance", "step"]),
+            models.Index(fields=["actor", "created_at"]),
         ]
 
     def __str__(self):

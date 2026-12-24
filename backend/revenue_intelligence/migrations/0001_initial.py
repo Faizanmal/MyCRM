@@ -252,9 +252,7 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "avg_days_for_stage",
-                    models.IntegerField(
-                        help_text="Average days in this stage"
-                    ),
+                    models.IntegerField(help_text="Average days in this stage"),
                 ),
                 ("is_on_track", models.BooleanField(default=True)),
                 ("notes", models.TextField(blank=True)),
@@ -539,9 +537,7 @@ class Migration(migrations.Migration):
                 ("target_amount", models.DecimalField(decimal_places=2, max_digits=15)),
                 (
                     "stretch_target",
-                    models.DecimalField(
-                        blank=True, decimal_places=2, max_digits=15
-                    ),
+                    models.DecimalField(blank=True, decimal_places=2, max_digits=15),
                 ),
                 (
                     "achieved_amount",

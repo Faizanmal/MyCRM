@@ -188,9 +188,7 @@ class Migration(migrations.Migration):
                 ("error_message", models.TextField(blank=True)),
                 (
                     "tracking_id",
-                    models.CharField(
-                        blank=True, max_length=100, unique=True
-                    ),
+                    models.CharField(blank=True, max_length=100, unique=True),
                 ),
                 ("opened_at", models.DateTimeField(blank=True)),
                 ("open_count", models.IntegerField(default=0)),

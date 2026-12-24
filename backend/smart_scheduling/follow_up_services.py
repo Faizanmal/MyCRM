@@ -25,9 +25,7 @@ class FollowUpService:
 
     @transaction.atomic
     def schedule_follow_ups_for_meeting(
-        self,
-        meeting_id: str,
-        sequence_id: str | None = None
+        self, meeting_id: str, sequence_id: str | None = None
     ) -> list[dict]:
         """Schedule follow-up sequence for a meeting"""
         from .models import Meeting
@@ -45,13 +43,14 @@ class FollowUpService:
                 raise ValueError(f"Sequence {sequence_id} not found")
         else:
             # Find applicable sequence
-            sequence = FollowUpSequence.objects.filter(
-                user=self.user,
-                is_active=True
-            ).filter(
-                models.Q(apply_to_all=True) |
-                models.Q(meeting_types=meeting.meeting_type)
-            ).first()
+            sequence = (
+                FollowUpSequence.objects.filter(user=self.user, is_active=True)
+                .filter(
+                    models.Q(apply_to_all=True)
+                    | models.Q(meeting_types=meeting.meeting_type)
+                )
+                .first()
+            )
 
         if not sequence:
             # Use default follow-up
@@ -66,24 +65,24 @@ class FollowUpService:
         # Thank you email - 1 hour after meeting
         thank_you = MeetingFollowUp.objects.create(
             meeting=meeting,
-            follow_up_type='thank_you',
+            follow_up_type="thank_you",
             scheduled_at=meeting.end_time + timedelta(hours=1),
             delay_hours=1,
             subject=f"Great connecting today - {meeting.meeting_type.name}",
             body=self._generate_thank_you_email(meeting),
-            is_ai_generated=True
+            is_ai_generated=True,
         )
         follow_ups.append(self._serialize_follow_up(thank_you))
 
         # Summary email - 2 hours after meeting
         summary = MeetingFollowUp.objects.create(
             meeting=meeting,
-            follow_up_type='summary',
+            follow_up_type="summary",
             scheduled_at=meeting.end_time + timedelta(hours=2),
             delay_hours=2,
             subject=f"Meeting Summary - {meeting.meeting_type.name}",
             body="[AI will generate summary based on meeting notes]",
-            is_ai_generated=True
+            is_ai_generated=True,
         )
         follow_ups.append(self._serialize_follow_up(summary))
 
@@ -94,7 +93,7 @@ class FollowUpService:
         follow_ups = []
 
         for step in sequence.steps:
-            delay_hours = step.get('delay_hours', 0) + step.get('delay_days', 0) * 24
+            delay_hours = step.get("delay_hours", 0) + step.get("delay_days", 0) * 24
             scheduled_at = meeting.end_time + timedelta(hours=delay_hours)
 
             # Skip if scheduled in the past
@@ -106,54 +105,51 @@ class FollowUpService:
 
             follow_up = MeetingFollowUp.objects.create(
                 meeting=meeting,
-                follow_up_type=step.get('type', 'custom'),
+                follow_up_type=step.get("type", "custom"),
                 scheduled_at=scheduled_at,
                 delay_hours=delay_hours,
                 subject=subject,
                 body=body,
                 is_ai_generated=sequence.use_ai_personalization,
                 personalization_context={
-                    'sequence_id': str(sequence.id),
-                    'step_index': sequence.steps.index(step),
-                    'condition': step.get('condition')
-                }
+                    "sequence_id": str(sequence.id),
+                    "step_index": sequence.steps.index(step),
+                    "condition": step.get("condition"),
+                },
             )
             follow_ups.append(self._serialize_follow_up(follow_up))
 
         # Update sequence usage
         sequence.times_used += 1
-        sequence.save(update_fields=['times_used'])
+        sequence.save(update_fields=["times_used"])
 
         return follow_ups
 
     def _generate_step_content(
-        self,
-        meeting,
-        step: dict,
-        sequence: FollowUpSequence
+        self, meeting, step: dict, sequence: FollowUpSequence
     ) -> tuple:
         """Generate content for a sequence step"""
 
         # Use templates if provided
-        if step.get('subject_template') and step.get('body_template'):
-            subject = self._render_template(step['subject_template'], meeting)
-            body = self._render_template(step['body_template'], meeting)
+        if step.get("subject_template") and step.get("body_template"):
+            subject = self._render_template(step["subject_template"], meeting)
+            body = self._render_template(step["body_template"], meeting)
             return subject, body
 
         # Generate based on type
-        follow_up_type = step.get('type', 'custom')
+        follow_up_type = step.get("type", "custom")
 
-        if follow_up_type == 'thank_you':
+        if follow_up_type == "thank_you":
             return self._generate_thank_you_content(meeting)
-        elif follow_up_type == 'summary':
+        elif follow_up_type == "summary":
             return self._generate_summary_content(meeting)
-        elif follow_up_type == 'action_items':
+        elif follow_up_type == "action_items":
             return self._generate_action_items_content(meeting)
-        elif follow_up_type == 'check_in':
+        elif follow_up_type == "check_in":
             return self._generate_check_in_content(meeting)
-        elif follow_up_type == 'proposal':
+        elif follow_up_type == "proposal":
             return self._generate_proposal_content(meeting)
-        elif follow_up_type == 'feedback':
+        elif follow_up_type == "feedback":
             return self._generate_feedback_content(meeting)
         else:
             return "Follow-up", "Custom follow-up content"
@@ -297,14 +293,14 @@ Best regards,
     def _render_template(self, template: str, meeting) -> str:
         """Render template with meeting context"""
         replacements = {
-            '{{guest_name}}': meeting.guest_name,
-            '{{guest_email}}': meeting.guest_email,
-            '{{meeting_type}}': meeting.meeting_type.name,
-            '{{meeting_date}}': meeting.start_time.strftime('%B %d, %Y'),
-            '{{meeting_time}}': meeting.start_time.strftime('%I:%M %p'),
-            '{{duration}}': str(meeting.duration_minutes),
-            '{{host_name}}': meeting.host.get_full_name() or meeting.host.username,
-            '{{host_email}}': meeting.host.email
+            "{{guest_name}}": meeting.guest_name,
+            "{{guest_email}}": meeting.guest_email,
+            "{{meeting_type}}": meeting.meeting_type.name,
+            "{{meeting_date}}": meeting.start_time.strftime("%B %d, %Y"),
+            "{{meeting_time}}": meeting.start_time.strftime("%I:%M %p"),
+            "{{duration}}": str(meeting.duration_minutes),
+            "{{host_name}}": meeting.host.get_full_name() or meeting.host.username,
+            "{{host_email}}": meeting.host.email,
         }
 
         result = template
@@ -322,14 +318,14 @@ Best regards,
     def _serialize_follow_up(self, follow_up: MeetingFollowUp) -> dict:
         """Serialize follow-up to dict"""
         return {
-            'id': str(follow_up.id),
-            'meeting_id': str(follow_up.meeting_id),
-            'type': follow_up.follow_up_type,
-            'scheduled_at': follow_up.scheduled_at.isoformat(),
-            'delay_hours': follow_up.delay_hours,
-            'subject': follow_up.subject,
-            'status': follow_up.status,
-            'is_ai_generated': follow_up.is_ai_generated
+            "id": str(follow_up.id),
+            "meeting_id": str(follow_up.meeting_id),
+            "type": follow_up.follow_up_type,
+            "scheduled_at": follow_up.scheduled_at.isoformat(),
+            "delay_hours": follow_up.delay_hours,
+            "subject": follow_up.subject,
+            "status": follow_up.status,
+            "is_ai_generated": follow_up.is_ai_generated,
         }
 
     def send_pending_follow_ups(self) -> dict:
@@ -337,9 +333,7 @@ Best regards,
         now = timezone.now()
 
         pending = MeetingFollowUp.objects.filter(
-            meeting__host=self.user,
-            status='pending',
-            scheduled_at__lte=now
+            meeting__host=self.user, status="pending", scheduled_at__lte=now
         )
 
         sent_count = 0
@@ -351,16 +345,16 @@ Best regards,
                 sent_count += 1
             except Exception as e:
                 logger.error(f"Failed to send follow-up {follow_up.id}: {e}")
-                follow_up.status = 'failed'
+                follow_up.status = "failed"
                 follow_up.last_error = str(e)
                 follow_up.retry_count += 1
                 follow_up.save()
                 failed_count += 1
 
         return {
-            'sent': sent_count,
-            'failed': failed_count,
-            'remaining': pending.count() - sent_count - failed_count
+            "sent": sent_count,
+            "failed": failed_count,
+            "remaining": pending.count() - sent_count - failed_count,
         }
 
     def _send_follow_up(self, follow_up: MeetingFollowUp):
@@ -368,16 +362,16 @@ Best regards,
         from django.core.mail import send_mail
 
         # Check conditions if set
-        if follow_up.personalization_context.get('condition') == 'no_reply':
+        if follow_up.personalization_context.get("condition") == "no_reply":
             # Check if guest has replied to any previous follow-up
             previous_replied = MeetingFollowUp.objects.filter(
                 meeting=follow_up.meeting,
-                status='replied',
-                scheduled_at__lt=follow_up.scheduled_at
+                status="replied",
+                scheduled_at__lt=follow_up.scheduled_at,
             ).exists()
 
             if previous_replied:
-                follow_up.status = 'cancelled'
+                follow_up.status = "cancelled"
                 follow_up.save()
                 return
 
@@ -387,10 +381,10 @@ Best regards,
             message=follow_up.body,
             from_email=settings.DEFAULT_FROM_EMAIL,
             recipient_list=[follow_up.meeting.guest_email],
-            fail_silently=False
+            fail_silently=False,
         )
 
-        follow_up.status = 'sent'
+        follow_up.status = "sent"
         follow_up.sent_at = timezone.now()
         follow_up.save()
 
@@ -399,8 +393,8 @@ Best regards,
         self,
         meeting_id: str,
         outcome: str,
-        notes: str = '',
-        action_items: list[dict] | None = None
+        notes: str = "",
+        action_items: list[dict] | None = None,
     ) -> dict:
         """Record meeting outcome and generate AI summary"""
         from .models import Meeting
@@ -414,39 +408,39 @@ Best regards,
         meeting_outcome, created = MeetingOutcome.objects.update_or_create(
             meeting=meeting,
             defaults={
-                'outcome': outcome,
-                'notes': notes,
-                'action_items': action_items or [],
-                'recorded_by': self.user
-            }
+                "outcome": outcome,
+                "notes": notes,
+                "action_items": action_items or [],
+                "recorded_by": self.user,
+            },
         )
 
         # Generate AI summary if notes provided
         if notes:
             ai_summary = self._generate_ai_summary(notes)
-            meeting_outcome.ai_summary = ai_summary.get('summary', '')
-            meeting_outcome.key_points = ai_summary.get('key_points', [])
-            meeting_outcome.sentiment_score = ai_summary.get('sentiment', 0)
+            meeting_outcome.ai_summary = ai_summary.get("summary", "")
+            meeting_outcome.key_points = ai_summary.get("key_points", [])
+            meeting_outcome.sentiment_score = ai_summary.get("sentiment", 0)
             meeting_outcome.save()
 
         # Update meeting status
-        if outcome == 'no_show':
-            meeting.status = 'no_show'
-        elif outcome == 'rescheduled':
-            meeting.status = 'rescheduled'
+        if outcome == "no_show":
+            meeting.status = "no_show"
+        elif outcome == "rescheduled":
+            meeting.status = "rescheduled"
         else:
-            meeting.status = 'completed'
+            meeting.status = "completed"
         meeting.save()
 
         return {
-            'id': str(meeting_outcome.id),
-            'meeting_id': str(meeting.id),
-            'outcome': meeting_outcome.outcome,
-            'notes': meeting_outcome.notes,
-            'action_items': meeting_outcome.action_items,
-            'ai_summary': meeting_outcome.ai_summary,
-            'key_points': meeting_outcome.key_points,
-            'sentiment_score': meeting_outcome.sentiment_score
+            "id": str(meeting_outcome.id),
+            "meeting_id": str(meeting.id),
+            "outcome": meeting_outcome.outcome,
+            "notes": meeting_outcome.notes,
+            "action_items": meeting_outcome.action_items,
+            "ai_summary": meeting_outcome.ai_summary,
+            "key_points": meeting_outcome.key_points,
+            "sentiment_score": meeting_outcome.sentiment_score,
         }
 
     def _generate_ai_summary(self, notes: str) -> dict:
@@ -466,26 +460,20 @@ Best regards,
 2. Key points (3-5 bullet points)
 3. Sentiment score (-1 to 1, where -1 is negative, 0 is neutral, 1 is positive)
 
-Return as JSON: {"summary": "...", "key_points": [...], "sentiment": 0.5}"""
+Return as JSON: {"summary": "...", "key_points": [...], "sentiment": 0.5}""",
                     },
-                    {
-                        "role": "user",
-                        "content": notes
-                    }
+                    {"role": "user", "content": notes},
                 ],
-                response_format={"type": "json_object"}
+                response_format={"type": "json_object"},
             )
 
             import json
+
             return json.loads(response.choices[0].message.content)
 
         except Exception as e:
             logger.error(f"AI summary generation failed: {e}")
-            return {
-                'summary': '',
-                'key_points': [],
-                'sentiment': 0
-            }
+            return {"summary": "", "key_points": [], "sentiment": 0}
 
     def get_follow_up_analytics(self, days: int = 30) -> dict:
         """Get analytics on follow-up performance"""
@@ -493,27 +481,26 @@ Return as JSON: {"summary": "...", "key_points": [...], "sentiment": 0.5}"""
         start_date = timezone.now() - timedelta(days=days)
 
         follow_ups = MeetingFollowUp.objects.filter(
-            meeting__host=self.user,
-            created_at__gte=start_date
+            meeting__host=self.user, created_at__gte=start_date
         )
 
         total = follow_ups.count()
-        sent = follow_ups.filter(status='sent').count()
-        opened = follow_ups.filter(status='opened').count()
-        clicked = follow_ups.filter(status='clicked').count()
-        replied = follow_ups.filter(status='replied').count()
+        sent = follow_ups.filter(status="sent").count()
+        opened = follow_ups.filter(status="opened").count()
+        clicked = follow_ups.filter(status="clicked").count()
+        replied = follow_ups.filter(status="replied").count()
 
         return {
-            'period_days': days,
-            'total_follow_ups': total,
-            'sent': sent,
-            'opened': opened,
-            'clicked': clicked,
-            'replied': replied,
-            'open_rate': (opened / sent * 100) if sent > 0 else 0,
-            'click_rate': (clicked / sent * 100) if sent > 0 else 0,
-            'reply_rate': (replied / sent * 100) if sent > 0 else 0,
-            'by_type': self._get_follow_up_by_type(follow_ups)
+            "period_days": days,
+            "total_follow_ups": total,
+            "sent": sent,
+            "opened": opened,
+            "clicked": clicked,
+            "replied": replied,
+            "open_rate": (opened / sent * 100) if sent > 0 else 0,
+            "click_rate": (clicked / sent * 100) if sent > 0 else 0,
+            "reply_rate": (replied / sent * 100) if sent > 0 else 0,
+            "by_type": self._get_follow_up_by_type(follow_ups),
         }
 
     def _get_follow_up_by_type(self, follow_ups) -> dict:
@@ -523,13 +510,13 @@ Return as JSON: {"summary": "...", "key_points": [...], "sentiment": 0.5}"""
         for follow_up in follow_ups:
             type_name = follow_up.follow_up_type
             if type_name not in types:
-                types[type_name] = {'total': 0, 'sent': 0, 'replied': 0}
+                types[type_name] = {"total": 0, "sent": 0, "replied": 0}
 
-            types[type_name]['total'] += 1
-            if follow_up.status in ['sent', 'opened', 'clicked', 'replied']:
-                types[type_name]['sent'] += 1
-            if follow_up.status == 'replied':
-                types[type_name]['replied'] += 1
+            types[type_name]["total"] += 1
+            if follow_up.status in ["sent", "opened", "clicked", "replied"]:
+                types[type_name]["sent"] += 1
+            if follow_up.status == "replied":
+                types[type_name]["replied"] += 1
 
         return types
 
@@ -545,107 +532,61 @@ class SequenceTemplateService:
 
         return [
             {
-                'name': 'Standard Sales Meeting',
-                'description': 'Best for initial sales calls and demos',
-                'steps': [
+                "name": "Standard Sales Meeting",
+                "description": "Best for initial sales calls and demos",
+                "steps": [
                     {
-                        'delay_hours': 1,
-                        'type': 'thank_you',
-                        'subject_template': 'Great connecting today, {{guest_name}}!',
-                        'body_template': 'Thank you email template...'
+                        "delay_hours": 1,
+                        "type": "thank_you",
+                        "subject_template": "Great connecting today, {{guest_name}}!",
+                        "body_template": "Thank you email template...",
                     },
                     {
-                        'delay_hours': 24,
-                        'type': 'summary',
-                        'include_action_items': True
+                        "delay_hours": 24,
+                        "type": "summary",
+                        "include_action_items": True,
                     },
-                    {
-                        'delay_days': 3,
-                        'type': 'proposal'
-                    },
-                    {
-                        'delay_days': 7,
-                        'type': 'check_in',
-                        'condition': 'no_reply'
-                    }
-                ]
+                    {"delay_days": 3, "type": "proposal"},
+                    {"delay_days": 7, "type": "check_in", "condition": "no_reply"},
+                ],
             },
             {
-                'name': 'Discovery Call',
-                'description': 'For initial discovery and qualification calls',
-                'steps': [
-                    {
-                        'delay_hours': 1,
-                        'type': 'thank_you'
-                    },
-                    {
-                        'delay_hours': 4,
-                        'type': 'summary'
-                    },
-                    {
-                        'delay_days': 2,
-                        'type': 'check_in',
-                        'condition': 'no_reply'
-                    }
-                ]
+                "name": "Discovery Call",
+                "description": "For initial discovery and qualification calls",
+                "steps": [
+                    {"delay_hours": 1, "type": "thank_you"},
+                    {"delay_hours": 4, "type": "summary"},
+                    {"delay_days": 2, "type": "check_in", "condition": "no_reply"},
+                ],
             },
             {
-                'name': 'Customer Success',
-                'description': 'For customer onboarding and success meetings',
-                'steps': [
-                    {
-                        'delay_hours': 1,
-                        'type': 'summary'
-                    },
-                    {
-                        'delay_hours': 24,
-                        'type': 'action_items'
-                    },
-                    {
-                        'delay_days': 14,
-                        'type': 'check_in'
-                    },
-                    {
-                        'delay_days': 30,
-                        'type': 'feedback'
-                    }
-                ]
+                "name": "Customer Success",
+                "description": "For customer onboarding and success meetings",
+                "steps": [
+                    {"delay_hours": 1, "type": "summary"},
+                    {"delay_hours": 24, "type": "action_items"},
+                    {"delay_days": 14, "type": "check_in"},
+                    {"delay_days": 30, "type": "feedback"},
+                ],
             },
             {
-                'name': 'Demo Follow-up',
-                'description': 'For product demo meetings',
-                'steps': [
-                    {
-                        'delay_hours': 1,
-                        'type': 'thank_you'
-                    },
-                    {
-                        'delay_hours': 2,
-                        'type': 'summary'
-                    },
-                    {
-                        'delay_days': 1,
-                        'type': 'proposal'
-                    },
-                    {
-                        'delay_days': 5,
-                        'type': 'check_in',
-                        'condition': 'no_reply'
-                    },
-                    {
-                        'delay_days': 10,
-                        'type': 'check_in',
-                        'condition': 'no_reply'
-                    }
-                ]
-            }
+                "name": "Demo Follow-up",
+                "description": "For product demo meetings",
+                "steps": [
+                    {"delay_hours": 1, "type": "thank_you"},
+                    {"delay_hours": 2, "type": "summary"},
+                    {"delay_days": 1, "type": "proposal"},
+                    {"delay_days": 5, "type": "check_in", "condition": "no_reply"},
+                    {"delay_days": 10, "type": "check_in", "condition": "no_reply"},
+                ],
+            },
         ]
 
     @transaction.atomic
     def create_from_template(self, template_name: str) -> dict:
         """Create a sequence from a template"""
 
-        templates = {t['name']: t for t in self.get_default_sequences()}
+        templates = {t["name"]: t for t in self.get_default_sequences()}
 
         if template_name not in templates:
             raise ValueError(f"Template '{template_name}' not found")
@@ -654,15 +595,15 @@ class SequenceTemplateService:
 
         sequence = FollowUpSequence.objects.create(
             user=self.user,
-            name=template['name'],
-            description=template['description'],
-            steps=template['steps'],
-            use_ai_personalization=True
+            name=template["name"],
+            description=template["description"],
+            steps=template["steps"],
+            use_ai_personalization=True,
         )
 
         return {
-            'id': str(sequence.id),
-            'name': sequence.name,
-            'description': sequence.description,
-            'steps_count': len(sequence.steps)
+            "id": str(sequence.id),
+            "name": sequence.name,
+            "description": sequence.description,
+            "steps_count": len(sequence.steps),
         }

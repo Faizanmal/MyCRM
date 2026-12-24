@@ -16,18 +16,22 @@ from .views import (
     SuggestNextActionsView,
 )
 
-app_name = 'ai_chatbot'
+app_name = "ai_chatbot"
 
 router = DefaultRouter()
-router.register(r'sessions', ChatSessionViewSet, basename='sessions')
-router.register(r'quick-actions', QuickActionViewSet, basename='quick-actions')
-router.register(r'email-templates', EmailTemplateViewSet, basename='email-templates')
+router.register(r"sessions", ChatSessionViewSet, basename="sessions")
+router.register(r"quick-actions", QuickActionViewSet, basename="quick-actions")
+router.register(r"email-templates", EmailTemplateViewSet, basename="email-templates")
 
 urlpatterns = [
-    path('chat/', ChatView.as_view(), name='chat'),
-    path('generate-email/', GenerateEmailView.as_view(), name='generate-email'),
-    path('query/', QueryDataView.as_view(), name='query'),
-    path('suggest-actions/', SuggestNextActionsView.as_view(), name='suggest-actions'),
-    path('messages/<uuid:message_id>/feedback/', MessageFeedbackView.as_view(), name='message-feedback'),
-    path('', include(router.urls)),
+    path("chat/", ChatView.as_view(), name="chat"),
+    path("generate-email/", GenerateEmailView.as_view(), name="generate-email"),
+    path("query/", QueryDataView.as_view(), name="query"),
+    path("suggest-actions/", SuggestNextActionsView.as_view(), name="suggest-actions"),
+    path(
+        "messages/<uuid:message_id>/feedback/",
+        MessageFeedbackView.as_view(),
+        name="message-feedback",
+    ),
+    path("", include(router.urls)),
 ]

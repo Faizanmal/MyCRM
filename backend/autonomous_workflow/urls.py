@@ -7,5 +7,5 @@ router = DefaultRouter()
 # Register viewsets here
 
 urlpatterns = [
-    path('', include(router.urls)),
+    path("", include(router.urls)),
 ]

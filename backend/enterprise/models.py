@@ -15,32 +15,32 @@ class DeviceFingerprint(models.Model):
     """Device fingerprinting for trust verification"""
 
     DEVICE_TYPE = [
-        ('desktop', 'Desktop'),
-        ('mobile', 'Mobile'),
-        ('tablet', 'Tablet'),
-        ('unknown', 'Unknown'),
+        ("desktop", "Desktop"),
+        ("mobile", "Mobile"),
+        ("tablet", "Tablet"),
+        ("unknown", "Unknown"),
     ]
 
     TRUST_LEVEL = [
-        ('trusted', 'Trusted'),
-        ('verified', 'Verified'),
-        ('unknown', 'Unknown'),
-        ('suspicious', 'Suspicious'),
-        ('blocked', 'Blocked'),
+        ("trusted", "Trusted"),
+        ("verified", "Verified"),
+        ("unknown", "Unknown"),
+        ("suspicious", "Suspicious"),
+        ("blocked", "Blocked"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     user = models.ForeignKey(
-        User,
-        on_delete=models.CASCADE,
-        related_name='device_fingerprints'
+        User, on_delete=models.CASCADE, related_name="device_fingerprints"
     )
 
     # Device identification
     fingerprint_hash = models.CharField(max_length=64, unique=True)
     device_name = models.CharField(max_length=255, blank=True)
-    device_type = models.CharField(max_length=20, choices=DEVICE_TYPE, default='unknown')
+    device_type = models.CharField(
+        max_length=20, choices=DEVICE_TYPE, default="unknown"
+    )
 
     # Browser info
     user_agent = models.TextField(blank=True)
@@ -63,7 +63,9 @@ class DeviceFingerprint(models.Model):
     font_hash = models.CharField(max_length=64, blank=True)
 
     # Trust status
-    trust_level = models.CharField(max_length=20, choices=TRUST_LEVEL, default='unknown')
+    trust_level = models.CharField(
+        max_length=20, choices=TRUST_LEVEL, default="unknown"
+    )
     trust_score = models.IntegerField(default=50)  # 0-100
 
     # Verification
@@ -85,10 +87,10 @@ class DeviceFingerprint(models.Model):
     admin_notes = models.TextField(blank=True)
 
     class Meta:
-        db_table = 'security_device_fingerprints'
-        verbose_name = 'Device Fingerprint'
-        verbose_name_plural = 'Device Fingerprints'
-        ordering = ['-last_seen']
+        db_table = "security_device_fingerprints"
+        verbose_name = "Device Fingerprint"
+        verbose_name_plural = "Device Fingerprints"
+        ordering = ["-last_seen"]
 
     def __str__(self):
         return f"{self.user.username} - {self.device_name or 'Unknown Device'}"
@@ -98,30 +100,28 @@ class SecuritySession(models.Model):
     """Enhanced session tracking for zero-trust"""
 
     STATUS = [
-        ('active', 'Active'),
-        ('expired', 'Expired'),
-        ('terminated', 'Terminated'),
-        ('suspicious', 'Suspicious'),
+        ("active", "Active"),
+        ("expired", "Expired"),
+        ("terminated", "Terminated"),
+        ("suspicious", "Suspicious"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     user = models.ForeignKey(
-        User,
-        on_delete=models.CASCADE,
-        related_name='security_sessions'
+        User, on_delete=models.CASCADE, related_name="security_sessions"
     )
     device = models.ForeignKey(
         DeviceFingerprint,
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='sessions'
+        related_name="sessions",
     )
 
     # Session info
     session_key = models.CharField(max_length=255, unique=True)
-    status = models.CharField(max_length=20, choices=STATUS, default='active')
+    status = models.CharField(max_length=20, choices=STATUS, default="active")
 
     # Authentication
     auth_method = models.CharField(max_length=50)  # password, sso, mfa, etc.
@@ -149,10 +149,10 @@ class SecuritySession(models.Model):
     termination_reason = models.CharField(max_length=200, blank=True)
 
     class Meta:
-        db_table = 'security_sessions'
-        verbose_name = 'Security Session'
-        verbose_name_plural = 'Security Sessions'
-        ordering = ['-created_at']
+        db_table = "security_sessions"
+        verbose_name = "Security Session"
+        verbose_name_plural = "Security Sessions"
+        ordering = ["-created_at"]
 
     def __str__(self):
         return f"{self.user.username} - {self.status}"
@@ -162,21 +162,21 @@ class SecurityAuditLog(models.Model):
     """Comprehensive audit logging for compliance"""
 
     SEVERITY = [
-        ('info', 'Info'),
-        ('warning', 'Warning'),
-        ('error', 'Error'),
-        ('critical', 'Critical'),
+        ("info", "Info"),
+        ("warning", "Warning"),
+        ("error", "Error"),
+        ("critical", "Critical"),
     ]
 
     CATEGORY = [
-        ('authentication', 'Authentication'),
-        ('authorization', 'Authorization'),
-        ('data_access', 'Data Access'),
-        ('data_modification', 'Data Modification'),
-        ('data_export', 'Data Export'),
-        ('admin_action', 'Admin Action'),
-        ('security_event', 'Security Event'),
-        ('system', 'System'),
+        ("authentication", "Authentication"),
+        ("authorization", "Authorization"),
+        ("data_access", "Data Access"),
+        ("data_modification", "Data Modification"),
+        ("data_export", "Data Export"),
+        ("admin_action", "Admin Action"),
+        ("security_event", "Security Event"),
+        ("system", "System"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -187,25 +187,19 @@ class SecurityAuditLog(models.Model):
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='audit_logs'
+        related_name="audit_logs",
     )
     session = models.ForeignKey(
-        SecuritySession,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True
+        SecuritySession, on_delete=models.SET_NULL, null=True, blank=True
     )
     tenant = models.ForeignKey(
-        'multi_tenant.Organization',
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True
+        "multi_tenant.Organization", on_delete=models.SET_NULL, null=True, blank=True
     )
 
     # What
     action = models.CharField(max_length=100)
     category = models.CharField(max_length=30, choices=CATEGORY)
-    severity = models.CharField(max_length=20, choices=SEVERITY, default='info')
+    severity = models.CharField(max_length=20, choices=SEVERITY, default="info")
     description = models.TextField()
 
     # Target
@@ -230,14 +224,14 @@ class SecurityAuditLog(models.Model):
     timestamp = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'security_audit_logs'
-        verbose_name = 'Audit Log'
-        verbose_name_plural = 'Audit Logs'
-        ordering = ['-timestamp']
+        db_table = "security_audit_logs"
+        verbose_name = "Audit Log"
+        verbose_name_plural = "Audit Logs"
+        ordering = ["-timestamp"]
         indexes = [
-            models.Index(fields=['user', 'timestamp']),
-            models.Index(fields=['category', 'timestamp']),
-            models.Index(fields=['resource_type', 'resource_id']),
+            models.Index(fields=["user", "timestamp"]),
+            models.Index(fields=["category", "timestamp"]),
+            models.Index(fields=["resource_type", "resource_id"]),
         ]
 
     def __str__(self):
@@ -248,9 +242,9 @@ class AccessPolicy(models.Model):
     """Configurable access policies for zero-trust"""
 
     ENFORCEMENT_MODE = [
-        ('disabled', 'Disabled'),
-        ('monitor', 'Monitor Only'),
-        ('enforce', 'Enforce'),
+        ("disabled", "Disabled"),
+        ("monitor", "Monitor Only"),
+        ("enforce", "Enforce"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -260,11 +254,11 @@ class AccessPolicy(models.Model):
 
     # Scope
     tenant = models.ForeignKey(
-        'multi_tenant.Organization',
+        "multi_tenant.Organization",
         on_delete=models.CASCADE,
         null=True,
         blank=True,
-        related_name='access_policies'
+        related_name="access_policies",
     )
     applies_to_all = models.BooleanField(default=False)
     user_groups = models.JSONField(default=list, blank=True)
@@ -273,7 +267,9 @@ class AccessPolicy(models.Model):
     rules = models.JSONField(default=list)  # [{condition, action}]
 
     # Enforcement
-    enforcement_mode = models.CharField(max_length=20, choices=ENFORCEMENT_MODE, default='monitor')
+    enforcement_mode = models.CharField(
+        max_length=20, choices=ENFORCEMENT_MODE, default="monitor"
+    )
 
     # Priority
     priority = models.IntegerField(default=100)
@@ -285,10 +281,10 @@ class AccessPolicy(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'security_access_policies'
-        verbose_name = 'Access Policy'
-        verbose_name_plural = 'Access Policies'
-        ordering = ['priority']
+        db_table = "security_access_policies"
+        verbose_name = "Access Policy"
+        verbose_name_plural = "Access Policies"
+        ordering = ["priority"]
 
     def __str__(self):
         return self.name
@@ -298,18 +294,18 @@ class ThreatIndicator(models.Model):
     """Threat intelligence indicators"""
 
     INDICATOR_TYPE = [
-        ('ip', 'IP Address'),
-        ('email', 'Email'),
-        ('domain', 'Domain'),
-        ('user_agent', 'User Agent'),
-        ('fingerprint', 'Device Fingerprint'),
+        ("ip", "IP Address"),
+        ("email", "Email"),
+        ("domain", "Domain"),
+        ("user_agent", "User Agent"),
+        ("fingerprint", "Device Fingerprint"),
     ]
 
     THREAT_LEVEL = [
-        ('low', 'Low'),
-        ('medium', 'Medium'),
-        ('high', 'High'),
-        ('critical', 'Critical'),
+        ("low", "Low"),
+        ("medium", "Medium"),
+        ("high", "High"),
+        ("critical", "Critical"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -335,10 +331,10 @@ class ThreatIndicator(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'security_threat_indicators'
-        verbose_name = 'Threat Indicator'
-        verbose_name_plural = 'Threat Indicators'
-        unique_together = ['indicator_type', 'value']
+        db_table = "security_threat_indicators"
+        verbose_name = "Threat Indicator"
+        verbose_name_plural = "Threat Indicators"
+        unique_together = ["indicator_type", "value"]
 
     def __str__(self):
         return f"{self.indicator_type}: {self.value}"
@@ -348,28 +344,28 @@ class SecurityIncident(models.Model):
     """Security incident tracking"""
 
     STATUS = [
-        ('new', 'New'),
-        ('investigating', 'Investigating'),
-        ('contained', 'Contained'),
-        ('resolved', 'Resolved'),
-        ('false_positive', 'False Positive'),
+        ("new", "New"),
+        ("investigating", "Investigating"),
+        ("contained", "Contained"),
+        ("resolved", "Resolved"),
+        ("false_positive", "False Positive"),
     ]
 
     SEVERITY = [
-        ('low', 'Low'),
-        ('medium', 'Medium'),
-        ('high', 'High'),
-        ('critical', 'Critical'),
+        ("low", "Low"),
+        ("medium", "Medium"),
+        ("high", "High"),
+        ("critical", "Critical"),
     ]
 
     INCIDENT_TYPE = [
-        ('brute_force', 'Brute Force'),
-        ('unauthorized_access', 'Unauthorized Access'),
-        ('data_exfiltration', 'Data Exfiltration'),
-        ('malware', 'Malware'),
-        ('phishing', 'Phishing'),
-        ('insider_threat', 'Insider Threat'),
-        ('other', 'Other'),
+        ("brute_force", "Brute Force"),
+        ("unauthorized_access", "Unauthorized Access"),
+        ("data_exfiltration", "Data Exfiltration"),
+        ("malware", "Malware"),
+        ("phishing", "Phishing"),
+        ("insider_threat", "Insider Threat"),
+        ("other", "Other"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -377,11 +373,13 @@ class SecurityIncident(models.Model):
     title = models.CharField(max_length=255)
     incident_type = models.CharField(max_length=30, choices=INCIDENT_TYPE)
     severity = models.CharField(max_length=20, choices=SEVERITY)
-    status = models.CharField(max_length=20, choices=STATUS, default='new')
+    status = models.CharField(max_length=20, choices=STATUS, default="new")
 
     # Details
     description = models.TextField()
-    affected_users = models.ManyToManyField(User, blank=True, related_name='security_incidents')
+    affected_users = models.ManyToManyField(
+        User, blank=True, related_name="security_incidents"
+    )
     affected_resources = models.JSONField(default=list, blank=True)
 
     # Evidence
@@ -400,7 +398,7 @@ class SecurityIncident(models.Model):
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='assigned_incidents'
+        related_name="assigned_incidents",
     )
 
     # Timeline
@@ -409,18 +407,15 @@ class SecurityIncident(models.Model):
     resolved_at = models.DateTimeField(null=True, blank=True)
 
     created_by = models.ForeignKey(
-        User,
-        on_delete=models.SET_NULL,
-        null=True,
-        related_name='created_incidents'
+        User, on_delete=models.SET_NULL, null=True, related_name="created_incidents"
     )
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'security_incidents'
-        verbose_name = 'Security Incident'
-        verbose_name_plural = 'Security Incidents'
-        ordering = ['-detected_at']
+        db_table = "security_incidents"
+        verbose_name = "Security Incident"
+        verbose_name_plural = "Security Incidents"
+        ordering = ["-detected_at"]
 
     def __str__(self):
         return f"{self.title} - {self.severity}"
@@ -430,11 +425,11 @@ class DataClassification(models.Model):
     """Data classification levels for DLP"""
 
     SENSITIVITY = [
-        ('public', 'Public'),
-        ('internal', 'Internal'),
-        ('confidential', 'Confidential'),
-        ('restricted', 'Restricted'),
-        ('secret', 'Secret'),
+        ("public", "Public"),
+        ("internal", "Internal"),
+        ("confidential", "Confidential"),
+        ("restricted", "Restricted"),
+        ("secret", "Secret"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -442,7 +437,7 @@ class DataClassification(models.Model):
     name = models.CharField(max_length=100)
     sensitivity_level = models.CharField(max_length=20, choices=SENSITIVITY)
     description = models.TextField(blank=True)
-    color = models.CharField(max_length=7, default='#6B7280')
+    color = models.CharField(max_length=7, default="#6B7280")
 
     # Rules
     patterns = models.JSONField(default=list)  # Regex patterns to detect
@@ -459,10 +454,10 @@ class DataClassification(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'security_data_classifications'
-        verbose_name = 'Data Classification'
-        verbose_name_plural = 'Data Classifications'
-        ordering = ['sensitivity_level']
+        db_table = "security_data_classifications"
+        verbose_name = "Data Classification"
+        verbose_name_plural = "Data Classifications"
+        ordering = ["sensitivity_level"]
 
     def __str__(self):
         return f"{self.name} ({self.get_sensitivity_level_display()})"

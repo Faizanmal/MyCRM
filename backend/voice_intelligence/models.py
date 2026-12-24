@@ -16,30 +16,34 @@ class VoiceRecording(models.Model):
     """Voice/audio recording from calls or meetings"""
 
     SOURCE_TYPES = [
-        ('phone_call', 'Phone Call'),
-        ('video_meeting', 'Video Meeting'),
-        ('voice_note', 'Voice Note'),
-        ('upload', 'Uploaded Recording'),
-        ('live_capture', 'Live Capture'),
+        ("phone_call", "Phone Call"),
+        ("video_meeting", "Video Meeting"),
+        ("voice_note", "Voice Note"),
+        ("upload", "Uploaded Recording"),
+        ("live_capture", "Live Capture"),
     ]
 
     STATUS_CHOICES = [
-        ('uploading', 'Uploading'),
-        ('uploaded', 'Uploaded'),
-        ('processing', 'Processing'),
-        ('transcribing', 'Transcribing'),
-        ('transcribed', 'Transcribed'),
-        ('analyzing', 'Analyzing'),
-        ('completed', 'Completed'),
-        ('failed', 'Failed'),
+        ("uploading", "Uploading"),
+        ("uploaded", "Uploaded"),
+        ("processing", "Processing"),
+        ("transcribing", "Transcribing"),
+        ("transcribed", "Transcribed"),
+        ("analyzing", "Analyzing"),
+        ("completed", "Completed"),
+        ("failed", "Failed"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     # Recording metadata
     title = models.CharField(max_length=300, blank=True)
-    source_type = models.CharField(max_length=20, choices=SOURCE_TYPES, default='phone_call')
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='uploading')
+    source_type = models.CharField(
+        max_length=20, choices=SOURCE_TYPES, default="phone_call"
+    )
+    status = models.CharField(
+        max_length=20, choices=STATUS_CHOICES, default="uploading"
+    )
 
     # File info
     file_url = models.URLField(blank=True)
@@ -57,40 +61,39 @@ class VoiceRecording(models.Model):
 
     # Participants
     owner = models.ForeignKey(
-        User, on_delete=models.CASCADE,
-        related_name='voice_recordings'
+        User, on_delete=models.CASCADE, related_name="voice_recordings"
     )
     participants = models.JSONField(default=list, help_text="List of participants")
     participant_count = models.IntegerField(default=2)
 
     # Related records
     contact = models.ForeignKey(
-        'contact_management.Contact',
+        "contact_management.Contact",
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='voice_recordings'
+        related_name="voice_recordings",
     )
     lead = models.ForeignKey(
-        'lead_management.Lead',
+        "lead_management.Lead",
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='voice_recordings'
+        related_name="voice_recordings",
     )
     opportunity = models.ForeignKey(
-        'opportunity_management.Opportunity',
+        "opportunity_management.Opportunity",
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='voice_recordings'
+        related_name="voice_recordings",
     )
     meeting = models.ForeignKey(
-        'smart_scheduling.Meeting',
+        "smart_scheduling.Meeting",
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='voice_recordings'
+        related_name="voice_recordings",
     )
 
     # Recording timing
@@ -102,14 +105,14 @@ class VoiceRecording(models.Model):
     processing_error = models.TextField(blank=True)
 
     # Language
-    detected_language = models.CharField(max_length=10, default='en')
+    detected_language = models.CharField(max_length=10, default="en")
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'voice_recordings'
-        ordering = ['-recorded_at']
+        db_table = "voice_recordings"
+        ordering = ["-recorded_at"]
 
     def __str__(self):
         return f"{self.title or 'Recording'} - {self.recorded_at}"
@@ -127,28 +130,28 @@ class Transcription(models.Model):
     """Transcription of a voice recording"""
 
     TRANSCRIPTION_PROVIDERS = [
-        ('whisper', 'OpenAI Whisper'),
-        ('google', 'Google Speech-to-Text'),
-        ('aws', 'AWS Transcribe'),
-        ('azure', 'Azure Speech'),
-        ('deepgram', 'Deepgram'),
-        ('assembly', 'AssemblyAI'),
-        ('internal', 'Internal'),
+        ("whisper", "OpenAI Whisper"),
+        ("google", "Google Speech-to-Text"),
+        ("aws", "AWS Transcribe"),
+        ("azure", "Azure Speech"),
+        ("deepgram", "Deepgram"),
+        ("assembly", "AssemblyAI"),
+        ("internal", "Internal"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     recording = models.OneToOneField(
-        VoiceRecording,
-        on_delete=models.CASCADE,
-        related_name='transcription'
+        VoiceRecording, on_delete=models.CASCADE, related_name="transcription"
     )
 
     # Transcription content
     full_text = models.TextField(blank=True)
 
     # Word-level timing (for playback sync)
-    words_with_timing = models.JSONField(default=list, help_text="Words with start/end timestamps")
+    words_with_timing = models.JSONField(
+        default=list, help_text="Words with start/end timestamps"
+    )
 
     # Speaker diarization
     has_speaker_labels = models.BooleanField(default=False)
@@ -156,18 +159,22 @@ class Transcription(models.Model):
     speaker_count = models.IntegerField(blank=True)
 
     # Speaker identification
-    speaker_mapping = models.JSONField(default=dict, help_text="Speaker ID to name mapping")
+    speaker_mapping = models.JSONField(
+        default=dict, help_text="Speaker ID to name mapping"
+    )
 
     # Quality metrics
     confidence_score = models.FloatField(blank=True)
     word_error_rate = models.FloatField(blank=True)
 
     # Provider info
-    provider = models.CharField(max_length=20, choices=TRANSCRIPTION_PROVIDERS, default='whisper')
+    provider = models.CharField(
+        max_length=20, choices=TRANSCRIPTION_PROVIDERS, default="whisper"
+    )
     provider_job_id = models.CharField(max_length=200, blank=True)
 
     # Language
-    detected_language = models.CharField(max_length=10, default='en')
+    detected_language = models.CharField(max_length=10, default="en")
 
     # Processing time
     processing_time_seconds = models.FloatField(blank=True)
@@ -175,9 +182,11 @@ class Transcription(models.Model):
     # Edits
     was_edited = models.BooleanField(default=False)
     edited_by = models.ForeignKey(
-        User, on_delete=models.SET_NULL, null=True,
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
         blank=True,
-        related_name='edited_transcriptions'
+        related_name="edited_transcriptions",
     )
     edited_at = models.DateTimeField(null=True, blank=True)
 
@@ -185,7 +194,7 @@ class Transcription(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'transcriptions'
+        db_table = "transcriptions"
 
     def __str__(self):
         return f"Transcription for {self.recording}"
@@ -199,21 +208,21 @@ class ConversationSummary(models.Model):
     """AI-generated summary of a conversation"""
 
     SUMMARY_TYPES = [
-        ('executive', 'Executive Summary'),
-        ('detailed', 'Detailed Summary'),
-        ('bullet_points', 'Bullet Points'),
-        ('action_items', 'Action Items Only'),
+        ("executive", "Executive Summary"),
+        ("detailed", "Detailed Summary"),
+        ("bullet_points", "Bullet Points"),
+        ("action_items", "Action Items Only"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     recording = models.ForeignKey(
-        VoiceRecording,
-        on_delete=models.CASCADE,
-        related_name='summaries'
+        VoiceRecording, on_delete=models.CASCADE, related_name="summaries"
     )
 
-    summary_type = models.CharField(max_length=20, choices=SUMMARY_TYPES, default='executive')
+    summary_type = models.CharField(
+        max_length=20, choices=SUMMARY_TYPES, default="executive"
+    )
 
     # Summary content
     summary_text = models.TextField(blank=True)
@@ -235,7 +244,9 @@ class ConversationSummary(models.Model):
 
     # Keywords and entities
     keywords = models.JSONField(default=list)
-    entities_mentioned = models.JSONField(default=dict, help_text="People, companies, products mentioned")
+    entities_mentioned = models.JSONField(
+        default=dict, help_text="People, companies, products mentioned"
+    )
 
     # AI metadata
     model_used = models.CharField(max_length=100, blank=True)
@@ -244,8 +255,8 @@ class ConversationSummary(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'conversation_summaries'
-        ordering = ['-created_at']
+        db_table = "conversation_summaries"
+        ordering = ["-created_at"]
 
     def __str__(self):
         return f"{self.get_summary_type_display()} for {self.recording}"
@@ -255,25 +266,23 @@ class ActionItem(models.Model):
     """Action items extracted from conversations"""
 
     PRIORITY_CHOICES = [
-        ('low', 'Low'),
-        ('medium', 'Medium'),
-        ('high', 'High'),
-        ('critical', 'Critical'),
+        ("low", "Low"),
+        ("medium", "Medium"),
+        ("high", "High"),
+        ("critical", "Critical"),
     ]
 
     STATUS_CHOICES = [
-        ('pending', 'Pending'),
-        ('in_progress', 'In Progress'),
-        ('completed', 'Completed'),
-        ('cancelled', 'Cancelled'),
+        ("pending", "Pending"),
+        ("in_progress", "In Progress"),
+        ("completed", "Completed"),
+        ("cancelled", "Cancelled"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     recording = models.ForeignKey(
-        VoiceRecording,
-        on_delete=models.CASCADE,
-        related_name='action_items'
+        VoiceRecording, on_delete=models.CASCADE, related_name="action_items"
     )
 
     # Action item content
@@ -282,31 +291,41 @@ class ActionItem(models.Model):
 
     # Assignment
     assigned_to = models.ForeignKey(
-        User, on_delete=models.SET_NULL, null=True,
-        blank=True,
-        related_name='assigned_action_items'
-    )
-    assigned_to_name = models.CharField(max_length=200, blank=True, help_text="Name from transcript")
-
-    # Timing
-    due_date = models.DateField(blank=True)
-    mentioned_at_timestamp = models.IntegerField(blank=True, help_text="Seconds into recording")
-
-    # Context
-    context_quote = models.TextField(blank=True, help_text="Relevant quote from transcript")
-    speaker = models.CharField(max_length=200, blank=True)
-
-    # Status
-    priority = models.CharField(max_length=20, choices=PRIORITY_CHOICES, default='medium')
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
-
-    # Linked task
-    linked_task = models.ForeignKey(
-        'task_management.Task',
+        User,
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='source_action_items'
+        related_name="assigned_action_items",
+    )
+    assigned_to_name = models.CharField(
+        max_length=200, blank=True, help_text="Name from transcript"
+    )
+
+    # Timing
+    due_date = models.DateField(blank=True)
+    mentioned_at_timestamp = models.IntegerField(
+        blank=True, help_text="Seconds into recording"
+    )
+
+    # Context
+    context_quote = models.TextField(
+        blank=True, help_text="Relevant quote from transcript"
+    )
+    speaker = models.CharField(max_length=200, blank=True)
+
+    # Status
+    priority = models.CharField(
+        max_length=20, choices=PRIORITY_CHOICES, default="medium"
+    )
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending")
+
+    # Linked task
+    linked_task = models.ForeignKey(
+        "task_management.Task",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="source_action_items",
     )
 
     # Extraction confidence
@@ -317,8 +336,8 @@ class ActionItem(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'action_items'
-        ordering = ['-priority', 'due_date']
+        db_table = "action_items"
+        ordering = ["-priority", "due_date"]
 
     def __str__(self):
         return self.title
@@ -328,33 +347,37 @@ class SentimentAnalysis(models.Model):
     """Sentiment analysis of a conversation"""
 
     OVERALL_SENTIMENT = [
-        ('very_negative', 'Very Negative'),
-        ('negative', 'Negative'),
-        ('neutral', 'Neutral'),
-        ('positive', 'Positive'),
-        ('very_positive', 'Very Positive'),
+        ("very_negative", "Very Negative"),
+        ("negative", "Negative"),
+        ("neutral", "Neutral"),
+        ("positive", "Positive"),
+        ("very_positive", "Very Positive"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     recording = models.OneToOneField(
-        VoiceRecording,
-        on_delete=models.CASCADE,
-        related_name='sentiment_analysis'
+        VoiceRecording, on_delete=models.CASCADE, related_name="sentiment_analysis"
     )
 
     # Overall sentiment
-    overall_sentiment = models.CharField(max_length=20, choices=OVERALL_SENTIMENT, default='neutral')
+    overall_sentiment = models.CharField(
+        max_length=20, choices=OVERALL_SENTIMENT, default="neutral"
+    )
     overall_score = models.FloatField(default=0.0, help_text="-1 to 1 scale")
 
     # Sentiment over time
-    sentiment_timeline = models.JSONField(default=list, help_text="Sentiment scores at intervals")
+    sentiment_timeline = models.JSONField(
+        default=list, help_text="Sentiment scores at intervals"
+    )
 
     # By speaker
     sentiment_by_speaker = models.JSONField(default=dict)
 
     # Emotion detection
-    emotions_detected = models.JSONField(default=dict, help_text="Emotion -> confidence mapping")
+    emotions_detected = models.JSONField(
+        default=dict, help_text="Emotion -> confidence mapping"
+    )
     dominant_emotion = models.CharField(max_length=50, blank=True)
 
     # Customer sentiment (if applicable)
@@ -362,8 +385,12 @@ class SentimentAnalysis(models.Model):
     agent_sentiment = models.FloatField(blank=True)
 
     # Key moments
-    positive_moments = models.JSONField(default=list, help_text="Timestamps of positive moments")
-    negative_moments = models.JSONField(default=list, help_text="Timestamps of negative moments")
+    positive_moments = models.JSONField(
+        default=list, help_text="Timestamps of positive moments"
+    )
+    negative_moments = models.JSONField(
+        default=list, help_text="Timestamps of negative moments"
+    )
 
     # Engagement metrics
     engagement_score = models.FloatField(blank=True)
@@ -375,7 +402,7 @@ class SentimentAnalysis(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'sentiment_analyses'
+        db_table = "sentiment_analyses"
 
     def __str__(self):
         return f"Sentiment for {self.recording}: {self.overall_sentiment}"
@@ -388,17 +415,17 @@ class ConversationCategory(models.Model):
 
     name = models.CharField(max_length=100, unique=True)
     description = models.TextField(blank=True)
-    color = models.CharField(max_length=7, default='#6B7280')
+    color = models.CharField(max_length=7, default="#6B7280")
 
     # Parent category for hierarchy
     parent = models.ForeignKey(
-        'self', on_delete=models.CASCADE,
-        blank=True,
-        related_name='subcategories'
+        "self", on_delete=models.CASCADE, blank=True, related_name="subcategories"
     )
 
     # Auto-classification keywords
-    keywords = models.JSONField(default=list, help_text="Keywords for auto-classification")
+    keywords = models.JSONField(
+        default=list, help_text="Keywords for auto-classification"
+    )
 
     # Stats
     recording_count = models.IntegerField(default=0)
@@ -406,8 +433,8 @@ class ConversationCategory(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'conversation_categories'
-        verbose_name_plural = 'Conversation Categories'
+        db_table = "conversation_categories"
+        verbose_name_plural = "Conversation Categories"
 
     def __str__(self):
         return self.name
@@ -419,14 +446,10 @@ class RecordingCategory(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     recording = models.ForeignKey(
-        VoiceRecording,
-        on_delete=models.CASCADE,
-        related_name='categories'
+        VoiceRecording, on_delete=models.CASCADE, related_name="categories"
     )
     category = models.ForeignKey(
-        ConversationCategory,
-        on_delete=models.CASCADE,
-        related_name='recordings'
+        ConversationCategory, on_delete=models.CASCADE, related_name="recordings"
     )
 
     # Classification info
@@ -435,8 +458,8 @@ class RecordingCategory(models.Model):
     classified_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'recording_categories'
-        unique_together = ['recording', 'category']
+        db_table = "recording_categories"
+        unique_together = ["recording", "category"]
 
     def __str__(self):
         return f"{self.recording} - {self.category}"
@@ -446,24 +469,22 @@ class KeyMoment(models.Model):
     """Key moments identified in a recording"""
 
     MOMENT_TYPES = [
-        ('objection', 'Objection'),
-        ('agreement', 'Agreement'),
-        ('question', 'Question'),
-        ('commitment', 'Commitment'),
-        ('concern', 'Concern'),
-        ('interest', 'Interest Shown'),
-        ('pricing', 'Pricing Discussion'),
-        ('competitor', 'Competitor Mention'),
-        ('next_step', 'Next Step'),
-        ('highlight', 'Highlight'),
+        ("objection", "Objection"),
+        ("agreement", "Agreement"),
+        ("question", "Question"),
+        ("commitment", "Commitment"),
+        ("concern", "Concern"),
+        ("interest", "Interest Shown"),
+        ("pricing", "Pricing Discussion"),
+        ("competitor", "Competitor Mention"),
+        ("next_step", "Next Step"),
+        ("highlight", "Highlight"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     recording = models.ForeignKey(
-        VoiceRecording,
-        on_delete=models.CASCADE,
-        related_name='key_moments'
+        VoiceRecording, on_delete=models.CASCADE, related_name="key_moments"
     )
 
     moment_type = models.CharField(max_length=20, choices=MOMENT_TYPES)
@@ -483,8 +504,7 @@ class KeyMoment(models.Model):
     # Was this marked by AI or user?
     is_ai_detected = models.BooleanField(default=True)
     marked_by = models.ForeignKey(
-        User, on_delete=models.SET_NULL, null=True,
-        blank=True
+        User, on_delete=models.SET_NULL, null=True, blank=True
     )
 
     # Notes
@@ -493,8 +513,8 @@ class KeyMoment(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'key_moments'
-        ordering = ['recording', 'start_timestamp']
+        db_table = "key_moments"
+        ordering = ["recording", "start_timestamp"]
 
     def __str__(self):
         return f"{self.get_moment_type_display()} at {self.start_timestamp}s"
@@ -506,9 +526,7 @@ class CallScore(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     recording = models.OneToOneField(
-        VoiceRecording,
-        on_delete=models.CASCADE,
-        related_name='call_score'
+        VoiceRecording, on_delete=models.CASCADE, related_name="call_score"
     )
 
     # Overall score
@@ -550,7 +568,7 @@ class CallScore(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'call_scores'
+        db_table = "call_scores"
 
     def __str__(self):
         return f"Score {self.overall_score}/100 for {self.recording}"
@@ -562,8 +580,7 @@ class VoiceNote(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     owner = models.ForeignKey(
-        User, on_delete=models.CASCADE,
-        related_name='voice_notes'
+        User, on_delete=models.CASCADE, related_name="voice_notes"
     )
 
     # File info
@@ -581,25 +598,25 @@ class VoiceNote(models.Model):
 
     # Related records
     contact = models.ForeignKey(
-        'contact_management.Contact',
+        "contact_management.Contact",
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='voice_notes'
+        related_name="voice_notes",
     )
     lead = models.ForeignKey(
-        'lead_management.Lead',
+        "lead_management.Lead",
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='voice_notes'
+        related_name="voice_notes",
     )
     opportunity = models.ForeignKey(
-        'opportunity_management.Opportunity',
+        "opportunity_management.Opportunity",
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='voice_notes'
+        related_name="voice_notes",
     )
 
     # Extracted action items
@@ -611,8 +628,8 @@ class VoiceNote(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'voice_notes'
-        ordering = ['-created_at']
+        db_table = "voice_notes"
+        ordering = ["-created_at"]
 
     def __str__(self):
         return f"Voice Note: {self.ai_title or 'Untitled'}"
@@ -624,15 +641,14 @@ class TranscriptionSettings(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     user = models.OneToOneField(
-        User, on_delete=models.CASCADE,
-        related_name='transcription_settings'
+        User, on_delete=models.CASCADE, related_name="transcription_settings"
     )
 
     # Provider preference
-    preferred_provider = models.CharField(max_length=20, default='whisper')
+    preferred_provider = models.CharField(max_length=20, default="whisper")
 
     # Language settings
-    default_language = models.CharField(max_length=10, default='en')
+    default_language = models.CharField(max_length=10, default="en")
     auto_detect_language = models.BooleanField(default=True)
 
     # Processing preferences
@@ -651,13 +667,15 @@ class TranscriptionSettings(models.Model):
     notify_on_high_priority_action = models.BooleanField(default=True)
 
     # Custom vocabulary
-    custom_vocabulary = models.JSONField(default=list, help_text="Industry-specific terms")
+    custom_vocabulary = models.JSONField(
+        default=list, help_text="Industry-specific terms"
+    )
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'transcription_settings'
+        db_table = "transcription_settings"
 
     def __str__(self):
         return f"Settings for {self.user.username}"

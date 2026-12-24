@@ -6,18 +6,25 @@ import json
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
-from enum import Enum
+from enum import StrEnum
 from typing import Any, Optional
 from uuid import UUID
 
 from django.contrib.auth import get_user_model
-from django.db import transaction
+from django.db import models, transaction
 from django.utils import timezone
+
+from collaboration.realtime_models import (
+    CollaborationChange,
+    Comment,
+    ConflictRecord,
+    EntityLock,
+)
 
 User = get_user_model()
 
 
-class EventType(str, Enum):
+class EventType(StrEnum):
     """Real-time event types."""
 
     # Presence
@@ -84,15 +91,15 @@ class ConnectionManager:
         connection_id: str,
         user_id: UUID,
         websocket: Any,
-        client_info: dict | None = None
+        client_info: dict | None = None,
     ) -> None:
         """Register a new WebSocket connection."""
         self.connection_info[connection_id] = {
-            'websocket': websocket,
-            'user_id': user_id,
-            'channels': set(),
-            'client_info': client_info or {},
-            'connected_at': timezone.now(),
+            "websocket": websocket,
+            "user_id": user_id,
+            "channels": set(),
+            "client_info": client_info or {},
+            "connected_at": timezone.now(),
         }
 
         if user_id not in self.user_connections:
@@ -108,10 +115,10 @@ class ConnectionManager:
         if not info:
             return
 
-        user_id = info['user_id']
+        user_id = info["user_id"]
 
         # Remove from channels
-        for channel in info['channels']:
+        for channel in info["channels"]:
             if channel in self.connections:
                 self.connections[channel].discard(connection_id)
 
@@ -137,7 +144,7 @@ class ConnectionManager:
             self.connections[channel] = set()
 
         self.connections[channel].add(connection_id)
-        info['channels'].add(channel)
+        info["channels"].add(channel)
         return True
 
     async def unsubscribe(self, connection_id: str, channel: str) -> bool:
@@ -148,7 +155,7 @@ class ConnectionManager:
 
         if channel in self.connections:
             self.connections[channel].discard(connection_id)
-        info['channels'].discard(channel)
+        info["channels"].discard(channel)
         return True
 
     async def broadcast(self, event: RealtimeEvent) -> int:
@@ -157,11 +164,11 @@ class ConnectionManager:
         sent_count = 0
 
         message = {
-            'type': event.event_type.value,
-            'channel': event.channel,
-            'payload': event.payload,
-            'sender_id': str(event.sender_id) if event.sender_id else None,
-            'timestamp': event.timestamp.isoformat(),
+            "type": event.event_type.value,
+            "channel": event.channel,
+            "payload": event.payload,
+            "sender_id": str(event.sender_id) if event.sender_id else None,
+            "timestamp": event.timestamp.isoformat(),
         }
 
         for conn_id in connections:
@@ -170,15 +177,15 @@ class ConnectionManager:
                 continue
 
             # Skip sender if requested
-            if event.exclude_sender and info['user_id'] == event.sender_id:
+            if event.exclude_sender and info["user_id"] == event.sender_id:
                 continue
 
             # Filter by target users
-            if event.target_user_ids and info['user_id'] not in event.target_user_ids:
+            if event.target_user_ids and info["user_id"] not in event.target_user_ids:
                 continue
 
             try:
-                await info['websocket'].send(json.dumps(message))
+                await info["websocket"].send(json.dumps(message))
                 sent_count += 1
             except Exception:
                 # Connection might be closed
@@ -187,19 +194,16 @@ class ConnectionManager:
         return sent_count
 
     async def send_to_user(
-        self,
-        user_id: UUID,
-        event_type: EventType,
-        payload: dict
+        self, user_id: UUID, event_type: EventType, payload: dict
     ) -> int:
         """Send a message to all connections of a specific user."""
         connections = self.user_connections.get(user_id, set())
         sent_count = 0
 
         message = {
-            'type': event_type.value,
-            'payload': payload,
-            'timestamp': timezone.now().isoformat(),
+            "type": event_type.value,
+            "payload": payload,
+            "timestamp": timezone.now().isoformat(),
         }
 
         for conn_id in connections:
@@ -208,7 +212,7 @@ class ConnectionManager:
                 continue
 
             try:
-                await info['websocket'].send(json.dumps(message))
+                await info["websocket"].send(json.dumps(message))
                 sent_count += 1
             except Exception:
                 pass
@@ -223,7 +227,7 @@ class ConnectionManager:
         for conn_id in connections:
             info = self.connection_info.get(conn_id)
             if info:
-                user_ids.add(info['user_id'])
+                user_ids.add(info["user_id"])
 
         return list(user_ids)
 
@@ -237,9 +241,7 @@ class PresenceService:
 
     @staticmethod
     async def set_online(
-        user_id: UUID,
-        connection_id: str,
-        client_info: dict | None = None
+        user_id: UUID, connection_id: str, client_info: dict | None = None
     ) -> None:
         """Set user as online."""
         from .realtime_models import Presence
@@ -247,24 +249,26 @@ class PresenceService:
         Presence.objects.update_or_create(
             user_id=user_id,
             defaults={
-                'status': 'online',
-                'connection_id': connection_id,
-                'client_info': client_info or {},
-                'last_heartbeat': timezone.now(),
-            }
+                "status": "online",
+                "connection_id": connection_id,
+                "client_info": client_info or {},
+                "last_heartbeat": timezone.now(),
+            },
         )
 
         # Broadcast presence update
-        await connection_manager.broadcast(RealtimeEvent(
-            event_type=EventType.PRESENCE_JOINED,
-            channel='presence:global',
-            payload={
-                'user_id': str(user_id),
-                'status': 'online',
-            },
-            sender_id=user_id,
-            exclude_sender=False,
-        ))
+        await connection_manager.broadcast(
+            RealtimeEvent(
+                event_type=EventType.PRESENCE_JOINED,
+                channel="presence:global",
+                payload={
+                    "user_id": str(user_id),
+                    "status": "online",
+                },
+                sender_id=user_id,
+                exclude_sender=False,
+            )
+        )
 
     @staticmethod
     async def set_offline(user_id: UUID) -> None:
@@ -272,51 +276,47 @@ class PresenceService:
         from .realtime_models import Presence
 
         Presence.objects.filter(user_id=user_id).update(
-            status='offline',
-            last_heartbeat=timezone.now()
+            status="offline", last_heartbeat=timezone.now()
         )
 
         # Broadcast presence update
-        await connection_manager.broadcast(RealtimeEvent(
-            event_type=EventType.PRESENCE_LEFT,
-            channel='presence:global',
-            payload={'user_id': str(user_id), 'status': 'offline'},
-            sender_id=user_id,
-            exclude_sender=False,
-        ))
+        await connection_manager.broadcast(
+            RealtimeEvent(
+                event_type=EventType.PRESENCE_LEFT,
+                channel="presence:global",
+                payload={"user_id": str(user_id), "status": "offline"},
+                sender_id=user_id,
+                exclude_sender=False,
+            )
+        )
 
     @staticmethod
     async def update_status(
-        user_id: UUID,
-        status: str,
-        status_message: str = ''
+        user_id: UUID, status: str, status_message: str = ""
     ) -> None:
         """Update user's status."""
         from .realtime_models import Presence
 
         Presence.objects.filter(user_id=user_id).update(
-            status=status,
-            status_message=status_message,
-            last_heartbeat=timezone.now()
+            status=status, status_message=status_message, last_heartbeat=timezone.now()
         )
 
-        await connection_manager.broadcast(RealtimeEvent(
-            event_type=EventType.PRESENCE_UPDATE,
-            channel='presence:global',
-            payload={
-                'user_id': str(user_id),
-                'status': status,
-                'status_message': status_message,
-            },
-            sender_id=user_id,
-        ))
+        await connection_manager.broadcast(
+            RealtimeEvent(
+                event_type=EventType.PRESENCE_UPDATE,
+                channel="presence:global",
+                payload={
+                    "user_id": str(user_id),
+                    "status": status,
+                    "status_message": status_message,
+                },
+                sender_id=user_id,
+            )
+        )
 
     @staticmethod
     async def update_location(
-        user_id: UUID,
-        page: str,
-        entity_type: str = '',
-        entity_id: UUID | None = None
+        user_id: UUID, page: str, entity_type: str = "", entity_id: UUID | None = None
     ) -> None:
         """Update user's current location."""
         from .realtime_models import Presence
@@ -325,7 +325,7 @@ class PresenceService:
             current_page=page,
             current_entity_type=entity_type,
             current_entity_id=entity_id,
-            last_heartbeat=timezone.now()
+            last_heartbeat=timezone.now(),
         )
 
     @staticmethod
@@ -339,19 +339,23 @@ class PresenceService:
 
         presence.is_typing = True
         presence.typing_field = field
-        presence.save(update_fields=['is_typing', 'typing_field', 'last_heartbeat'])
+        presence.save(update_fields=["is_typing", "typing_field", "last_heartbeat"])
 
         if presence.current_entity_id:
-            channel = f"entity:{presence.current_entity_type}:{presence.current_entity_id}"
-            await connection_manager.broadcast(RealtimeEvent(
-                event_type=EventType.TYPING_START,
-                channel=channel,
-                payload={
-                    'user_id': str(user_id),
-                    'field': field,
-                },
-                sender_id=user_id,
-            ))
+            channel = (
+                f"entity:{presence.current_entity_type}:{presence.current_entity_id}"
+            )
+            await connection_manager.broadcast(
+                RealtimeEvent(
+                    event_type=EventType.TYPING_START,
+                    channel=channel,
+                    payload={
+                        "user_id": str(user_id),
+                        "field": field,
+                    },
+                    sender_id=user_id,
+                )
+            )
 
     @staticmethod
     async def stop_typing(user_id: UUID) -> None:
@@ -367,45 +371,48 @@ class PresenceService:
         entity_id = presence.current_entity_id
 
         presence.is_typing = False
-        presence.typing_field = ''
-        presence.save(update_fields=['is_typing', 'typing_field', 'last_heartbeat'])
+        presence.typing_field = ""
+        presence.save(update_fields=["is_typing", "typing_field", "last_heartbeat"])
 
         if entity_id:
             channel = f"entity:{entity_type}:{entity_id}"
-            await connection_manager.broadcast(RealtimeEvent(
-                event_type=EventType.TYPING_STOP,
-                channel=channel,
-                payload={
-                    'user_id': str(user_id),
-                    'field': typing_field,
-                },
-                sender_id=user_id,
-            ))
+            await connection_manager.broadcast(
+                RealtimeEvent(
+                    event_type=EventType.TYPING_STOP,
+                    channel=channel,
+                    payload={
+                        "user_id": str(user_id),
+                        "field": typing_field,
+                    },
+                    sender_id=user_id,
+                )
+            )
 
     @staticmethod
-    def get_online_users(entity_type: str = '', entity_id: UUID | None = None) -> list[dict]:
+    def get_online_users(
+        entity_type: str = "", entity_id: UUID | None = None
+    ) -> list[dict]:
         """Get currently online users, optionally filtered by entity."""
         from .realtime_models import Presence
 
         queryset = Presence.objects.filter(
-            status__in=['online', 'busy', 'away']
-        ).select_related('user')
+            status__in=["online", "busy", "away"]
+        ).select_related("user")
 
         if entity_type and entity_id:
             queryset = queryset.filter(
-                current_entity_type=entity_type,
-                current_entity_id=entity_id
+                current_entity_type=entity_type, current_entity_id=entity_id
             )
 
         return [
             {
-                'user_id': str(p.user_id),
-                'username': p.user.username if hasattr(p, 'user') else None,
-                'status': p.status,
-                'status_message': p.status_message,
-                'current_page': p.current_page,
-                'is_typing': p.is_typing,
-                'typing_field': p.typing_field,
+                "user_id": str(p.user_id),
+                "username": p.user.username if hasattr(p, "user") else None,
+                "status": p.status,
+                "status_message": p.status_message,
+                "current_page": p.current_page,
+                "is_typing": p.is_typing,
+                "typing_field": p.typing_field,
             }
             for p in queryset
         ]
@@ -417,10 +424,7 @@ class CollaborationSessionService:
     @staticmethod
     @transaction.atomic
     def create_session(
-        entity_type: str,
-        entity_id: UUID,
-        user_id: UUID,
-        **options
+        entity_type: str, entity_id: UUID, user_id: UUID, **options
     ) -> str:
         """Create a new collaboration session."""
         from .realtime_models import CollaborationSession, SessionParticipant
@@ -429,45 +433,39 @@ class CollaborationSessionService:
             entity_type=entity_type,
             entity_id=entity_id,
             created_by_id=user_id,
-            **options
+            **options,
         )
 
         # Add creator as first participant
         SessionParticipant.objects.create(
-            session=session,
-            user_id=user_id,
-            role='owner',
-            status='active'
+            session=session, user_id=user_id, role="owner", status="active"
         )
 
         return session
 
     @staticmethod
     def get_or_create_session(
-        entity_type: str,
-        entity_id: UUID,
-        user_id: UUID
+        entity_type: str, entity_id: UUID, user_id: UUID
     ) -> tuple[str, bool]:
         """Get existing active session or create new one."""
         from .realtime_models import CollaborationSession
 
         session = CollaborationSession.objects.filter(
-            entity_type=entity_type,
-            entity_id=entity_id,
-            is_active=True
+            entity_type=entity_type, entity_id=entity_id, is_active=True
         ).first()
 
         if session:
             CollaborationSessionService.join_session(session.id, user_id)
             return session, False
 
-        return CollaborationSessionService.create_session(
-            entity_type, entity_id, user_id
-        ), True
+        return (
+            CollaborationSessionService.create_session(entity_type, entity_id, user_id),
+            True,
+        )
 
     @staticmethod
     @transaction.atomic
-    def join_session(session_id: UUID, user_id: UUID, role: str = 'editor') -> str:
+    def join_session(session_id: UUID, user_id: UUID, role: str = "editor") -> str:
         """Join an existing session."""
         from .realtime_models import CollaborationSession, SessionParticipant
 
@@ -477,10 +475,10 @@ class CollaborationSessionService:
             session=session,
             user_id=user_id,
             defaults={
-                'role': role,
-                'status': 'active',
-                'left_at': None,
-            }
+                "role": role,
+                "status": "active",
+                "left_at": None,
+            },
         )
 
         return participant
@@ -491,79 +489,72 @@ class CollaborationSessionService:
         from .realtime_models import SessionParticipant
 
         participant = SessionParticipant.objects.filter(
-            session_id=session_id,
-            user_id=user_id
+            session_id=session_id, user_id=user_id
         ).first()
 
         if participant:
-            participant.status = 'disconnected'
+            participant.status = "disconnected"
             participant.left_at = timezone.now()
             participant.save()
 
             # Broadcast departure
             channel = f"session:{session_id}"
-            await connection_manager.broadcast(RealtimeEvent(
-                event_type=EventType.PARTICIPANT_LEFT,
-                channel=channel,
-                payload={'user_id': str(user_id)},
-                sender_id=user_id,
-            ))
+            await connection_manager.broadcast(
+                RealtimeEvent(
+                    event_type=EventType.PARTICIPANT_LEFT,
+                    channel=channel,
+                    payload={"user_id": str(user_id)},
+                    sender_id=user_id,
+                )
+            )
 
     @staticmethod
     async def update_cursor(
-        session_id: UUID,
-        user_id: UUID,
-        cursor_position: dict
+        session_id: UUID, user_id: UUID, cursor_position: dict
     ) -> None:
         """Update participant's cursor position."""
         from .realtime_models import SessionParticipant
 
         SessionParticipant.objects.filter(
-            session_id=session_id,
-            user_id=user_id
-        ).update(
-            cursor_position=cursor_position,
-            last_seen_at=timezone.now()
-        )
+            session_id=session_id, user_id=user_id
+        ).update(cursor_position=cursor_position, last_seen_at=timezone.now())
 
         channel = f"session:{session_id}"
-        await connection_manager.broadcast(RealtimeEvent(
-            event_type=EventType.CURSOR_MOVED,
-            channel=channel,
-            payload={
-                'user_id': str(user_id),
-                'cursor': cursor_position,
-            },
-            sender_id=user_id,
-        ))
+        await connection_manager.broadcast(
+            RealtimeEvent(
+                event_type=EventType.CURSOR_MOVED,
+                channel=channel,
+                payload={
+                    "user_id": str(user_id),
+                    "cursor": cursor_position,
+                },
+                sender_id=user_id,
+            )
+        )
 
     @staticmethod
     async def update_selection(
-        session_id: UUID,
-        user_id: UUID,
-        selection: dict
+        session_id: UUID, user_id: UUID, selection: dict
     ) -> None:
         """Update participant's text selection."""
         from .realtime_models import SessionParticipant
 
         SessionParticipant.objects.filter(
-            session_id=session_id,
-            user_id=user_id
-        ).update(
-            selection=selection,
-            last_seen_at=timezone.now()
-        )
+            session_id=session_id, user_id=user_id
+        ).update(selection=selection, last_seen_at=timezone.now())
 
         channel = f"session:{session_id}"
-        await connection_manager.broadcast(RealtimeEvent(
-            event_type=EventType.SELECTION_CHANGED,
-            channel=channel,
-            payload={
-                'user_id': str(user_id),
-                'selection': selection,
-            },
-            sender_id=user_id,
-        ))
+        await connection_manager.broadcast(
+            RealtimeEvent(
+                event_type=EventType.SELECTION_CHANGED,
+                channel=channel,
+                payload={
+                    "user_id": str(user_id),
+                    "selection": selection,
+                },
+                sender_id=user_id,
+            )
+        )
 
 
 class LockService:
@@ -577,10 +568,10 @@ class LockService:
         entity_type: str,
         entity_id: UUID,
         user_id: UUID,
-        field_path: str = '',
-        lock_type: str = 'exclusive',
+        field_path: str = "",
+        lock_type: str = "exclusive",
         duration: timedelta | None = None,
-        session_id: UUID | None = None
+        session_id: UUID | None = None,
     ) -> tuple[str | None, str]:
         """
         Attempt to acquire a lock.
@@ -596,19 +587,19 @@ class LockService:
             entity_type=entity_type,
             entity_id=entity_id,
             released_at__isnull=True,
-            expires_at__gt=timezone.now()
+            expires_at__gt=timezone.now(),
         )
 
         if field_path:
             # Check both the specific field and entire entity
             existing = existing.filter(
-                models.Q(field_path='') | models.Q(field_path=field_path)
+                models.Q(field_path="") | models.Q(field_path=field_path)
             )
         else:
             # Locking entire entity - any existing lock conflicts
             pass
 
-        if lock_type == 'exclusive' and existing.exists():
+        if lock_type == "exclusive" and existing.exists():
             holder = existing.first()
             return None, f"Entity is locked by user {holder.user_id}"
 
@@ -623,7 +614,7 @@ class LockService:
             expires_at=expires_at,
         )
 
-        return lock, ''
+        return lock, ""
 
     @staticmethod
     async def release_lock(lock_id: UUID, user_id: UUID) -> bool:
@@ -631,9 +622,7 @@ class LockService:
         from .realtime_models import EntityLock
 
         lock = EntityLock.objects.filter(
-            id=lock_id,
-            user_id=user_id,
-            released_at__isnull=True
+            id=lock_id, user_id=user_id, released_at__isnull=True
         ).first()
 
         if not lock:
@@ -644,30 +633,34 @@ class LockService:
 
         # Broadcast lock release
         channel = f"entity:{lock.entity_type}:{lock.entity_id}"
-        await connection_manager.broadcast(RealtimeEvent(
-            event_type=EventType.LOCK_RELEASED,
-            channel=channel,
-            payload={
-                'lock_id': str(lock_id),
-                'field_path': lock.field_path,
-                'user_id': str(user_id),
-            },
-            sender_id=user_id,
-        ))
+        await connection_manager.broadcast(
+            RealtimeEvent(
+                event_type=EventType.LOCK_RELEASED,
+                channel=channel,
+                payload={
+                    "lock_id": str(lock_id),
+                    "field_path": lock.field_path,
+                    "user_id": str(user_id),
+                },
+                sender_id=user_id,
+            )
+        )
 
         return True
 
     @staticmethod
-    def get_locks(entity_type: str, entity_id: UUID) -> list['EntityLock']:
+    def get_locks(entity_type: str, entity_id: UUID) -> list["EntityLock"]:
         """Get active locks for an entity."""
         from .realtime_models import EntityLock
 
-        return list(EntityLock.objects.filter(
-            entity_type=entity_type,
-            entity_id=entity_id,
-            released_at__isnull=True,
-            expires_at__gt=timezone.now()
-        ))
+        return list(
+            EntityLock.objects.filter(
+                entity_type=entity_type,
+                entity_id=entity_id,
+                released_at__isnull=True,
+                expires_at__gt=timezone.now(),
+            )
+        )
 
     @staticmethod
     def cleanup_expired_locks() -> int:
@@ -675,8 +668,7 @@ class LockService:
         from .realtime_models import EntityLock
 
         count = EntityLock.objects.filter(
-            released_at__isnull=True,
-            expires_at__lte=timezone.now()
+            released_at__isnull=True, expires_at__lte=timezone.now()
         ).update(released_at=timezone.now())
 
         return count
@@ -687,36 +679,40 @@ class ConflictResolver:
 
     @staticmethod
     def detect_conflict(
-        base_version: int,
-        local_change: dict,
-        remote_change: dict
+        base_version: int, local_change: dict, remote_change: dict
     ) -> str | None:
         """
         Detect if two changes conflict.
         Returns conflict type or None.
         """
         # Same field edited
-        if local_change['field_path'] != remote_change['field_path']:
+        if local_change["field_path"] != remote_change["field_path"]:
             return None
 
         # Text operations - check for overlapping positions
-        if local_change['change_type'] in ['insert', 'delete', 'replace']:
-            local_start = local_change.get('position', 0)
-            local_end = local_start + local_change.get('length', 0)
+        if local_change["change_type"] in ["insert", "delete", "replace"]:
+            local_start = local_change.get("position", 0)
+            local_end = local_start + local_change.get("length", 0)
 
-            remote_start = remote_change.get('position', 0)
-            remote_end = remote_start + remote_change.get('length', 0)
+            remote_start = remote_change.get("position", 0)
+            remote_end = remote_start + remote_change.get("length", 0)
 
             # Check overlap
             if local_start <= remote_end and remote_start <= local_end:
-                return 'concurrent_edit'
+                return "concurrent_edit"
 
         # Delete + Update
-        if local_change['change_type'] == 'delete' and remote_change['change_type'] != 'delete':
-            return 'delete_update'
+        if (
+            local_change["change_type"] == "delete"
+            and remote_change["change_type"] != "delete"
+        ):
+            return "delete_update"
 
-        if remote_change['change_type'] == 'delete' and local_change['change_type'] != 'delete':
-            return 'delete_update'
+        if (
+            remote_change["change_type"] == "delete"
+            and local_change["change_type"] != "delete"
+        ):
+            return "delete_update"
 
         return None
 
@@ -725,37 +721,35 @@ class ConflictResolver:
         conflict_type: str,
         local_change: dict,
         remote_change: dict,
-        strategy: str = 'last_writer_wins'
+        strategy: str = "last_writer_wins",
     ) -> dict:
         """
         Resolve a conflict between two changes.
         Returns the resolved value.
         """
-        if strategy == 'last_writer_wins':
+        if strategy == "last_writer_wins":
             # Use the more recent change
-            local_time = local_change.get('timestamp', '')
-            remote_time = remote_change.get('timestamp', '')
+            local_time = local_change.get("timestamp", "")
+            remote_time = remote_change.get("timestamp", "")
 
             if local_time >= remote_time:
-                return local_change['new_value']
-            return remote_change['new_value']
+                return local_change["new_value"]
+            return remote_change["new_value"]
 
-        elif strategy == 'first_writer_wins':
-            local_time = local_change.get('timestamp', '')
-            remote_time = remote_change.get('timestamp', '')
+        elif strategy == "first_writer_wins":
+            local_time = local_change.get("timestamp", "")
+            remote_time = remote_change.get("timestamp", "")
 
             if local_time <= remote_time:
-                return local_change['new_value']
-            return remote_change['new_value']
+                return local_change["new_value"]
+            return remote_change["new_value"]
 
-        elif strategy == 'auto_merge':
+        elif strategy == "auto_merge":
             # Attempt to merge text changes
-            return ConflictResolver._merge_text_changes(
-                local_change, remote_change
-            )
+            return ConflictResolver._merge_text_changes(local_change, remote_change)
 
         # Default: return local
-        return local_change['new_value']
+        return local_change["new_value"]
 
     @staticmethod
     def _merge_text_changes(local: dict, remote: dict) -> str:
@@ -763,30 +757,30 @@ class ConflictResolver:
         Attempt to merge two text changes using operational transform.
         """
         # Simplified OT - for production, use a proper OT/CRDT library
-        base_text = local.get('old_value', '')
+        base_text = local.get("old_value", "")
 
         # Apply changes in order based on position
-        if local['position'] <= remote['position']:
+        if local["position"] <= remote["position"]:
             first, second = local, remote
         else:
             first, second = remote, local
 
         # Apply first change
         result = (
-            base_text[:first['position']] +
-            first['new_value'] +
-            base_text[first['position'] + first.get('length', 0):]
+            base_text[: first["position"]]
+            + first["new_value"]
+            + base_text[first["position"] + first.get("length", 0) :]
         )
 
         # Adjust second change position
-        offset = len(first['new_value']) - first.get('length', 0)
-        adjusted_pos = second['position'] + offset
+        offset = len(first["new_value"]) - first.get("length", 0)
+        adjusted_pos = second["position"] + offset
 
         # Apply second change
         result = (
-            result[:adjusted_pos] +
-            second['new_value'] +
-            result[adjusted_pos + second.get('length', 0):]
+            result[:adjusted_pos]
+            + second["new_value"]
+            + result[adjusted_pos + second.get("length", 0) :]
         )
 
         return result
@@ -805,8 +799,8 @@ class ChangeService:
         old_value: Any,
         new_value: Any,
         position: int | None = None,
-        length: int | None = None
-    ) -> tuple['CollaborationChange', Optional['ConflictRecord']]:
+        length: int | None = None,
+    ) -> tuple["CollaborationChange", Optional["ConflictRecord"]]:
         """Apply a change within a session."""
         from .realtime_models import (
             CollaborationChange,
@@ -820,10 +814,13 @@ class ChangeService:
         participant = SessionParticipant.objects.get(session=session, user_id=user_id)
 
         # Get current version
-        current_version = EntityVersion.objects.filter(
-            entity_type=session.entity_type,
-            entity_id=session.entity_id
-        ).order_by('-version').first()
+        current_version = (
+            EntityVersion.objects.filter(
+                entity_type=session.entity_type, entity_id=session.entity_id
+            )
+            .order_by("-version")
+            .first()
+        )
 
         base_version = current_version.version if current_version else 0
         new_version = base_version + 1
@@ -833,7 +830,7 @@ class ChangeService:
             session=session,
             field_path=field_path,
             base_version=base_version,
-            applied_at__isnull=False
+            applied_at__isnull=False,
         ).exclude(participant__user_id=user_id)
 
         conflict = None
@@ -841,28 +838,35 @@ class ChangeService:
             conflict_type = ConflictResolver.detect_conflict(
                 base_version,
                 {
-                    'field_path': field_path,
-                    'change_type': change_type,
-                    'position': position,
-                    'length': length,
-                    'new_value': new_value,
+                    "field_path": field_path,
+                    "change_type": change_type,
+                    "position": position,
+                    "length": length,
+                    "new_value": new_value,
                 },
                 {
-                    'field_path': concurrent.field_path,
-                    'change_type': concurrent.change_type,
-                    'position': concurrent.position,
-                    'length': concurrent.length,
-                    'new_value': concurrent.new_value,
-                }
+                    "field_path": concurrent.field_path,
+                    "change_type": concurrent.change_type,
+                    "position": concurrent.position,
+                    "length": concurrent.length,
+                    "new_value": concurrent.new_value,
+                },
             )
 
             if conflict_type:
                 # Resolve automatically
                 resolved = ConflictResolver.resolve_conflict(
                     conflict_type,
-                    {'new_value': new_value, 'old_value': old_value},
-                    {'new_value': concurrent.new_value, 'old_value': concurrent.old_value},
-                    strategy='auto_merge' if change_type in ['insert', 'delete', 'replace'] else 'last_writer_wins'
+                    {"new_value": new_value, "old_value": old_value},
+                    {
+                        "new_value": concurrent.new_value,
+                        "old_value": concurrent.old_value,
+                    },
+                    strategy=(
+                        "auto_merge"
+                        if change_type in ["insert", "delete", "replace"]
+                        else "last_writer_wins"
+                    ),
                 )
 
                 # Create our change with resolved value
@@ -878,8 +882,8 @@ class ChangeService:
                     base_version=base_version,
                     result_version=new_version,
                     is_conflicted=True,
-                    conflict_resolution='auto_merge',
-                    applied_at=timezone.now()
+                    conflict_resolution="auto_merge",
+                    applied_at=timezone.now(),
                 )
 
                 conflict = ConflictRecord.objects.create(
@@ -888,9 +892,9 @@ class ChangeService:
                     remote_change=concurrent,
                     conflict_type=conflict_type,
                     field_path=field_path,
-                    resolution_strategy='auto_merge',
+                    resolution_strategy="auto_merge",
                     resolved_value=resolved,
-                    resolved_at=timezone.now()
+                    resolved_at=timezone.now(),
                 )
 
                 return change, conflict
@@ -907,7 +911,7 @@ class ChangeService:
             length=length,
             base_version=base_version,
             result_version=new_version,
-            applied_at=timezone.now()
+            applied_at=timezone.now(),
         )
 
         return change, None
@@ -915,40 +919,42 @@ class ChangeService:
     @staticmethod
     async def broadcast_change(
         session_id: UUID,
-        change: 'CollaborationChange',
-        conflict: Optional['ConflictRecord'] = None
+        change: "CollaborationChange",
+        conflict: Optional["ConflictRecord"] = None,
     ) -> None:
         """Broadcast a change to session participants."""
         channel = f"session:{session_id}"
 
         payload = {
-            'change_id': str(change.id),
-            'field_path': change.field_path,
-            'change_type': change.change_type,
-            'new_value': change.new_value,
-            'position': change.position,
-            'length': change.length,
-            'version': change.result_version,
-            'user_id': str(change.participant.user_id) if change.participant else None,
+            "change_id": str(change.id),
+            "field_path": change.field_path,
+            "change_type": change.change_type,
+            "new_value": change.new_value,
+            "position": change.position,
+            "length": change.length,
+            "version": change.result_version,
+            "user_id": str(change.participant.user_id) if change.participant else None,
         }
 
         if conflict:
-            payload['conflict'] = {
-                'conflict_id': str(conflict.id),
-                'conflict_type': conflict.conflict_type,
-                'resolution': conflict.resolution_strategy,
-                'resolved_value': conflict.resolved_value,
+            payload["conflict"] = {
+                "conflict_id": str(conflict.id),
+                "conflict_type": conflict.conflict_type,
+                "resolution": conflict.resolution_strategy,
+                "resolved_value": conflict.resolved_value,
             }
             event_type = EventType.CONFLICT_RESOLVED
         else:
             event_type = EventType.CHANGE_APPLIED
 
-        await connection_manager.broadcast(RealtimeEvent(
-            event_type=event_type,
-            channel=channel,
-            payload=payload,
-            sender_id=change.participant.user_id if change.participant else None,
-        ))
+        await connection_manager.broadcast(
+            RealtimeEvent(
+                event_type=event_type,
+                channel=channel,
+                payload=payload,
+                sender_id=change.participant.user_id if change.participant else None,
+            )
+        )
 
 
 class CommentService:
@@ -961,13 +967,13 @@ class CommentService:
         entity_id: UUID,
         user_id: UUID,
         content: str,
-        field_path: str = '',
+        field_path: str = "",
         selection_start: int | None = None,
         selection_end: int | None = None,
-        quoted_text: str = '',
+        quoted_text: str = "",
         parent_id: UUID | None = None,
-        session_id: UUID | None = None
-    ) -> 'Comment':
+        session_id: UUID | None = None,
+    ) -> "Comment":
         """Add a new comment."""
         from .realtime_models import Comment
 
@@ -995,24 +1001,28 @@ class CommentService:
         return comment
 
     @staticmethod
-    async def broadcast_comment(comment: 'Comment') -> None:
+    async def broadcast_comment(comment: "Comment") -> None:
         """Broadcast a new comment."""
         channel = f"entity:{comment.entity_type}:{comment.entity_id}"
 
-        await connection_manager.broadcast(RealtimeEvent(
-            event_type=EventType.COMMENT_ADDED,
-            channel=channel,
-            payload={
-                'comment_id': str(comment.id),
-                'content': comment.content,
-                'field_path': comment.field_path,
-                'author_id': str(comment.author_id),
-                'parent_id': str(comment.parent_id) if comment.parent_id else None,
-                'thread_root_id': str(comment.thread_root_id) if comment.thread_root_id else None,
-                'created_at': comment.created_at.isoformat(),
-            },
-            sender_id=comment.author_id,
-        ))
+        await connection_manager.broadcast(
+            RealtimeEvent(
+                event_type=EventType.COMMENT_ADDED,
+                channel=channel,
+                payload={
+                    "comment_id": str(comment.id),
+                    "content": comment.content,
+                    "field_path": comment.field_path,
+                    "author_id": str(comment.author_id),
+                    "parent_id": str(comment.parent_id) if comment.parent_id else None,
+                    "thread_root_id": (
+                        str(comment.thread_root_id) if comment.thread_root_id else None
+                    ),
+                    "created_at": comment.created_at.isoformat(),
+                },
+                sender_id=comment.author_id,
+            )
+        )
 
     @staticmethod
     async def resolve_comment(comment_id: UUID, user_id: UUID) -> bool:
@@ -1023,21 +1033,23 @@ class CommentService:
         if not comment:
             return False
 
-        comment.status = 'resolved'
+        comment.status = "resolved"
         comment.resolved_at = timezone.now()
         comment.resolved_by_id = user_id
         comment.save()
 
         channel = f"entity:{comment.entity_type}:{comment.entity_id}"
-        await connection_manager.broadcast(RealtimeEvent(
-            event_type=EventType.COMMENT_RESOLVED,
-            channel=channel,
-            payload={
-                'comment_id': str(comment_id),
-                'resolved_by': str(user_id),
-            },
-            sender_id=user_id,
-        ))
+        await connection_manager.broadcast(
+            RealtimeEvent(
+                event_type=EventType.COMMENT_RESOLVED,
+                channel=channel,
+                payload={
+                    "comment_id": str(comment_id),
+                    "resolved_by": str(user_id),
+                },
+                sender_id=user_id,
+            )
+        )
 
         return True
 
@@ -1050,86 +1062,85 @@ class RealtimeEventHandler:
     @classmethod
     def register(cls, event_type: str):
         """Decorator to register event handlers."""
+
         def decorator(func):
             cls.HANDLERS[event_type] = func
             return func
+
         return decorator
 
     @classmethod
     async def handle(
-        cls,
-        connection_id: str,
-        user_id: UUID,
-        message: dict
+        cls, connection_id: str, user_id: UUID, message: dict
     ) -> dict | None:
         """Route incoming message to appropriate handler."""
-        event_type = message.get('type')
+        event_type = message.get("type")
         handler = cls.HANDLERS.get(event_type)
 
         if handler:
             return await handler(connection_id, user_id, message)
 
-        return {'error': f'Unknown event type: {event_type}'}
+        return {"error": f"Unknown event type: {event_type}"}
 
 
 # Register handlers
-@RealtimeEventHandler.register('subscribe')
+@RealtimeEventHandler.register("subscribe")
 async def handle_subscribe(connection_id: str, user_id: UUID, message: dict):
-    channel = message.get('channel')
+    channel = message.get("channel")
     if channel:
         await connection_manager.subscribe(connection_id, channel)
-        return {'status': 'subscribed', 'channel': channel}
-    return {'error': 'No channel specified'}
+        return {"status": "subscribed", "channel": channel}
+    return {"error": "No channel specified"}
 
 
-@RealtimeEventHandler.register('unsubscribe')
+@RealtimeEventHandler.register("unsubscribe")
 async def handle_unsubscribe(connection_id: str, user_id: UUID, message: dict):
-    channel = message.get('channel')
+    channel = message.get("channel")
     if channel:
         await connection_manager.unsubscribe(connection_id, channel)
-        return {'status': 'unsubscribed', 'channel': channel}
-    return {'error': 'No channel specified'}
+        return {"status": "unsubscribed", "channel": channel}
+    return {"error": "No channel specified"}
 
 
-@RealtimeEventHandler.register('presence:update')
+@RealtimeEventHandler.register("presence:update")
 async def handle_presence_update(connection_id: str, user_id: UUID, message: dict):
-    status = message.get('status', 'online')
-    status_message = message.get('status_message', '')
+    status = message.get("status", "online")
+    status_message = message.get("status_message", "")
     await PresenceService.update_status(user_id, status, status_message)
-    return {'status': 'updated'}
+    return {"status": "updated"}
 
 
-@RealtimeEventHandler.register('cursor:move')
+@RealtimeEventHandler.register("cursor:move")
 async def handle_cursor_move(connection_id: str, user_id: UUID, message: dict):
-    session_id = message.get('session_id')
-    cursor = message.get('cursor')
+    session_id = message.get("session_id")
+    cursor = message.get("cursor")
     if session_id and cursor:
         await CollaborationSessionService.update_cursor(
             UUID(session_id), user_id, cursor
         )
-    return {'status': 'updated'}
+    return {"status": "updated"}
 
 
-@RealtimeEventHandler.register('change:apply')
+@RealtimeEventHandler.register("change:apply")
 async def handle_change_apply(connection_id: str, user_id: UUID, message: dict):
-    session_id = UUID(message['session_id'])
+    session_id = UUID(message["session_id"])
 
     change, conflict = ChangeService.apply_change(
         session_id=session_id,
         user_id=user_id,
-        field_path=message['field_path'],
-        change_type=message['change_type'],
-        old_value=message.get('old_value'),
-        new_value=message['new_value'],
-        position=message.get('position'),
-        length=message.get('length'),
+        field_path=message["field_path"],
+        change_type=message["change_type"],
+        old_value=message.get("old_value"),
+        new_value=message["new_value"],
+        position=message.get("position"),
+        length=message.get("length"),
     )
 
     await ChangeService.broadcast_change(session_id, change, conflict)
 
     return {
-        'status': 'applied',
-        'change_id': str(change.id),
-        'version': change.result_version,
-        'conflict': bool(conflict),
+        "status": "applied",
+        "change_id": str(change.id),
+        "version": change.result_version,
+        "conflict": bool(conflict),
     }

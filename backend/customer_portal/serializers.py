@@ -16,17 +16,25 @@ from .models import (
 
 class CustomerAccountSerializer(serializers.ModelSerializer):
     """Serializer for customer account"""
+
     full_name = serializers.SerializerMethodField()
 
     class Meta:
         model = CustomerAccount
         fields = [
-            'id', 'email', 'is_active', 'is_verified',
-            'notification_preferences', 'timezone', 'language',
-            'two_factor_enabled', 'last_login', 'created_at',
-            'full_name'
+            "id",
+            "email",
+            "is_active",
+            "is_verified",
+            "notification_preferences",
+            "timezone",
+            "language",
+            "two_factor_enabled",
+            "last_login",
+            "created_at",
+            "full_name",
         ]
-        read_only_fields = ['id', 'email', 'is_verified', 'last_login', 'created_at']
+        read_only_fields = ["id", "email", "is_verified", "last_login", "created_at"]
 
     def get_full_name(self, obj):
         if obj.contact:
@@ -36,6 +44,7 @@ class CustomerAccountSerializer(serializers.ModelSerializer):
 
 class CustomerProfileUpdateSerializer(serializers.ModelSerializer):
     """Serializer for updating customer profile"""
+
     first_name = serializers.CharField(write_only=True, required=False)
     last_name = serializers.CharField(write_only=True, required=False)
     phone = serializers.CharField(write_only=True, required=False)
@@ -43,15 +52,19 @@ class CustomerProfileUpdateSerializer(serializers.ModelSerializer):
     class Meta:
         model = CustomerAccount
         fields = [
-            'notification_preferences', 'timezone', 'language',
-            'first_name', 'last_name', 'phone'
+            "notification_preferences",
+            "timezone",
+            "language",
+            "first_name",
+            "last_name",
+            "phone",
         ]
 
     def update(self, instance, validated_data):
         # Update contact info
-        first_name = validated_data.pop('first_name', None)
-        last_name = validated_data.pop('last_name', None)
-        phone = validated_data.pop('phone', None)
+        first_name = validated_data.pop("first_name", None)
+        last_name = validated_data.pop("last_name", None)
+        phone = validated_data.pop("phone", None)
 
         if instance.contact:
             if first_name:
@@ -67,20 +80,36 @@ class CustomerProfileUpdateSerializer(serializers.ModelSerializer):
 
 class TicketCommentSerializer(serializers.ModelSerializer):
     """Serializer for ticket comments"""
+
     author_name = serializers.SerializerMethodField()
     is_customer = serializers.SerializerMethodField()
 
     class Meta:
         model = TicketComment
         fields = [
-            'id', 'content', 'is_internal', 'attachments',
-            'author_name', 'is_customer', 'created_at'
+            "id",
+            "content",
+            "is_internal",
+            "attachments",
+            "author_name",
+            "is_customer",
+            "created_at",
         ]
-        read_only_fields = ['id', 'is_internal', 'author_name', 'is_customer', 'created_at']
+        read_only_fields = [
+            "id",
+            "is_internal",
+            "author_name",
+            "is_customer",
+            "created_at",
+        ]
 
     def get_author_name(self, obj):
         if obj.customer:
-            return obj.customer.contact.full_name if obj.customer.contact else obj.customer.email
+            return (
+                obj.customer.contact.full_name
+                if obj.customer.contact
+                else obj.customer.email
+            )
         elif obj.internal_user:
             return f"{obj.internal_user.first_name} {obj.internal_user.last_name}"
         return "System"
@@ -95,28 +124,53 @@ class SupportTicketListSerializer(serializers.ModelSerializer):
     class Meta:
         model = SupportTicket
         fields = [
-            'id', 'ticket_number', 'subject', 'category',
-            'priority', 'status', 'created_at', 'updated_at'
+            "id",
+            "ticket_number",
+            "subject",
+            "category",
+            "priority",
+            "status",
+            "created_at",
+            "updated_at",
         ]
 
 
 class SupportTicketDetailSerializer(serializers.ModelSerializer):
     """Serializer for ticket details"""
+
     comments = serializers.SerializerMethodField()
     assigned_to_name = serializers.SerializerMethodField()
 
     class Meta:
         model = SupportTicket
         fields = [
-            'id', 'ticket_number', 'subject', 'description',
-            'category', 'priority', 'status', 'resolution',
-            'resolved_at', 'satisfaction_rating', 'satisfaction_feedback',
-            'sla_response_due', 'sla_resolution_due', 'first_response_at',
-            'assigned_to_name', 'comments', 'created_at', 'updated_at'
+            "id",
+            "ticket_number",
+            "subject",
+            "description",
+            "category",
+            "priority",
+            "status",
+            "resolution",
+            "resolved_at",
+            "satisfaction_rating",
+            "satisfaction_feedback",
+            "sla_response_due",
+            "sla_resolution_due",
+            "first_response_at",
+            "assigned_to_name",
+            "comments",
+            "created_at",
+            "updated_at",
         ]
         read_only_fields = [
-            'id', 'ticket_number', 'resolution', 'resolved_at',
-            'first_response_at', 'assigned_to_name', 'comments'
+            "id",
+            "ticket_number",
+            "resolution",
+            "resolved_at",
+            "first_response_at",
+            "assigned_to_name",
+            "comments",
         ]
 
     def get_comments(self, obj):
@@ -135,10 +189,10 @@ class SupportTicketCreateSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = SupportTicket
-        fields = ['subject', 'description', 'category', 'priority']
+        fields = ["subject", "description", "category", "priority"]
 
     def create(self, validated_data):
-        validated_data['customer'] = self.context['customer']
+        validated_data["customer"] = self.context["customer"]
         return super().create(validated_data)
 
 
@@ -148,10 +202,23 @@ class CustomerOrderSerializer(serializers.ModelSerializer):
     class Meta:
         model = CustomerOrder
         fields = [
-            'id', 'order_number', 'status', 'items',
-            'subtotal', 'tax', 'shipping', 'discount', 'total', 'currency',
-            'shipping_address', 'tracking_number', 'tracking_url',
-            'ordered_at', 'shipped_at', 'delivered_at', 'invoice_url'
+            "id",
+            "order_number",
+            "status",
+            "items",
+            "subtotal",
+            "tax",
+            "shipping",
+            "discount",
+            "total",
+            "currency",
+            "shipping_address",
+            "tracking_number",
+            "tracking_url",
+            "ordered_at",
+            "shipped_at",
+            "delivered_at",
+            "invoice_url",
         ]
 
 
@@ -161,22 +228,39 @@ class KnowledgeBaseArticleListSerializer(serializers.ModelSerializer):
     class Meta:
         model = KnowledgeBaseArticle
         fields = [
-            'id', 'slug', 'title', 'excerpt', 'category',
-            'tags', 'is_featured', 'published_at'
+            "id",
+            "slug",
+            "title",
+            "excerpt",
+            "category",
+            "tags",
+            "is_featured",
+            "published_at",
         ]
 
 
 class KnowledgeBaseArticleDetailSerializer(serializers.ModelSerializer):
     """Serializer for KB article details"""
+
     author_name = serializers.SerializerMethodField()
 
     class Meta:
         model = KnowledgeBaseArticle
         fields = [
-            'id', 'slug', 'title', 'content', 'excerpt',
-            'category', 'tags', 'is_featured',
-            'view_count', 'helpful_count', 'not_helpful_count',
-            'author_name', 'published_at', 'updated_at'
+            "id",
+            "slug",
+            "title",
+            "content",
+            "excerpt",
+            "category",
+            "tags",
+            "is_featured",
+            "view_count",
+            "helpful_count",
+            "not_helpful_count",
+            "author_name",
+            "published_at",
+            "updated_at",
         ]
 
     def get_author_name(self, obj):
@@ -191,36 +275,53 @@ class PortalNotificationSerializer(serializers.ModelSerializer):
     class Meta:
         model = PortalNotification
         fields = [
-            'id', 'notification_type', 'title', 'message',
-            'action_url', 'is_read', 'read_at', 'created_at'
+            "id",
+            "notification_type",
+            "title",
+            "message",
+            "action_url",
+            "is_read",
+            "read_at",
+            "created_at",
         ]
-        read_only_fields = ['id', 'notification_type', 'title', 'message', 'action_url', 'created_at']
+        read_only_fields = [
+            "id",
+            "notification_type",
+            "title",
+            "message",
+            "action_url",
+            "created_at",
+        ]
 
 
 class PortalLoginSerializer(serializers.Serializer):
     """Serializer for portal login"""
+
     email = serializers.EmailField()
     password = serializers.CharField(write_only=True)
 
 
 class PortalPasswordResetRequestSerializer(serializers.Serializer):
     """Serializer for password reset request"""
+
     email = serializers.EmailField()
 
 
 class PortalPasswordResetSerializer(serializers.Serializer):
     """Serializer for password reset"""
+
     token = serializers.CharField()
     password = serializers.CharField(min_length=8)
     password_confirm = serializers.CharField()
 
     def validate(self, data):
-        if data['password'] != data['password_confirm']:
+        if data["password"] != data["password_confirm"]:
             raise serializers.ValidationError("Passwords do not match")
         return data
 
 
 class TicketFeedbackSerializer(serializers.Serializer):
     """Serializer for ticket satisfaction feedback"""
+
     rating = serializers.IntegerField(min_value=1, max_value=5)
     feedback = serializers.CharField(required=False, allow_blank=True)

@@ -2,6 +2,7 @@
 Core Module Celery Tasks
 Background tasks for lead scoring, workflows, and analytics
 """
+
 import logging
 
 from celery import shared_task
@@ -25,15 +26,14 @@ def retrain_lead_scoring_model(self):
 
         # Get leads with conversion data
         leads = Lead.objects.filter(
-            Q(status='converted') | Q(status='lost')
-        ).select_related('assigned_to', 'owner')
+            Q(status="converted") | Q(status="lost")
+        ).select_related("assigned_to", "owner")
 
         if leads.count() < 50:
-            logger.warning(f"Not enough training data ({leads.count()} leads). Need at least 50.")
-            return {
-                'success': False,
-                'message': 'Insufficient training data'
-            }
+            logger.warning(
+                f"Not enough training data ({leads.count()} leads). Need at least 50."
+            )
+            return {"success": False, "message": "Insufficient training data"}
 
         # Train model
         engine = LeadScoringEngine()
@@ -42,12 +42,14 @@ def retrain_lead_scoring_model(self):
         # Save model
         engine.save_model()
 
-        logger.info(f"Model retrained successfully. Accuracy: {metrics['test_accuracy']:.2f}")
+        logger.info(
+            f"Model retrained successfully. Accuracy: {metrics['test_accuracy']:.2f}"
+        )
 
         return {
-            'success': True,
-            'metrics': metrics,
-            'trained_at': timezone.now().isoformat()
+            "success": True,
+            "metrics": metrics,
+            "trained_at": timezone.now().isoformat(),
         }
 
     except Exception as e:
@@ -76,22 +78,15 @@ def score_lead(self, lead_id):
 
         # Update lead score
         lead.lead_score = score
-        lead.save(update_fields=['lead_score', 'updated_at'])
+        lead.save(update_fields=["lead_score", "updated_at"])
 
         logger.info(f"Lead {lead_id} scored: {score}")
 
-        return {
-            'success': True,
-            'lead_id': lead_id,
-            'score': score
-        }
+        return {"success": True, "lead_id": lead_id, "score": score}
 
     except Exception as e:
         logger.error(f"Failed to score lead {lead_id}: {str(e)}")
-        return {
-            'success': False,
-            'error': str(e)
-        }
+        return {"success": False, "error": str(e)}
 
 
 @shared_task(bind=True)
@@ -107,7 +102,7 @@ def bulk_score_leads(self, lead_ids=None):
             leads = Lead.objects.filter(id__in=lead_ids)
         else:
             # Score all active leads
-            leads = Lead.objects.filter(status__in=['new', 'contacted', 'qualified'])
+            leads = Lead.objects.filter(status__in=["new", "contacted", "qualified"])
 
         engine = LeadScoringEngine()
         engine.load_model()
@@ -117,25 +112,18 @@ def bulk_score_leads(self, lead_ids=None):
             try:
                 score = engine.score_lead(lead)
                 lead.lead_score = score
-                lead.save(update_fields=['lead_score', 'updated_at'])
+                lead.save(update_fields=["lead_score", "updated_at"])
                 scored_count += 1
             except Exception as e:
                 logger.error(f"Failed to score lead {lead.id}: {str(e)}")
 
         logger.info(f"Bulk scored {scored_count} leads")
 
-        return {
-            'success': True,
-            'scored': scored_count,
-            'total': leads.count()
-        }
+        return {"success": True, "scored": scored_count, "total": leads.count()}
 
     except Exception as e:
         logger.error(f"Failed to bulk score leads: {str(e)}")
-        return {
-            'success': False,
-            'error': str(e)
-        }
+        return {"success": False, "error": str(e)}
 
 
 @shared_task(bind=True, max_retries=3)
@@ -151,14 +139,14 @@ def execute_workflow(self, workflow_id, trigger_data=None):
 
         if not workflow.is_active:
             logger.warning(f"Workflow {workflow_id} is not active")
-            return {'success': False, 'message': 'Workflow is not active'}
+            return {"success": False, "message": "Workflow is not active"}
 
         success = WorkflowEngine.execute_workflow(workflow, trigger_data)
 
         return {
-            'success': success,
-            'workflow_id': workflow_id,
-            'executed_at': timezone.now().isoformat()
+            "success": success,
+            "workflow_id": workflow_id,
+            "executed_at": timezone.now().isoformat(),
         }
 
     except Exception as e:
@@ -178,14 +166,11 @@ def import_csv_data(self, resource_type, file_path, mapping, user_id):
         logger.info(f"CSV import started for {resource_type}")
 
         return {
-            'success': True,
-            'resource_type': resource_type,
-            'completed_at': timezone.now().isoformat()
+            "success": True,
+            "resource_type": resource_type,
+            "completed_at": timezone.now().isoformat(),
         }
 
     except Exception as e:
         logger.error(f"Failed to import CSV: {str(e)}")
-        return {
-            'success': False,
-            'error': str(e)
-        }
+        return {"success": False, "error": str(e)}

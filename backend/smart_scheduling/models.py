@@ -19,7 +19,9 @@ class SchedulingPage(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
-    owner = models.ForeignKey(User, on_delete=models.CASCADE, related_name='scheduling_pages')
+    owner = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="scheduling_pages"
+    )
 
     # Page settings
     name = models.CharField(max_length=200)
@@ -29,14 +31,14 @@ class SchedulingPage(models.Model):
     # Branding
     welcome_message = models.TextField(default="Book a time with me")
     logo = models.URLField(blank=True)
-    brand_color = models.CharField(max_length=7, default='#3B82F6')  # Hex color
+    brand_color = models.CharField(max_length=7, default="#3B82F6")  # Hex color
 
     # Settings
     is_active = models.BooleanField(default=True)
     require_approval = models.BooleanField(default=False)
 
     # Timezone
-    timezone = models.CharField(max_length=50, default='UTC')
+    timezone = models.CharField(max_length=50, default="UTC")
 
     # Analytics
     page_views = models.IntegerField(default=0)
@@ -46,8 +48,8 @@ class SchedulingPage(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'scheduling_pages'
-        ordering = ['name']
+        db_table = "scheduling_pages"
+        ordering = ["name"]
 
     def __str__(self):
         return f"{self.name} - {self.owner.username}"
@@ -67,17 +69,19 @@ class MeetingType(models.Model):
     """Types of meetings users can book (like Calendly event types)"""
 
     LOCATION_TYPES = [
-        ('video_zoom', 'Zoom'),
-        ('video_meet', 'Google Meet'),
-        ('video_teams', 'Microsoft Teams'),
-        ('phone', 'Phone Call'),
-        ('in_person', 'In Person'),
-        ('custom', 'Custom Location'),
+        ("video_zoom", "Zoom"),
+        ("video_meet", "Google Meet"),
+        ("video_teams", "Microsoft Teams"),
+        ("phone", "Phone Call"),
+        ("in_person", "In Person"),
+        ("custom", "Custom Location"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
-    page = models.ForeignKey(SchedulingPage, on_delete=models.CASCADE, related_name='meeting_types')
+    page = models.ForeignKey(
+        SchedulingPage, on_delete=models.CASCADE, related_name="meeting_types"
+    )
 
     # Basic info
     name = models.CharField(max_length=200)  # e.g., "30 Min Discovery Call"
@@ -86,28 +90,33 @@ class MeetingType(models.Model):
 
     # Duration
     duration_minutes = models.IntegerField(
-        default=30,
-        validators=[MinValueValidator(5), MaxValueValidator(480)]
+        default=30, validators=[MinValueValidator(5), MaxValueValidator(480)]
     )
 
     # Location
-    location_type = models.CharField(max_length=50, choices=LOCATION_TYPES, default='video_zoom')
+    location_type = models.CharField(
+        max_length=50, choices=LOCATION_TYPES, default="video_zoom"
+    )
     location_details = models.TextField(blank=True)  # Address or custom instructions
 
     # Scheduling rules
     buffer_before = models.IntegerField(default=0, help_text="Minutes before meeting")
     buffer_after = models.IntegerField(default=0, help_text="Minutes after meeting")
-    min_notice_hours = models.IntegerField(default=24, help_text="Minimum hours in advance")
+    min_notice_hours = models.IntegerField(
+        default=24, help_text="Minimum hours in advance"
+    )
     max_future_days = models.IntegerField(default=60, help_text="Max days in future")
 
     # Slots per day
     max_per_day = models.IntegerField(blank=True, help_text="Max bookings per day")
 
     # Customization
-    color = models.CharField(max_length=7, default='#3B82F6')
+    color = models.CharField(max_length=7, default="#3B82F6")
 
     # Custom questions for booker
-    custom_questions = models.JSONField(default=list, help_text="Questions to ask when booking")
+    custom_questions = models.JSONField(
+        default=list, help_text="Questions to ask when booking"
+    )
 
     # Status
     is_active = models.BooleanField(default=True)
@@ -120,9 +129,9 @@ class MeetingType(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'meeting_types'
-        ordering = ['duration_minutes', 'name']
-        unique_together = ['page', 'slug']
+        db_table = "meeting_types"
+        ordering = ["duration_minutes", "name"]
+        unique_together = ["page", "slug"]
 
     def __str__(self):
         return f"{self.name} ({self.duration_minutes} min)"
@@ -132,18 +141,20 @@ class Availability(models.Model):
     """User's availability schedule"""
 
     DAYS_OF_WEEK = [
-        (0, 'Monday'),
-        (1, 'Tuesday'),
-        (2, 'Wednesday'),
-        (3, 'Thursday'),
-        (4, 'Friday'),
-        (5, 'Saturday'),
-        (6, 'Sunday'),
+        (0, "Monday"),
+        (1, "Tuesday"),
+        (2, "Wednesday"),
+        (3, "Thursday"),
+        (4, "Friday"),
+        (5, "Saturday"),
+        (6, "Sunday"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
-    page = models.ForeignKey(SchedulingPage, on_delete=models.CASCADE, related_name='availability')
+    page = models.ForeignKey(
+        SchedulingPage, on_delete=models.CASCADE, related_name="availability"
+    )
 
     day_of_week = models.IntegerField(choices=DAYS_OF_WEEK)
 
@@ -154,8 +165,8 @@ class Availability(models.Model):
     is_active = models.BooleanField(default=True)
 
     class Meta:
-        db_table = 'scheduling_availability'
-        ordering = ['day_of_week', 'start_time']
+        db_table = "scheduling_availability"
+        ordering = ["day_of_week", "start_time"]
 
     def __str__(self):
         return f"{self.get_day_of_week_display()}: {self.start_time} - {self.end_time}"
@@ -166,7 +177,9 @@ class BlockedTime(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
-    page = models.ForeignKey(SchedulingPage, on_delete=models.CASCADE, related_name='blocked_times')
+    page = models.ForeignKey(
+        SchedulingPage, on_delete=models.CASCADE, related_name="blocked_times"
+    )
 
     title = models.CharField(max_length=200, blank=True)  # e.g., "Vacation"
 
@@ -182,8 +195,8 @@ class BlockedTime(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'blocked_times'
-        ordering = ['start_datetime']
+        db_table = "blocked_times"
+        ordering = ["start_datetime"]
 
     def __str__(self):
         return f"{self.title or 'Blocked'}: {self.start_datetime} - {self.end_datetime}"
@@ -193,43 +206,47 @@ class Meeting(models.Model):
     """Booked meetings"""
 
     STATUS_CHOICES = [
-        ('pending', 'Pending Approval'),
-        ('confirmed', 'Confirmed'),
-        ('cancelled', 'Cancelled'),
-        ('rescheduled', 'Rescheduled'),
-        ('completed', 'Completed'),
-        ('no_show', 'No Show'),
+        ("pending", "Pending Approval"),
+        ("confirmed", "Confirmed"),
+        ("cancelled", "Cancelled"),
+        ("rescheduled", "Rescheduled"),
+        ("completed", "Completed"),
+        ("no_show", "No Show"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
-    meeting_type = models.ForeignKey(MeetingType, on_delete=models.CASCADE, related_name='bookings')
+    meeting_type = models.ForeignKey(
+        MeetingType, on_delete=models.CASCADE, related_name="bookings"
+    )
 
     # Host
-    host = models.ForeignKey(User, on_delete=models.CASCADE, related_name='hosted_meetings')
+    host = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="hosted_meetings"
+    )
 
     # Guest info
     guest_name = models.CharField(max_length=200)
     guest_email = models.EmailField()
     guest_phone = models.CharField(max_length=50, blank=True)
-    guest_timezone = models.CharField(max_length=50, default='UTC')
+    guest_timezone = models.CharField(max_length=50, default="UTC")
 
     # Link to CRM contact if exists
     contact = models.ForeignKey(
-        'contact_management.Contact',
+        "contact_management.Contact",
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='meetings'
+        related_name="meetings",
     )
 
     # Related opportunity
     opportunity = models.ForeignKey(
-        'opportunity_management.Opportunity',
+        "opportunity_management.Opportunity",
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='meetings'
+        related_name="meetings",
     )
 
     # Schedule
@@ -237,7 +254,9 @@ class Meeting(models.Model):
     end_time = models.DateTimeField()
 
     # Status
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='confirmed')
+    status = models.CharField(
+        max_length=20, choices=STATUS_CHOICES, default="confirmed"
+    )
 
     # Location/connection details
     location = models.TextField(blank=True)
@@ -263,12 +282,12 @@ class Meeting(models.Model):
     cancellation_reason = models.TextField(blank=True)
 
     class Meta:
-        db_table = 'scheduled_meetings'
-        ordering = ['start_time']
+        db_table = "scheduled_meetings"
+        ordering = ["start_time"]
         indexes = [
-            models.Index(fields=['host', 'start_time']),
-            models.Index(fields=['guest_email']),
-            models.Index(fields=['status']),
+            models.Index(fields=["host", "start_time"]),
+            models.Index(fields=["guest_email"]),
+            models.Index(fields=["status"]),
         ]
 
     def __str__(self):
@@ -291,30 +310,34 @@ class Meeting(models.Model):
 
     @property
     def is_upcoming(self):
-        return self.start_time > timezone.now() and self.status == 'confirmed'
+        return self.start_time > timezone.now() and self.status == "confirmed"
 
 
 class MeetingReminder(models.Model):
     """Meeting reminder configurations and logs"""
 
     REMINDER_TYPES = [
-        ('email', 'Email'),
-        ('sms', 'SMS'),
-        ('notification', 'Push Notification'),
+        ("email", "Email"),
+        ("sms", "SMS"),
+        ("notification", "Push Notification"),
     ]
 
     TIMING_CHOICES = [
-        (1440, '24 hours before'),
-        (60, '1 hour before'),
-        (30, '30 minutes before'),
-        (15, '15 minutes before'),
+        (1440, "24 hours before"),
+        (60, "1 hour before"),
+        (30, "30 minutes before"),
+        (15, "15 minutes before"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
-    meeting = models.ForeignKey(Meeting, on_delete=models.CASCADE, related_name='reminders')
+    meeting = models.ForeignKey(
+        Meeting, on_delete=models.CASCADE, related_name="reminders"
+    )
 
-    reminder_type = models.CharField(max_length=20, choices=REMINDER_TYPES, default='email')
+    reminder_type = models.CharField(
+        max_length=20, choices=REMINDER_TYPES, default="email"
+    )
     minutes_before = models.IntegerField(choices=TIMING_CHOICES, default=60)
 
     # Delivery
@@ -326,8 +349,8 @@ class MeetingReminder(models.Model):
     for_guest = models.BooleanField(default=True)
 
     class Meta:
-        db_table = 'meeting_reminders'
-        ordering = ['scheduled_at']
+        db_table = "meeting_reminders"
+        ordering = ["scheduled_at"]
 
     def __str__(self):
         return f"Reminder for {self.meeting} - {self.minutes_before}min before"
@@ -337,14 +360,16 @@ class CalendarIntegration(models.Model):
     """External calendar integrations"""
 
     PROVIDER_CHOICES = [
-        ('google', 'Google Calendar'),
-        ('outlook', 'Outlook Calendar'),
-        ('apple', 'Apple Calendar'),
+        ("google", "Google Calendar"),
+        ("outlook", "Outlook Calendar"),
+        ("apple", "Apple Calendar"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='calendar_integrations')
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="calendar_integrations"
+    )
 
     provider = models.CharField(max_length=20, choices=PROVIDER_CHOICES)
 
@@ -354,7 +379,7 @@ class CalendarIntegration(models.Model):
     token_expires_at = models.DateTimeField(null=True)
 
     # Calendar ID
-    calendar_id = models.CharField(max_length=200, default='primary')
+    calendar_id = models.CharField(max_length=200, default="primary")
     calendar_name = models.CharField(max_length=200, blank=True)
 
     # Settings
@@ -370,8 +395,8 @@ class CalendarIntegration(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'calendar_integrations'
-        unique_together = ['user', 'provider']
+        db_table = "calendar_integrations"
+        unique_together = ["user", "provider"]
 
     def __str__(self):
         return f"{self.user.username} - {self.get_provider_display()}"
@@ -382,7 +407,9 @@ class SchedulingAnalytics(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
-    page = models.ForeignKey(SchedulingPage, on_delete=models.CASCADE, related_name='analytics')
+    page = models.ForeignKey(
+        SchedulingPage, on_delete=models.CASCADE, related_name="analytics"
+    )
     date = models.DateField()
 
     # Views
@@ -405,9 +432,9 @@ class SchedulingAnalytics(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'scheduling_analytics'
-        ordering = ['-date']
-        unique_together = ['page', 'date']
+        db_table = "scheduling_analytics"
+        ordering = ["-date"]
+        unique_together = ["page", "date"]
 
     def __str__(self):
         return f"{self.page.name} - {self.date}"

@@ -15,13 +15,19 @@ from .workflow_views import (
 )
 
 router = DefaultRouter()
-router.register(r'definitions', WorkflowDefinitionViewSet, basename='workflow-definitions')
-router.register(r'nodes', WorkflowNodeViewSet, basename='workflow-nodes')
-router.register(r'instances', WorkflowInstanceViewSet, basename='workflow-instances')
-router.register(r'approvals', WorkflowApprovalViewSet, basename='workflow-approvals')
-router.register(r'templates', WorkflowTemplateViewSet, basename='workflow-templates')
+router.register(
+    r"definitions", WorkflowDefinitionViewSet, basename="workflow-definitions"
+)
+router.register(r"nodes", WorkflowNodeViewSet, basename="workflow-nodes")
+router.register(r"instances", WorkflowInstanceViewSet, basename="workflow-instances")
+router.register(r"approvals", WorkflowApprovalViewSet, basename="workflow-approvals")
+router.register(r"templates", WorkflowTemplateViewSet, basename="workflow-templates")
 
 urlpatterns = [
-    path('', include(router.urls)),
-    path('trigger/<str:workflow_id>/', WorkflowTriggerView.as_view(), name='workflow-trigger'),
+    path("", include(router.urls)),
+    path(
+        "trigger/<str:workflow_id>/",
+        WorkflowTriggerView.as_view(),
+        name="workflow-trigger",
+    ),
 ]

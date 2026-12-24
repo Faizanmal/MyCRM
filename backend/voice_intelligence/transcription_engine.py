@@ -5,6 +5,7 @@ Core transcription services using multiple providers
 
 import logging
 import os
+import shutil
 import tempfile
 from typing import Any
 
@@ -23,24 +24,24 @@ class TranscriptionEngine:
     def transcribe(
         self,
         audio_file_path: str,
-        provider: str = 'whisper',
+        provider: str = "whisper",
         language: str | None = None,
         enable_diarization: bool = True,
-        custom_vocabulary: list[str] | None = None
+        custom_vocabulary: list[str] | None = None,
     ) -> dict[str, Any]:
         """
         Main transcription method that routes to appropriate provider
         """
         try:
-            if provider == 'whisper':
+            if provider == "whisper":
                 return self._transcribe_whisper(
                     audio_file_path, language, custom_vocabulary
                 )
-            elif provider == 'deepgram':
+            elif provider == "deepgram":
                 return self._transcribe_deepgram(
                     audio_file_path, language, enable_diarization
                 )
-            elif provider == 'assembly':
+            elif provider == "assembly":
                 return self._transcribe_assembly(
                     audio_file_path, language, enable_diarization
                 )
@@ -50,21 +51,17 @@ class TranscriptionEngine:
                 )
         except Exception as e:
             logger.error(f"Transcription error: {str(e)}")
-            return {
-                'success': False,
-                'error': str(e),
-                'provider': provider
-            }
+            return {"success": False, "error": str(e), "provider": provider}
 
     def _transcribe_whisper(
         self,
         audio_file_path: str,
         language: str | None = None,
-        custom_vocabulary: list[str] | None = None
+        custom_vocabulary: list[str] | None = None,
     ) -> dict[str, Any]:
         """Transcribe using OpenAI Whisper"""
         try:
-            with open(audio_file_path, 'rb') as audio_file:
+            with open(audio_file_path, "rb") as audio_file:
                 # Build prompt with custom vocabulary if provided
                 prompt = ""
                 if custom_vocabulary:
@@ -77,18 +74,26 @@ class TranscriptionEngine:
                     language=language,
                     prompt=prompt if prompt else None,
                     response_format="verbose_json",
-                    timestamp_granularities=["word", "segment"]
+                    timestamp_granularities=["word", "segment"],
                 )
 
             return {
-                'success': True,
-                'provider': 'whisper',
-                'full_text': response.text,
-                'language': response.language,
-                'duration_seconds': response.duration,
-                'segments': self._format_whisper_segments(response.segments) if hasattr(response, 'segments') else [],
-                'words': self._format_whisper_words(response.words) if hasattr(response, 'words') else [],
-                'confidence': 0.95  # Whisper doesn't provide confidence scores
+                "success": True,
+                "provider": "whisper",
+                "full_text": response.text,
+                "language": response.language,
+                "duration_seconds": response.duration,
+                "segments": (
+                    self._format_whisper_segments(response.segments)
+                    if hasattr(response, "segments")
+                    else []
+                ),
+                "words": (
+                    self._format_whisper_words(response.words)
+                    if hasattr(response, "words")
+                    else []
+                ),
+                "confidence": 0.95,  # Whisper doesn't provide confidence scores
             }
         except Exception as e:
             logger.error(f"Whisper transcription error: {str(e)}")
@@ -98,35 +103,45 @@ class TranscriptionEngine:
         """Format Whisper segments for storage"""
         formatted = []
         for segment in segments:
-            formatted.append({
-                'id': segment.id if hasattr(segment, 'id') else len(formatted),
-                'start': segment.start,
-                'end': segment.end,
-                'text': segment.text.strip(),
-                'tokens': segment.tokens if hasattr(segment, 'tokens') else [],
-                'temperature': segment.temperature if hasattr(segment, 'temperature') else 0,
-                'avg_logprob': segment.avg_logprob if hasattr(segment, 'avg_logprob') else 0,
-                'compression_ratio': segment.compression_ratio if hasattr(segment, 'compression_ratio') else 0,
-                'no_speech_prob': segment.no_speech_prob if hasattr(segment, 'no_speech_prob') else 0
-            })
+            formatted.append(
+                {
+                    "id": segment.id if hasattr(segment, "id") else len(formatted),
+                    "start": segment.start,
+                    "end": segment.end,
+                    "text": segment.text.strip(),
+                    "tokens": segment.tokens if hasattr(segment, "tokens") else [],
+                    "temperature": (
+                        segment.temperature if hasattr(segment, "temperature") else 0
+                    ),
+                    "avg_logprob": (
+                        segment.avg_logprob if hasattr(segment, "avg_logprob") else 0
+                    ),
+                    "compression_ratio": (
+                        segment.compression_ratio
+                        if hasattr(segment, "compression_ratio")
+                        else 0
+                    ),
+                    "no_speech_prob": (
+                        segment.no_speech_prob
+                        if hasattr(segment, "no_speech_prob")
+                        else 0
+                    ),
+                }
+            )
         return formatted
 
     def _format_whisper_words(self, words) -> list[dict]:
         """Format Whisper words for storage"""
         formatted = []
         for word in words:
-            formatted.append({
-                'word': word.word,
-                'start': word.start,
-                'end': word.end
-            })
+            formatted.append({"word": word.word, "start": word.start, "end": word.end})
         return formatted
 
     def _transcribe_deepgram(
         self,
         audio_file_path: str,
         language: str | None = None,
-        enable_diarization: bool = True
+        enable_diarization: bool = True,
     ) -> dict[str, Any]:
         """Transcribe using Deepgram (placeholder for integration)"""
         # This would integrate with Deepgram API
@@ -138,7 +153,7 @@ class TranscriptionEngine:
         self,
         audio_file_path: str,
         language: str | None = None,
-        enable_diarization: bool = True
+        enable_diarization: bool = True,
     ) -> dict[str, Any]:
         """Transcribe using AssemblyAI (placeholder for integration)"""
         # This would integrate with AssemblyAI API
@@ -156,17 +171,16 @@ class SpeakerDiarization:
     def identify_speakers(
         self,
         transcript_segments: list[dict],
-        participant_hints: list[str] | None = None
+        participant_hints: list[str] | None = None,
     ) -> dict[str, Any]:
         """
         Use AI to identify and label different speakers in the transcript
         """
         try:
             # Combine segments for analysis
-            transcript_text = "\n".join([
-                f"[{s['start']:.1f}s]: {s['text']}"
-                for s in transcript_segments
-            ])
+            transcript_text = "\n".join(
+                [f"[{s['start']:.1f}s]: {s['text']}" for s in transcript_segments]
+            )
 
             prompt = f"""Analyze this transcript and identify different speakers.
 
@@ -202,59 +216,59 @@ Format:
             response = self.openai_client.chat.completions.create(
                 model="gpt-4o",
                 messages=[{"role": "user", "content": prompt}],
-                response_format={"type": "json_object"}
+                response_format={"type": "json_object"},
             )
 
             import json
+
             result = json.loads(response.choices[0].message.content)
 
             return {
-                'success': True,
-                'speaker_count': result.get('speaker_count', 2),
-                'speakers': result.get('speakers', []),
-                'segment_assignments': result.get('segments', [])
+                "success": True,
+                "speaker_count": result.get("speaker_count", 2),
+                "speakers": result.get("speakers", []),
+                "segment_assignments": result.get("segments", []),
             }
 
         except Exception as e:
             logger.error(f"Speaker diarization error: {str(e)}")
             return {
-                'success': False,
-                'error': str(e),
-                'speaker_count': 2,
-                'speakers': [],
-                'segment_assignments': []
+                "success": False,
+                "error": str(e),
+                "speaker_count": 2,
+                "speakers": [],
+                "segment_assignments": [],
             }
 
     def merge_speaker_labels(
-        self,
-        transcript_segments: list[dict],
-        speaker_assignments: list[dict]
+        self, transcript_segments: list[dict], speaker_assignments: list[dict]
     ) -> list[dict]:
         """Merge speaker labels into transcript segments"""
         # Create time-based lookup
         speaker_at_time = {}
-        sorted_assignments = sorted(speaker_assignments, key=lambda x: x['start'])
+        sorted_assignments = sorted(speaker_assignments, key=lambda x: x["start"])
 
         for i, assignment in enumerate(sorted_assignments):
-            start = assignment['start']
-            end = sorted_assignments[i + 1]['start'] if i + 1 < len(sorted_assignments) else float('inf')
-            speaker_at_time[(start, end)] = assignment.get('speaker_id', 'unknown')
+            start = assignment["start"]
+            end = (
+                sorted_assignments[i + 1]["start"]
+                if i + 1 < len(sorted_assignments)
+                else float("inf")
+            )
+            speaker_at_time[(start, end)] = assignment.get("speaker_id", "unknown")
 
         # Assign speakers to segments
         labeled_segments = []
         for segment in transcript_segments:
-            segment_start = segment['start']
-            speaker = 'unknown'
+            segment_start = segment["start"]
+            speaker = "unknown"
 
             for (start, end), speaker_id in speaker_at_time.items():
                 if start <= segment_start < end:
                     speaker = speaker_id
                     break
 
-            labeled_segments.append({
-                **segment,
-                'speaker': speaker
-            })
+            labeled_segments.append({**segment, "speaker": speaker})
 
         return labeled_segments
 
@@ -269,9 +283,7 @@ class RealTimeTranscription:
         self.openai_client = openai.OpenAI(api_key=settings.OPENAI_API_KEY)
 
     async def process_chunk(
-        self,
-        audio_chunk: bytes,
-        chunk_duration_ms: int = 1000
+        self, audio_chunk: bytes, chunk_duration_ms: int = 1000
     ) -> dict[str, Any] | None:
         """
         Process an audio chunk and return partial transcription
@@ -289,20 +301,24 @@ class RealTimeTranscription:
         """Process accumulated audio buffer"""
         try:
             # Combine buffer chunks
-            combined_audio = b''.join(self.buffer)
+            combined_audio = b"".join(self.buffer)
 
             # Save to temp file
-            with tempfile.NamedTemporaryFile(suffix='.wav', delete=False) as tmp:
+            with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
                 tmp.write(combined_audio)
                 tmp_path = tmp.name
 
             try:
                 # Transcribe
-                with open(tmp_path, 'rb') as audio_file:
+                with open(tmp_path, "rb") as audio_file:
                     response = self.openai_client.audio.transcriptions.create(
                         model="whisper-1",
                         file=audio_file,
-                        prompt=f"Previous context: {self.accumulated_text[-500:]}" if self.accumulated_text else None
+                        prompt=(
+                            f"Previous context: {self.accumulated_text[-500:]}"
+                            if self.accumulated_text
+                            else None
+                        ),
                     )
 
                 new_text = response.text
@@ -312,9 +328,9 @@ class RealTimeTranscription:
                 self.buffer = []
 
                 return {
-                    'partial_text': new_text,
-                    'accumulated_text': self.accumulated_text.strip(),
-                    'is_final': False
+                    "partial_text": new_text,
+                    "accumulated_text": self.accumulated_text.strip(),
+                    "is_final": False,
                 }
 
             finally:
@@ -323,9 +339,9 @@ class RealTimeTranscription:
         except Exception as e:
             logger.error(f"Real-time transcription error: {str(e)}")
             return {
-                'error': str(e),
-                'partial_text': '',
-                'accumulated_text': self.accumulated_text
+                "error": str(e),
+                "partial_text": "",
+                "accumulated_text": self.accumulated_text,
             }
 
     async def finalize(self) -> dict[str, Any]:
@@ -333,10 +349,7 @@ class RealTimeTranscription:
         if self.buffer:
             await self._process_buffer()
 
-        return {
-            'final_text': self.accumulated_text.strip(),
-            'is_final': True
-        }
+        return {"final_text": self.accumulated_text.strip(), "is_final": True}
 
 
 class AudioPreprocessor:
@@ -348,25 +361,40 @@ class AudioPreprocessor:
         try:
             import subprocess
 
-            result = subprocess.run([
-                'ffprobe', '-v', 'quiet', '-print_format', 'json',
-                '-show_format', '-show_streams', file_path
-            ], capture_output=True, text=True)
+            ffprobe_path = shutil.which("ffprobe")
+            if not ffprobe_path:
+                raise FileNotFoundError("ffprobe is required to inspect audio files")
+
+            result = subprocess.run(  # noqa: S603 - argument list, shell disabled
+                [
+                    ffprobe_path,
+                    "-v",
+                    "quiet",
+                    "-print_format",
+                    "json",
+                    "-show_format",
+                    "-show_streams",
+                    file_path,
+                ],
+                capture_output=True,
+                text=True,
+            )
 
             if result.returncode == 0:
                 import json
+
                 info = json.loads(result.stdout)
 
-                stream = info.get('streams', [{}])[0]
-                format_info = info.get('format', {})
+                stream = info.get("streams", [{}])[0]
+                format_info = info.get("format", {})
 
                 return {
-                    'duration': float(format_info.get('duration', 0)),
-                    'sample_rate': int(stream.get('sample_rate', 0)),
-                    'channels': int(stream.get('channels', 1)),
-                    'codec': stream.get('codec_name', ''),
-                    'bitrate': int(format_info.get('bit_rate', 0)),
-                    'file_size': int(format_info.get('size', 0))
+                    "duration": float(format_info.get("duration", 0)),
+                    "sample_rate": int(stream.get("sample_rate", 0)),
+                    "channels": int(stream.get("channels", 1)),
+                    "codec": stream.get("codec_name", ""),
+                    "bitrate": int(format_info.get("bit_rate", 0)),
+                    "file_size": int(format_info.get("size", 0)),
                 }
 
         except Exception as e:
@@ -376,24 +404,37 @@ class AudioPreprocessor:
 
     @staticmethod
     def convert_to_optimal_format(
-        input_path: str,
-        output_path: str | None = None
+        input_path: str, output_path: str | None = None
     ) -> str:
         """Convert audio to optimal format for transcription"""
         try:
             import subprocess
 
             if output_path is None:
-                output_path = input_path.rsplit('.', 1)[0] + '_converted.mp3'
+                output_path = input_path.rsplit(".", 1)[0] + "_converted.mp3"
+
+            ffmpeg_path = shutil.which("ffmpeg")
+            if not ffmpeg_path:
+                raise FileNotFoundError("ffmpeg is required to convert audio files")
 
             # Convert to mono, 16kHz, mp3 - optimal for Whisper
-            subprocess.run([
-                'ffmpeg', '-y', '-i', input_path,
-                '-ac', '1',  # Mono
-                '-ar', '16000',  # 16kHz
-                '-b:a', '64k',  # 64kbps
-                output_path
-            ], capture_output=True, check=True)
+            subprocess.run(  # noqa: S603 - argument list, shell disabled
+                [
+                    ffmpeg_path,
+                    "-y",
+                    "-i",
+                    input_path,
+                    "-ac",
+                    "1",  # Mono
+                    "-ar",
+                    "16000",  # 16kHz
+                    "-b:a",
+                    "64k",  # 64kbps
+                    output_path,
+                ],
+                capture_output=True,
+                check=True,
+            )
 
             return output_path
 
@@ -405,7 +446,7 @@ class AudioPreprocessor:
     def split_large_file(
         file_path: str,
         max_duration_seconds: int = 600,  # 10 minutes
-        output_dir: str | None = None
+        output_dir: str | None = None,
     ) -> list[str]:
         """Split large audio files for batch processing"""
         try:
@@ -414,20 +455,37 @@ class AudioPreprocessor:
             if output_dir is None:
                 output_dir = os.path.dirname(file_path)
 
-            base_name = os.path.basename(file_path).rsplit('.', 1)[0]
+            base_name = os.path.basename(file_path).rsplit(".", 1)[0]
             output_pattern = os.path.join(output_dir, f"{base_name}_part_%03d.mp3")
 
-            subprocess.run([
-                'ffmpeg', '-y', '-i', file_path,
-                '-f', 'segment',
-                '-segment_time', str(max_duration_seconds),
-                '-c', 'copy',
-                output_pattern
-            ], capture_output=True, check=True)
+            ffmpeg_path = shutil.which("ffmpeg")
+            if not ffmpeg_path:
+                raise FileNotFoundError("ffmpeg is required to split audio files")
+
+            subprocess.run(  # noqa: S603 - argument list, shell disabled
+                [
+                    ffmpeg_path,
+                    "-y",
+                    "-i",
+                    file_path,
+                    "-f",
+                    "segment",
+                    "-segment_time",
+                    str(max_duration_seconds),
+                    "-c",
+                    "copy",
+                    output_pattern,
+                ],
+                capture_output=True,
+                check=True,
+            )
 
             # Find generated files
             import glob
-            parts = sorted(glob.glob(os.path.join(output_dir, f"{base_name}_part_*.mp3")))
+
+            parts = sorted(
+                glob.glob(os.path.join(output_dir, f"{base_name}_part_*.mp3"))
+            )
 
             return parts
 

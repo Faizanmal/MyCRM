@@ -21,23 +21,24 @@ from rest_framework.exceptions import ValidationError
 
 logger = logging.getLogger(__name__)
 
-T = TypeVar('T')
+T = TypeVar("T")
 
 
 @dataclass
 class ValidationResult:
     """Result of a validation check."""
+
     is_valid: bool
     value: Any
     errors: list[str]
     warnings: list[str]
 
     @classmethod
-    def success(cls, value: Any, warnings: list[str] = None) -> 'ValidationResult':
+    def success(cls, value: Any, warnings: list[str] = None) -> "ValidationResult":
         return cls(is_valid=True, value=value, errors=[], warnings=warnings or [])
 
     @classmethod
-    def failure(cls, errors: list[str], value: Any = None) -> 'ValidationResult':
+    def failure(cls, errors: list[str], value: Any = None) -> "ValidationResult":
         return cls(is_valid=False, value=value, errors=errors, warnings=[])
 
 
@@ -46,28 +47,34 @@ class EmailValidator2:
 
     # Common disposable email domains
     DISPOSABLE_DOMAINS = {
-        'tempmail.com', 'throwaway.com', 'guerrillamail.com',
-        'mailinator.com', '10minutemail.com', 'temp-mail.org',
-        'fakeinbox.com', 'trashmail.com', 'yopmail.com',
+        "tempmail.com",
+        "throwaway.com",
+        "guerrillamail.com",
+        "mailinator.com",
+        "10minutemail.com",
+        "temp-mail.org",
+        "fakeinbox.com",
+        "trashmail.com",
+        "yopmail.com",
     }
 
     # Common typos in email domains
     DOMAIN_TYPOS = {
-        'gmial.com': 'gmail.com',
-        'gmai.com': 'gmail.com',
-        'gamil.com': 'gmail.com',
-        'hotmal.com': 'hotmail.com',
-        'hotmai.com': 'hotmail.com',
-        'outloo.com': 'outlook.com',
-        'yahooo.com': 'yahoo.com',
-        'yaho.com': 'yahoo.com',
+        "gmial.com": "gmail.com",
+        "gmai.com": "gmail.com",
+        "gamil.com": "gmail.com",
+        "hotmal.com": "hotmail.com",
+        "hotmai.com": "hotmail.com",
+        "outloo.com": "outlook.com",
+        "yahooo.com": "yahoo.com",
+        "yaho.com": "yahoo.com",
     }
 
     @classmethod
     def validate(cls, email: str, allow_disposable: bool = False) -> ValidationResult:
         """Validate email address with enhanced checks."""
         if not email:
-            return ValidationResult.failure(['Email is required'])
+            return ValidationResult.failure(["Email is required"])
 
         email = email.strip().lower()
         warnings = []
@@ -76,33 +83,37 @@ class EmailValidator2:
         try:
             EmailValidator()(email)
         except DjangoValidationError:
-            return ValidationResult.failure(['Invalid email format'])
+            return ValidationResult.failure(["Invalid email format"])
 
         # Extract domain
-        parts = email.split('@')
+        parts = email.split("@")
         if len(parts) != 2:
-            return ValidationResult.failure(['Invalid email format'])
+            return ValidationResult.failure(["Invalid email format"])
 
         local, domain = parts
 
         # Check for common typos
         if domain in cls.DOMAIN_TYPOS:
             suggested = cls.DOMAIN_TYPOS[domain]
-            warnings.append(f'Did you mean {local}@{suggested}?')
+            warnings.append(f"Did you mean {local}@{suggested}?")
             # Auto-correct the domain
-            email = f'{local}@{suggested}'
+            email = f"{local}@{suggested}"
             domain = suggested
 
         # Check for disposable emails
         if not allow_disposable and domain in cls.DISPOSABLE_DOMAINS:
-            return ValidationResult.failure(['Disposable email addresses are not allowed'])
+            return ValidationResult.failure(
+                ["Disposable email addresses are not allowed"]
+            )
 
         # Check for obviously invalid patterns
-        if '..' in email:
-            return ValidationResult.failure(['Email contains consecutive dots'])
+        if ".." in email:
+            return ValidationResult.failure(["Email contains consecutive dots"])
 
-        if local.startswith('.') or local.endswith('.'):
-            return ValidationResult.failure(['Email local part cannot start or end with a dot'])
+        if local.startswith(".") or local.endswith("."):
+            return ValidationResult.failure(
+                ["Email local part cannot start or end with a dot"]
+            )
 
         return ValidationResult.success(email, warnings)
 
@@ -112,57 +123,62 @@ class PhoneValidator:
 
     # Common phone number patterns
     PATTERNS = {
-        'US': re.compile(r'^\+?1?\s*\(?([2-9][0-9]{2})\)?[\s.-]?([0-9]{3})[\s.-]?([0-9]{4})$'),
-        'UK': re.compile(r'^\+?44\s?[0-9]{10,11}$'),
-        'INTL': re.compile(r'^\+[1-9][0-9]{6,14}$'),
+        "US": re.compile(
+            r"^\+?1?\s*\(?([2-9][0-9]{2})\)?[\s.-]?([0-9]{3})[\s.-]?([0-9]{4})$"
+        ),
+        "UK": re.compile(r"^\+?44\s?[0-9]{10,11}$"),
+        "INTL": re.compile(r"^\+[1-9][0-9]{6,14}$"),
     }
 
     @classmethod
-    def validate(cls, phone: str, country: str = 'US') -> ValidationResult:
+    def validate(cls, phone: str, country: str = "US") -> ValidationResult:
         """Validate phone number."""
         if not phone:
             return ValidationResult.success(None)  # Phone might be optional
 
         # Remove common formatting characters
-        cleaned = re.sub(r'[\s\-\.\(\)]', '', phone)
+        cleaned = re.sub(r"[\s\-\.\(\)]", "", phone)
 
         # Try to match patterns
-        if country == 'US':
-            match = cls.PATTERNS['US'].match(phone)
+        if country == "US":
+            match = cls.PATTERNS["US"].match(phone)
             if match:
                 # Format as US phone number
-                formatted = f'+1 ({match.group(1)}) {match.group(2)}-{match.group(3)}'
+                formatted = f"+1 ({match.group(1)}) {match.group(2)}-{match.group(3)}"
                 return ValidationResult.success(formatted)
 
         # Try international format
-        if cleaned.startswith('+') and cls.PATTERNS['INTL'].match(cleaned):
+        if cleaned.startswith("+") and cls.PATTERNS["INTL"].match(cleaned):
             return ValidationResult.success(cleaned)
 
         # Try to add country code
         if cleaned.isdigit() and len(cleaned) == 10:
-            formatted = f'+1 ({cleaned[:3]}) {cleaned[3:6]}-{cleaned[6:]}'
+            formatted = f"+1 ({cleaned[:3]}) {cleaned[3:6]}-{cleaned[6:]}"
             return ValidationResult.success(
-                formatted,
-                warnings=['Assumed US country code (+1)']
+                formatted, warnings=["Assumed US country code (+1)"]
             )
 
-        return ValidationResult.failure([
-            'Invalid phone number format. Please use format: +1 (XXX) XXX-XXXX'
-        ])
+        return ValidationResult.failure(
+            ["Invalid phone number format. Please use format: +1 (XXX) XXX-XXXX"]
+        )
 
     @classmethod
-    def format(cls, phone: str, format_type: str = 'E164') -> str:
+    def format(cls, phone: str, format_type: str = "E164") -> str:
         """Format phone number to specified format."""
         result = cls.validate(phone)
         if not result.is_valid:
             return phone
 
-        cleaned = re.sub(r'[^\d+]', '', result.value)
+        cleaned = re.sub(r"[^\d+]", "", result.value)
 
-        if format_type == 'E164':
+        if format_type == "E164":
             return cleaned
-        elif format_type == 'NATIONAL' and cleaned.startswith('+1') and len(cleaned) == 12:
-            return f'({cleaned[2:5]}) {cleaned[5:8]}-{cleaned[8:]}'
+        elif (
+            format_type == "NATIONAL"
+            and cleaned.startswith("+1")
+            and len(cleaned) == 12
+        ):
+            return f"({cleaned[2:5]}) {cleaned[5:8]}-{cleaned[8:]}"
 
         return result.value
 
@@ -170,18 +186,22 @@ class PhoneValidator:
 class URLValidator:
     """URL validator with security checks."""
 
-    ALLOWED_SCHEMES = {'http', 'https'}
-    BLOCKED_HOSTS = {'localhost', '127.0.0.1', '0.0.0.0'}
+    ALLOWED_SCHEMES = {"http", "https"}
+    BLOCKED_HOSTS = {
+        "localhost",
+        "127.0.0.1",
+        "0.0.0.0",
+    }  # noqa: S104 - blocked destination
 
     URL_PATTERN = re.compile(
-        r'^(?:(?:https?):\/\/)'  # Scheme
-        r'(?:(?:[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?\.)+'  # Domain
-        r'[A-Z]{2,6}\.?|'  # TLD
-        r'localhost|'  # localhost
-        r'\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})'  # IP
-        r'(?::\d+)?'  # Port
-        r'(?:/?|[/?]\S+)$',
-        re.IGNORECASE
+        r"^(?:(?:https?):\/\/)"  # Scheme
+        r"(?:(?:[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?\.)+"  # Domain
+        r"[A-Z]{2,6}\.?|"  # TLD
+        r"localhost|"  # localhost
+        r"\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})"  # IP
+        r"(?::\d+)?"  # Port
+        r"(?:/?|[/?]\S+)$",
+        re.IGNORECASE,
     )
 
     @classmethod
@@ -195,29 +215,30 @@ class URLValidator:
         # Check for valid format
         if not cls.URL_PATTERN.match(url):
             # Try adding https://
-            if not url.startswith(('http://', 'https://')):
-                url = f'https://{url}'
+            if not url.startswith(("http://", "https://")):
+                url = f"https://{url}"
                 if not cls.URL_PATTERN.match(url):
-                    return ValidationResult.failure(['Invalid URL format'])
+                    return ValidationResult.failure(["Invalid URL format"])
 
         # Parse URL
         from urllib.parse import urlparse
+
         parsed = urlparse(url)
 
         # Check scheme
         if parsed.scheme not in cls.ALLOWED_SCHEMES:
-            return ValidationResult.failure(['URL scheme must be http or https'])
+            return ValidationResult.failure(["URL scheme must be http or https"])
 
         # Check host
-        host = parsed.hostname.lower() if parsed.hostname else ''
+        host = parsed.hostname.lower() if parsed.hostname else ""
 
         if not allow_localhost and host in cls.BLOCKED_HOSTS:
-            return ValidationResult.failure(['Local URLs are not allowed'])
+            return ValidationResult.failure(["Local URLs are not allowed"])
 
         # Warn about http
         warnings = []
-        if parsed.scheme == 'http':
-            warnings.append('URL uses insecure HTTP. Consider using HTTPS.')
+        if parsed.scheme == "http":
+            warnings.append("URL uses insecure HTTP. Consider using HTTPS.")
 
         return ValidationResult.success(url, warnings)
 
@@ -227,27 +248,27 @@ class DataSanitizer:
 
     # HTML entity patterns
     HTML_ENTITIES = {
-        '<': '&lt;',
-        '>': '&gt;',
-        '&': '&amp;',
-        '"': '&quot;',
-        "'": '&#x27;',
+        "<": "&lt;",
+        ">": "&gt;",
+        "&": "&amp;",
+        '"': "&quot;",
+        "'": "&#x27;",
     }
 
     @classmethod
     def sanitize_string(cls, value: str, max_length: int | None = None) -> str:
         """Sanitize a string value."""
         if not value:
-            return ''
+            return ""
 
         # Strip whitespace
         value = value.strip()
 
         # Remove null bytes
-        value = value.replace('\x00', '')
+        value = value.replace("\x00", "")
 
         # Normalize whitespace
-        value = ' '.join(value.split())
+        value = " ".join(value.split())
 
         # Truncate if needed
         if max_length and len(value) > max_length:
@@ -263,7 +284,9 @@ class DataSanitizer:
         return value
 
     @classmethod
-    def sanitize_dict(cls, data: dict[str, Any], schema: dict[str, dict] | None = None) -> dict[str, Any]:
+    def sanitize_dict(
+        cls, data: dict[str, Any], _schema: dict[str, dict] | None = None
+    ) -> dict[str, Any]:
         """Sanitize a dictionary of values."""
         result = {}
 
@@ -274,8 +297,7 @@ class DataSanitizer:
                 result[key] = cls.sanitize_dict(value)
             elif isinstance(value, list):
                 result[key] = [
-                    cls.sanitize_string(v) if isinstance(v, str) else v
-                    for v in value
+                    cls.sanitize_string(v) if isinstance(v, str) else v for v in value
                 ]
             else:
                 result[key] = value
@@ -286,7 +308,7 @@ class DataSanitizer:
 def validate_required(value: Any, field_name: str) -> ValidationResult:
     """Validate that a value is not empty."""
     if value is None or (isinstance(value, str) and not value.strip()):
-        return ValidationResult.failure([f'{field_name} is required'])
+        return ValidationResult.failure([f"{field_name} is required"])
     return ValidationResult.success(value)
 
 
@@ -294,20 +316,20 @@ def validate_length(
     value: str,
     min_length: int = 0,
     max_length: int | None = None,
-    field_name: str = 'Field'
+    field_name: str = "Field",
 ) -> ValidationResult:
     """Validate string length."""
     if not value:
-        value = ''
+        value = ""
 
     length = len(value)
     errors = []
 
     if length < min_length:
-        errors.append(f'{field_name} must be at least {min_length} characters')
+        errors.append(f"{field_name} must be at least {min_length} characters")
 
     if max_length and length > max_length:
-        errors.append(f'{field_name} must be at most {max_length} characters')
+        errors.append(f"{field_name} must be at most {max_length} characters")
 
     if errors:
         return ValidationResult.failure(errors)
@@ -316,15 +338,13 @@ def validate_length(
 
 
 def validate_choices(
-    value: Any,
-    choices: list[Any],
-    field_name: str = 'Field'
+    value: Any, choices: list[Any], field_name: str = "Field"
 ) -> ValidationResult:
     """Validate that value is one of allowed choices."""
     if value not in choices:
-        return ValidationResult.failure([
-            f'{field_name} must be one of: {", ".join(str(c) for c in choices)}'
-        ])
+        return ValidationResult.failure(
+            [f'{field_name} must be one of: {", ".join(str(c) for c in choices)}']
+        )
     return ValidationResult.success(value)
 
 
@@ -332,16 +352,16 @@ def validate_numeric_range(
     value: float,
     min_value: float | None = None,
     max_value: float | None = None,
-    field_name: str = 'Value'
+    field_name: str = "Value",
 ) -> ValidationResult:
     """Validate numeric value is within range."""
     errors = []
 
     if min_value is not None and value < min_value:
-        errors.append(f'{field_name} must be at least {min_value}')
+        errors.append(f"{field_name} must be at least {min_value}")
 
     if max_value is not None and value > max_value:
-        errors.append(f'{field_name} must be at most {max_value}')
+        errors.append(f"{field_name} must be at most {max_value}")
 
     if errors:
         return ValidationResult.failure(errors)
@@ -373,7 +393,7 @@ class FormValidator:
         self,
         field: str,
         value: Any,
-        validators: list[Callable[[Any], ValidationResult]]
+        validators: list[Callable[[Any], ValidationResult]],
     ) -> None:
         """Validate a field with multiple validators."""
         current_value = value

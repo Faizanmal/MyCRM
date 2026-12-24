@@ -15,12 +15,16 @@ class ChatSession(models.Model):
     """A chat session with the AI assistant"""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='chat_sessions')
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="chat_sessions"
+    )
 
-    title = models.CharField(max_length=255, default='New Chat')
+    title = models.CharField(max_length=255, default="New Chat")
 
     # Context
-    context_type = models.CharField(max_length=50, blank=True)  # lead, contact, opportunity
+    context_type = models.CharField(
+        max_length=50, blank=True
+    )  # lead, contact, opportunity
     context_id = models.CharField(max_length=100, blank=True)
 
     # Session data
@@ -33,10 +37,10 @@ class ChatSession(models.Model):
     last_message_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
-        db_table = 'ai_chatbot_sessions'
-        verbose_name = 'Chat Session'
-        verbose_name_plural = 'Chat Sessions'
-        ordering = ['-updated_at']
+        db_table = "ai_chatbot_sessions"
+        verbose_name = "Chat Session"
+        verbose_name_plural = "Chat Sessions"
+        ordering = ["-updated_at"]
 
     def __str__(self):
         return f"{self.user.username} - {self.title}"
@@ -46,29 +50,29 @@ class ChatMessage(models.Model):
     """Individual message in a chat session"""
 
     ROLE_CHOICES = [
-        ('user', 'User'),
-        ('assistant', 'Assistant'),
-        ('system', 'System'),
+        ("user", "User"),
+        ("assistant", "Assistant"),
+        ("system", "System"),
     ]
 
     MESSAGE_TYPE_CHOICES = [
-        ('text', 'Text'),
-        ('query_result', 'Query Result'),
-        ('email_draft', 'Email Draft'),
-        ('action_suggestion', 'Action Suggestion'),
-        ('data_summary', 'Data Summary'),
-        ('error', 'Error'),
+        ("text", "Text"),
+        ("query_result", "Query Result"),
+        ("email_draft", "Email Draft"),
+        ("action_suggestion", "Action Suggestion"),
+        ("data_summary", "Data Summary"),
+        ("error", "Error"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     session = models.ForeignKey(
-        ChatSession,
-        on_delete=models.CASCADE,
-        related_name='messages'
+        ChatSession, on_delete=models.CASCADE, related_name="messages"
     )
 
     role = models.CharField(max_length=20, choices=ROLE_CHOICES)
-    message_type = models.CharField(max_length=30, choices=MESSAGE_TYPE_CHOICES, default='text')
+    message_type = models.CharField(
+        max_length=30, choices=MESSAGE_TYPE_CHOICES, default="text"
+    )
     content = models.TextField()
 
     # For structured responses
@@ -86,10 +90,10 @@ class ChatMessage(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'ai_chatbot_messages'
-        verbose_name = 'Chat Message'
-        verbose_name_plural = 'Chat Messages'
-        ordering = ['created_at']
+        db_table = "ai_chatbot_messages"
+        verbose_name = "Chat Message"
+        verbose_name_plural = "Chat Messages"
+        ordering = ["created_at"]
 
     def __str__(self):
         return f"{self.role}: {self.content[:50]}"
@@ -99,12 +103,12 @@ class ChatIntent(models.Model):
     """Recognized intents and their handlers"""
 
     CATEGORY_CHOICES = [
-        ('query', 'Data Query'),
-        ('email', 'Email Generation'),
-        ('action', 'Action Suggestion'),
-        ('report', 'Report Generation'),
-        ('help', 'Help/Documentation'),
-        ('general', 'General'),
+        ("query", "Data Query"),
+        ("email", "Email Generation"),
+        ("action", "Action Suggestion"),
+        ("report", "Report Generation"),
+        ("help", "Help/Documentation"),
+        ("general", "General"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -130,9 +134,9 @@ class ChatIntent(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'ai_chatbot_intents'
-        verbose_name = 'Chat Intent'
-        verbose_name_plural = 'Chat Intents'
+        db_table = "ai_chatbot_intents"
+        verbose_name = "Chat Intent"
+        verbose_name_plural = "Chat Intents"
 
     def __str__(self):
         return self.name
@@ -162,10 +166,10 @@ class QuickAction(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'ai_chatbot_quick_actions'
-        verbose_name = 'Quick Action'
-        verbose_name_plural = 'Quick Actions'
-        ordering = ['category', 'order']
+        db_table = "ai_chatbot_quick_actions"
+        verbose_name = "Quick Action"
+        verbose_name_plural = "Quick Actions"
+        ordering = ["category", "order"]
 
     def __str__(self):
         return self.name
@@ -175,28 +179,28 @@ class EmailTemplate(models.Model):
     """AI-generated email templates"""
 
     TONE_CHOICES = [
-        ('professional', 'Professional'),
-        ('friendly', 'Friendly'),
-        ('formal', 'Formal'),
-        ('casual', 'Casual'),
-        ('persuasive', 'Persuasive'),
+        ("professional", "Professional"),
+        ("friendly", "Friendly"),
+        ("formal", "Formal"),
+        ("casual", "Casual"),
+        ("persuasive", "Persuasive"),
     ]
 
     PURPOSE_CHOICES = [
-        ('follow_up', 'Follow Up'),
-        ('introduction', 'Introduction'),
-        ('proposal', 'Proposal'),
-        ('thank_you', 'Thank You'),
-        ('meeting_request', 'Meeting Request'),
-        ('closing', 'Closing'),
-        ('nurture', 'Nurture'),
+        ("follow_up", "Follow Up"),
+        ("introduction", "Introduction"),
+        ("proposal", "Proposal"),
+        ("thank_you", "Thank You"),
+        ("meeting_request", "Meeting Request"),
+        ("closing", "Closing"),
+        ("nurture", "Nurture"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     name = models.CharField(max_length=255)
     purpose = models.CharField(max_length=30, choices=PURPOSE_CHOICES)
-    tone = models.CharField(max_length=30, choices=TONE_CHOICES, default='professional')
+    tone = models.CharField(max_length=30, choices=TONE_CHOICES, default="professional")
 
     # Template content
     subject_template = models.CharField(max_length=255)
@@ -210,16 +214,21 @@ class EmailTemplate(models.Model):
     avg_open_rate = models.FloatField(blank=True)
     avg_response_rate = models.FloatField(blank=True)
 
-    created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name='ai_chatbot_email_templates')
+    created_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="ai_chatbot_email_templates",
+    )
     is_active = models.BooleanField(default=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'ai_chatbot_email_templates'
-        verbose_name = 'Email Template'
-        verbose_name_plural = 'Email Templates'
+        db_table = "ai_chatbot_email_templates"
+        verbose_name = "Email Template"
+        verbose_name_plural = "Email Templates"
 
     def __str__(self):
         return self.name

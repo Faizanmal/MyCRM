@@ -7,6 +7,7 @@ class TenantQuerySet(models.QuerySet):
     """
     Custom QuerySet that automatically filters by current organization.
     """
+
     def for_organization(self, organization):
         """Filter queryset for a specific organization."""
         return self.filter(organization=organization)
@@ -23,6 +24,7 @@ class TenantManager(models.Manager):
     """
     Custom Manager that automatically filters queries by current organization.
     """
+
     def get_queryset(self):
         """Override to automatically filter by current organization."""
         queryset = TenantQuerySet(self.model, using=self._db)

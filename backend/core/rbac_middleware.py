@@ -15,62 +15,64 @@ logger = logging.getLogger(__name__)
 
 # ==================== Permission Constants ====================
 
+
 class Permissions:
     """Define all available permissions"""
 
     # Dashboard
-    VIEW_DASHBOARD = 'view_dashboard'
-    VIEW_ADMIN_DASHBOARD = 'view_admin_dashboard'
-    VIEW_ANALYTICS = 'view_analytics'
+    VIEW_DASHBOARD = "view_dashboard"
+    VIEW_ADMIN_DASHBOARD = "view_admin_dashboard"
+    VIEW_ANALYTICS = "view_analytics"
 
     # Contacts
-    VIEW_CONTACTS = 'view_contacts'
-    CREATE_CONTACTS = 'create_contacts'
-    EDIT_CONTACTS = 'edit_contacts'
-    DELETE_CONTACTS = 'delete_contacts'
-    EXPORT_CONTACTS = 'export_contacts'
-    IMPORT_CONTACTS = 'import_contacts'
+    VIEW_CONTACTS = "view_contacts"
+    CREATE_CONTACTS = "create_contacts"
+    EDIT_CONTACTS = "edit_contacts"
+    DELETE_CONTACTS = "delete_contacts"
+    EXPORT_CONTACTS = "export_contacts"
+    IMPORT_CONTACTS = "import_contacts"
 
     # Deals
-    VIEW_DEALS = 'view_deals'
-    CREATE_DEALS = 'create_deals'
-    EDIT_DEALS = 'edit_deals'
-    DELETE_DEALS = 'delete_deals'
-    CLOSE_DEALS = 'close_deals'
+    VIEW_DEALS = "view_deals"
+    CREATE_DEALS = "create_deals"
+    EDIT_DEALS = "edit_deals"
+    DELETE_DEALS = "delete_deals"
+    CLOSE_DEALS = "close_deals"
 
     # Tasks
-    VIEW_TASKS = 'view_tasks'
-    CREATE_TASKS = 'create_tasks'
-    EDIT_TASKS = 'edit_tasks'
-    DELETE_TASKS = 'delete_tasks'
-    ASSIGN_TASKS = 'assign_tasks'
+    VIEW_TASKS = "view_tasks"
+    CREATE_TASKS = "create_tasks"
+    EDIT_TASKS = "edit_tasks"
+    DELETE_TASKS = "delete_tasks"
+    ASSIGN_TASKS = "assign_tasks"
 
     # Team
-    VIEW_TEAM = 'view_team'
-    MANAGE_TEAM = 'manage_team'
-    INVITE_USERS = 'invite_users'
-    REMOVE_USERS = 'remove_users'
-    ASSIGN_ROLES = 'assign_roles'
+    VIEW_TEAM = "view_team"
+    MANAGE_TEAM = "manage_team"
+    INVITE_USERS = "invite_users"
+    REMOVE_USERS = "remove_users"
+    ASSIGN_ROLES = "assign_roles"
 
     # Settings
-    VIEW_SETTINGS = 'view_settings'
-    MANAGE_SETTINGS = 'manage_settings'
-    MANAGE_INTEGRATIONS = 'manage_integrations'
-    VIEW_BILLING = 'view_billing'
-    MANAGE_BILLING = 'manage_billing'
+    VIEW_SETTINGS = "view_settings"
+    MANAGE_SETTINGS = "manage_settings"
+    MANAGE_INTEGRATIONS = "manage_integrations"
+    VIEW_BILLING = "view_billing"
+    MANAGE_BILLING = "manage_billing"
 
     # Reports
-    VIEW_REPORTS = 'view_reports'
-    CREATE_REPORTS = 'create_reports'
-    EXPORT_REPORTS = 'export_reports'
+    VIEW_REPORTS = "view_reports"
+    CREATE_REPORTS = "create_reports"
+    EXPORT_REPORTS = "export_reports"
 
     # Admin
-    ACCESS_ADMIN = 'access_admin'
-    MANAGE_ORGANIZATION = 'manage_organization'
-    VIEW_AUDIT_LOG = 'view_audit_log'
+    ACCESS_ADMIN = "access_admin"
+    MANAGE_ORGANIZATION = "manage_organization"
+    VIEW_AUDIT_LOG = "view_audit_log"
 
 
 # ==================== Permission Helper Functions ====================
+
 
 def get_user_permissions(user):
     """
@@ -81,7 +83,7 @@ def get_user_permissions(user):
         return set()
 
     # Check cache first
-    cache_key = f'user_permissions_{user.id}'
+    cache_key = f"user_permissions_{user.id}"
     cached = cache.get(cache_key)
     if cached:
         return cached
@@ -91,14 +93,15 @@ def get_user_permissions(user):
         return {
             getattr(Permissions, attr)
             for attr in dir(Permissions)
-            if not attr.startswith('_')
+            if not attr.startswith("_")
         }
 
     # Staff users have admin permissions
     if user.is_staff:
         from .settings_models import UserRole
+
         try:
-            admin_role = UserRole.objects.get(name='admin')
+            admin_role = UserRole.objects.get(name="admin")
             return set(admin_role.permissions)
         except UserRole.DoesNotExist:
             pass
@@ -107,7 +110,10 @@ def get_user_permissions(user):
     permissions = set()
     try:
         from .settings_models import UserRoleAssignment
-        assignments = UserRoleAssignment.objects.filter(user=user).select_related('role')
+
+        assignments = UserRoleAssignment.objects.filter(user=user).select_related(
+            "role"
+        )
 
         for assignment in assignments:
             permissions.update(assignment.role.permissions or [])
@@ -140,10 +146,11 @@ def user_has_all_permissions(user, permissions):
 
 def invalidate_user_permissions(user_id):
     """Invalidate cached permissions for a user"""
-    cache.delete(f'user_permissions_{user_id}')
+    cache.delete(f"user_permissions_{user_id}")
 
 
 # ==================== DRF Permission Classes ====================
+
 
 class HasPermission(BasePermission):
     """
@@ -156,7 +163,7 @@ class HasPermission(BasePermission):
     """
 
     def has_permission(self, request, view):
-        required = getattr(view, 'required_permission', None)
+        required = getattr(view, "required_permission", None)
         if not required:
             return True
 
@@ -174,7 +181,7 @@ class HasAnyPermission(BasePermission):
     """
 
     def has_permission(self, request, view):
-        required = getattr(view, 'required_permissions', [])
+        required = getattr(view, "required_permissions", [])
         if not required:
             return True
 
@@ -187,7 +194,7 @@ class HasAllPermissions(BasePermission):
     """
 
     def has_permission(self, request, view):
-        required = getattr(view, 'required_permissions', [])
+        required = getattr(view, "required_permissions", [])
         if not required:
             return True
 
@@ -205,15 +212,15 @@ class HasMinimumRole(BasePermission):
     """
 
     role_levels = {
-        'guest': 0,
-        'viewer': 1,
-        'sales_rep': 2,
-        'manager': 3,
-        'admin': 4,
+        "guest": 0,
+        "viewer": 1,
+        "sales_rep": 2,
+        "manager": 3,
+        "admin": 4,
     }
 
     def has_permission(self, request, view):
-        minimum = getattr(view, 'minimum_role', None)
+        minimum = getattr(view, "minimum_role", None)
         if not minimum:
             return True
 
@@ -224,7 +231,9 @@ class HasMinimumRole(BasePermission):
             return True
 
         # Get minimum level
-        required_level = self.role_levels.get(minimum, 0) if isinstance(minimum, str) else minimum
+        required_level = (
+            self.role_levels.get(minimum, 0) if isinstance(minimum, str) else minimum
+        )
 
         # Staff is treated as admin
         if user.is_staff:
@@ -233,7 +242,10 @@ class HasMinimumRole(BasePermission):
         # Check user's role level
         try:
             from .settings_models import UserRoleAssignment
-            assignments = UserRoleAssignment.objects.filter(user=user).select_related('role')
+
+            assignments = UserRoleAssignment.objects.filter(user=user).select_related(
+                "role"
+            )
 
             user_level = max([a.role.level for a in assignments]) if assignments else 0
             return user_level >= required_level
@@ -269,6 +281,7 @@ class IsManager(BasePermission):
 
 # ==================== Decorators ====================
 
+
 def require_permission(permission):
     """
     Decorator to require a specific permission
@@ -278,16 +291,18 @@ def require_permission(permission):
         def my_view(request):
             ...
     """
+
     def decorator(view_func):
         @wraps(view_func)
         def wrapped(request, *args, **kwargs):
             if not user_has_permission(request.user, permission):
                 return JsonResponse(
-                    {'error': 'Permission denied', 'required': permission},
-                    status=403
+                    {"error": "Permission denied", "required": permission}, status=403
                 )
             return view_func(request, *args, **kwargs)
+
         return wrapped
+
     return decorator
 
 
@@ -295,16 +310,19 @@ def require_any_permission(*permissions):
     """
     Decorator to require any of multiple permissions
     """
+
     def decorator(view_func):
         @wraps(view_func)
         def wrapped(request, *args, **kwargs):
             if not user_has_any_permission(request.user, permissions):
                 return JsonResponse(
-                    {'error': 'Permission denied', 'required_any': permissions},
-                    status=403
+                    {"error": "Permission denied", "required_any": permissions},
+                    status=403,
                 )
             return view_func(request, *args, **kwargs)
+
         return wrapped
+
     return decorator
 
 
@@ -312,16 +330,19 @@ def require_all_permissions(*permissions):
     """
     Decorator to require all specified permissions
     """
+
     def decorator(view_func):
         @wraps(view_func)
         def wrapped(request, *args, **kwargs):
             if not user_has_all_permissions(request.user, permissions):
                 return JsonResponse(
-                    {'error': 'Permission denied', 'required_all': permissions},
-                    status=403
+                    {"error": "Permission denied", "required_all": permissions},
+                    status=403,
                 )
             return view_func(request, *args, **kwargs)
+
         return wrapped
+
     return decorator
 
 
@@ -329,6 +350,7 @@ def require_role(role_name):
     """
     Decorator to require a specific role
     """
+
     def decorator(view_func):
         @wraps(view_func)
         def wrapped(request, *args, **kwargs):
@@ -339,25 +361,28 @@ def require_role(role_name):
 
             try:
                 from .settings_models import UserRoleAssignment
+
                 has_role = UserRoleAssignment.objects.filter(
-                    user=user,
-                    role__name=role_name
+                    user=user, role__name=role_name
                 ).exists()
 
                 if not has_role:
                     return JsonResponse(
-                        {'error': 'Permission denied', 'required_role': role_name},
-                        status=403
+                        {"error": "Permission denied", "required_role": role_name},
+                        status=403,
                     )
             except Exception:
-                return JsonResponse({'error': 'Permission check failed'}, status=500)
+                return JsonResponse({"error": "Permission check failed"}, status=500)
 
             return view_func(request, *args, **kwargs)
+
         return wrapped
+
     return decorator
 
 
 # ==================== Middleware ====================
+
 
 class RBACMiddleware:
     """
@@ -373,11 +398,15 @@ class RBACMiddleware:
 
     def __call__(self, request):
         # Attach permissions helper to request
-        if hasattr(request, 'user') and request.user.is_authenticated:
+        if hasattr(request, "user") and request.user.is_authenticated:
             request.permissions = get_user_permissions(request.user)
             request.has_permission = lambda p: p in request.permissions
-            request.has_any_permission = lambda ps: bool(request.permissions.intersection(set(ps)))
-            request.has_all_permissions = lambda ps: set(ps).issubset(request.permissions)
+            request.has_any_permission = lambda ps: bool(
+                request.permissions.intersection(set(ps))
+            )
+            request.has_all_permissions = lambda ps: set(ps).issubset(
+                request.permissions
+            )
         else:
             request.permissions = set()
             request.has_permission = lambda p: False
@@ -389,6 +418,7 @@ class RBACMiddleware:
 
 
 # ==================== Route Protection Mixin ====================
+
 
 class PermissionRequiredMixin:
     """
@@ -413,6 +443,7 @@ class PermissionRequiredMixin:
         if self.required_permission:
             if not user_has_permission(request.user, self.required_permission):
                 from rest_framework.exceptions import PermissionDenied
+
                 raise PermissionDenied(
                     f"You don't have the required permission: {self.required_permission}"
                 )
@@ -420,14 +451,18 @@ class PermissionRequiredMixin:
         # Check multiple permissions
         if self.required_permissions:
             if self.require_all:
-                if not user_has_all_permissions(request.user, self.required_permissions):
+                if not user_has_all_permissions(
+                    request.user, self.required_permissions
+                ):
                     from rest_framework.exceptions import PermissionDenied
+
                     raise PermissionDenied(
                         f"You need all of these permissions: {self.required_permissions}"
                     )
             else:
                 if not user_has_any_permission(request.user, self.required_permissions):
                     from rest_framework.exceptions import PermissionDenied
+
                     raise PermissionDenied(
                         f"You need at least one of these permissions: {self.required_permissions}"
                     )

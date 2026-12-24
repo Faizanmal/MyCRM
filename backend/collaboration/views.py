@@ -37,15 +37,20 @@ from .serializers import (
 
 class DealRoomViewSet(viewsets.ModelViewSet):
     """ViewSet for managing deal rooms."""
+
     permission_classes = [IsAuthenticated]
-    filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
-    filterset_fields = ['status', 'privacy_level', 'opportunity']
-    search_fields = ['name', 'description']
-    ordering_fields = ['created_at', 'updated_at', 'name']
-    ordering = ['-created_at']
+    filter_backends = [
+        DjangoFilterBackend,
+        filters.SearchFilter,
+        filters.OrderingFilter,
+    ]
+    filterset_fields = ["status", "privacy_level", "opportunity"]
+    search_fields = ["name", "description"]
+    ordering_fields = ["created_at", "updated_at", "name"]
+    ordering = ["-created_at"]
 
     def get_serializer_class(self):
-        if self.action == 'list':
+        if self.action == "list":
             return DealRoomListSerializer
         return DealRoomSerializer
 
@@ -55,12 +60,14 @@ class DealRoomViewSet(viewsets.ModelViewSet):
         # Filter by user's accessible rooms
         if not self.request.user.is_staff:
             queryset = queryset.filter(
-                Q(participants__user=self.request.user) |
-                Q(privacy_level='public') |
-                Q(created_by=self.request.user)
+                Q(participants__user=self.request.user)
+                | Q(privacy_level="public")
+                | Q(created_by=self.request.user)
             ).distinct()
 
-        return queryset.select_related('opportunity', 'created_by').prefetch_related('participants__user')
+        return queryset.select_related("opportunity", "created_by").prefetch_related(
+            "participants__user"
+        )
 
     def perform_create(self, serializer):
         deal_room = serializer.save(created_by=self.request.user)
@@ -68,55 +75,62 @@ class DealRoomViewSet(viewsets.ModelViewSet):
         DealRoomParticipant.objects.create(
             deal_room=deal_room,
             user=self.request.user,
-            role='owner',
+            role="owner",
             can_edit=True,
             can_invite=True,
-            can_delete=True
+            can_delete=True,
         )
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def join(self, request, _pk=None):
         """Join a deal room."""
         deal_room = self.get_object()
 
-        if deal_room.privacy_level == 'private':
+        if deal_room.privacy_level == "private":
             return Response(
-                {'error': 'Cannot join private deal room without invitation'},
-                status=status.HTTP_403_FORBIDDEN
+                {"error": "Cannot join private deal room without invitation"},
+                status=status.HTTP_403_FORBIDDEN,
             )
 
         participant, created = DealRoomParticipant.objects.get_or_create(
-            deal_room=deal_room,
-            user=request.user,
-            defaults={'role': 'contributor'}
+            deal_room=deal_room, user=request.user, defaults={"role": "contributor"}
         )
 
         if not created:
-            return Response({'message': 'Already a participant'}, status=status.HTTP_200_OK)
+            return Response(
+                {"message": "Already a participant"}, status=status.HTTP_200_OK
+            )
 
         return Response(
             DealRoomParticipantSerializer(participant).data,
-            status=status.HTTP_201_CREATED
+            status=status.HTTP_201_CREATED,
         )
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def leave(self, request, _pk=None):
         """Leave a deal room."""
         deal_room = self.get_object()
 
         try:
-            participant = DealRoomParticipant.objects.get(deal_room=deal_room, user=request.user)
-            if participant.role == 'owner':
+            participant = DealRoomParticipant.objects.get(
+                deal_room=deal_room, user=request.user
+            )
+            if participant.role == "owner":
                 return Response(
-                    {'error': 'Owner cannot leave. Transfer ownership first.'},
-                    status=status.HTTP_400_BAD_REQUEST
+                    {"error": "Owner cannot leave. Transfer ownership first."},
+                    status=status.HTTP_400_BAD_REQUEST,
                 )
             participant.delete()
-            return Response({'message': 'Left deal room successfully'}, status=status.HTTP_204_NO_CONTENT)
+            return Response(
+                {"message": "Left deal room successfully"},
+                status=status.HTTP_204_NO_CONTENT,
+            )
         except DealRoomParticipant.DoesNotExist:
-            return Response({'error': 'Not a participant'}, status=status.HTTP_404_NOT_FOUND)
+            return Response(
+                {"error": "Not a participant"}, status=status.HTTP_404_NOT_FOUND
+            )
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def add_participant(self, request, _pk=None):
         """Add a participant to the deal room."""
         deal_room = self.get_object()
@@ -124,16 +138,17 @@ class DealRoomViewSet(viewsets.ModelViewSet):
         # Check permissions
         try:
             current_participant = DealRoomParticipant.objects.get(
-                deal_room=deal_room,
-                user=request.user
+                deal_room=deal_room, user=request.user
             )
             if not current_participant.can_invite:
                 return Response(
-                    {'error': 'No permission to invite participants'},
-                    status=status.HTTP_403_FORBIDDEN
+                    {"error": "No permission to invite participants"},
+                    status=status.HTTP_403_FORBIDDEN,
                 )
         except DealRoomParticipant.DoesNotExist:
-            return Response({'error': 'Not a participant'}, status=status.HTTP_403_FORBIDDEN)
+            return Response(
+                {"error": "Not a participant"}, status=status.HTTP_403_FORBIDDEN
+            )
 
         serializer = DealRoomParticipantSerializer(data=request.data)
         if serializer.is_valid():
@@ -141,26 +156,31 @@ class DealRoomViewSet(viewsets.ModelViewSet):
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-    @action(detail=True, methods=['get'])
+    @action(detail=True, methods=["get"])
     def participants(self, request, _pk=None):
         """Get all participants of a deal room."""
         deal_room = self.get_object()
-        participants = deal_room.participants.select_related('user')
+        participants = deal_room.participants.select_related("user")
         serializer = DealRoomParticipantSerializer(participants, many=True)
         return Response(serializer.data)
 
 
 class ChannelViewSet(viewsets.ModelViewSet):
     """ViewSet for managing channels."""
+
     permission_classes = [IsAuthenticated]
-    filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
-    filterset_fields = ['channel_type', 'is_archived']
-    search_fields = ['name', 'description']
-    ordering_fields = ['created_at', 'updated_at', 'name']
-    ordering = ['-updated_at']
+    filter_backends = [
+        DjangoFilterBackend,
+        filters.SearchFilter,
+        filters.OrderingFilter,
+    ]
+    filterset_fields = ["channel_type", "is_archived"]
+    search_fields = ["name", "description"]
+    ordering_fields = ["created_at", "updated_at", "name"]
+    ordering = ["-updated_at"]
 
     def get_serializer_class(self):
-        if self.action == 'list':
+        if self.action == "list":
             return ChannelListSerializer
         return ChannelSerializer
 
@@ -170,84 +190,99 @@ class ChannelViewSet(viewsets.ModelViewSet):
         # Filter by user's accessible channels
         if not self.request.user.is_staff:
             queryset = queryset.filter(
-                Q(members__user=self.request.user) |
-                Q(channel_type='public')
+                Q(members__user=self.request.user) | Q(channel_type="public")
             ).distinct()
 
         # Filter by deal room if specified
-        deal_room_id = self.request.query_params.get('deal_room')
+        deal_room_id = self.request.query_params.get("deal_room")
         if deal_room_id:
             queryset = queryset.filter(deal_room_id=deal_room_id)
 
-        return queryset.select_related('created_by', 'deal_room').prefetch_related('members__user')
+        return queryset.select_related("created_by", "deal_room").prefetch_related(
+            "members__user"
+        )
 
     def perform_create(self, serializer):
         channel = serializer.save(created_by=self.request.user)
         # Auto-add creator as member
         ChannelMembership.objects.create(
-            channel=channel,
-            user=self.request.user,
-            is_admin=True
+            channel=channel, user=self.request.user, is_admin=True
         )
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def join(self, request, _pk=None):
         """Join a channel."""
         channel = self.get_object()
 
-        if channel.channel_type == 'private':
+        if channel.channel_type == "private":
             return Response(
-                {'error': 'Cannot join private channel without invitation'},
-                status=status.HTTP_403_FORBIDDEN
+                {"error": "Cannot join private channel without invitation"},
+                status=status.HTTP_403_FORBIDDEN,
             )
 
         membership, created = ChannelMembership.objects.get_or_create(
-            channel=channel,
-            user=request.user
+            channel=channel, user=request.user
         )
 
         if not created:
-            return Response({'message': 'Already a member'}, status=status.HTTP_200_OK)
+            return Response({"message": "Already a member"}, status=status.HTTP_200_OK)
 
         return Response(
-            ChannelMembershipSerializer(membership).data,
-            status=status.HTTP_201_CREATED
+            ChannelMembershipSerializer(membership).data, status=status.HTTP_201_CREATED
         )
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def leave(self, request, _pk=None):
         """Leave a channel."""
         channel = self.get_object()
 
         try:
-            membership = ChannelMembership.objects.get(channel=channel, user=request.user)
+            membership = ChannelMembership.objects.get(
+                channel=channel, user=request.user
+            )
             membership.delete()
-            return Response({'message': 'Left channel successfully'}, status=status.HTTP_204_NO_CONTENT)
+            return Response(
+                {"message": "Left channel successfully"},
+                status=status.HTTP_204_NO_CONTENT,
+            )
         except ChannelMembership.DoesNotExist:
-            return Response({'error': 'Not a member'}, status=status.HTTP_404_NOT_FOUND)
+            return Response({"error": "Not a member"}, status=status.HTTP_404_NOT_FOUND)
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def mark_read(self, request, _pk=None):
         """Mark channel as read up to a specific message."""
         channel = self.get_object()
 
         try:
-            membership = ChannelMembership.objects.get(channel=channel, user=request.user)
+            membership = ChannelMembership.objects.get(
+                channel=channel, user=request.user
+            )
             membership.last_read_at = timezone.now()
-            membership.save(update_fields=['last_read_at'])
-            return Response({'message': 'Marked as read'}, status=status.HTTP_200_OK)
+            membership.save(update_fields=["last_read_at"])
+            return Response({"message": "Marked as read"}, status=status.HTTP_200_OK)
         except ChannelMembership.DoesNotExist:
-            return Response({'error': 'Not a member'}, status=status.HTTP_404_NOT_FOUND)
+            return Response({"error": "Not a member"}, status=status.HTTP_404_NOT_FOUND)
 
 
 class MessageViewSet(viewsets.ModelViewSet):
     """ViewSet for managing messages."""
+
     permission_classes = [IsAuthenticated]
-    filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
-    filterset_fields = ['channel', 'deal_room', 'parent_message', 'is_edited', 'is_deleted']
-    search_fields = ['content']
-    ordering_fields = ['created_at']
-    ordering = ['created_at']
+    filter_backends = [
+        DjangoFilterBackend,
+        filters.SearchFilter,
+        filters.OrderingFilter,
+    ]
+    filterset_fields = [
+        "channel",
+        "deal_room",
+        "parent_message",
+        "is_edited",
+        "is_deleted",
+    ]
+    search_fields = ["content"]
+    ordering_fields = ["created_at"]
+    ordering = ["created_at"]
     serializer_class = MessageSerializer
 
     def get_queryset(self):
@@ -256,28 +291,32 @@ class MessageViewSet(viewsets.ModelViewSet):
         # Filter by user's accessible messages
         if not self.request.user.is_staff:
             queryset = queryset.filter(
-                Q(channel__members__user=self.request.user) |
-                Q(deal_room__participants__user=self.request.user) |
-                Q(sender=self.request.user)
+                Q(channel__members__user=self.request.user)
+                | Q(deal_room__participants__user=self.request.user)
+                | Q(sender=self.request.user)
             ).distinct()
 
         # Optionally exclude deleted messages
-        if not self.request.query_params.get('include_deleted'):
+        if not self.request.query_params.get("include_deleted"):
             queryset = queryset.filter(is_deleted=False)
 
-        return queryset.select_related('sender', 'channel', 'deal_room', 'parent_message')
+        return queryset.select_related(
+            "sender", "channel", "deal_room", "parent_message"
+        )
 
     def perform_create(self, serializer):
         serializer.save(sender=self.request.user)
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def react(self, request, _pk=None):
         """Add or remove a reaction to a message."""
         message = self.get_object()
-        emoji = request.data.get('emoji')
+        emoji = request.data.get("emoji")
 
         if not emoji:
-            return Response({'error': 'Emoji is required'}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"error": "Emoji is required"}, status=status.HTTP_400_BAD_REQUEST
+            )
 
         reactions = message.reactions or {}
 
@@ -293,27 +332,34 @@ class MessageViewSet(viewsets.ModelViewSet):
             reactions[emoji] = [request.user.id]
 
         message.reactions = reactions
-        message.save(update_fields=['reactions'])
+        message.save(update_fields=["reactions"])
 
         return Response(MessageSerializer(message).data)
 
-    @action(detail=True, methods=['get'])
+    @action(detail=True, methods=["get"])
     def thread(self, request, _pk=None):
         """Get all replies to a message."""
         message = self.get_object()
-        replies = Message.objects.filter(parent_message=message, is_deleted=False).order_by('created_at')
+        replies = Message.objects.filter(
+            parent_message=message, is_deleted=False
+        ).order_by("created_at")
         serializer = MessageSerializer(replies, many=True)
         return Response(serializer.data)
 
 
 class CollaborativeDocumentViewSet(viewsets.ModelViewSet):
     """ViewSet for managing collaborative documents."""
+
     permission_classes = [IsAuthenticated]
-    filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
-    filterset_fields = ['document_type', 'deal_room', 'is_locked']
-    search_fields = ['title', 'description']
-    ordering_fields = ['created_at', 'updated_at', 'title', 'version']
-    ordering = ['-updated_at']
+    filter_backends = [
+        DjangoFilterBackend,
+        filters.SearchFilter,
+        filters.OrderingFilter,
+    ]
+    filterset_fields = ["document_type", "deal_room", "is_locked"]
+    search_fields = ["title", "description"]
+    ordering_fields = ["created_at", "updated_at", "title", "version"]
+    ordering = ["-updated_at"]
     serializer_class = CollaborativeDocumentSerializer
 
     def get_queryset(self):
@@ -322,57 +368,65 @@ class CollaborativeDocumentViewSet(viewsets.ModelViewSet):
         # Filter by user's accessible documents
         if not self.request.user.is_staff:
             queryset = queryset.filter(
-                Q(deal_room__participants__user=self.request.user) |
-                Q(created_by=self.request.user)
+                Q(deal_room__participants__user=self.request.user)
+                | Q(created_by=self.request.user)
             ).distinct()
 
         # Optionally show only latest versions
-        if self.request.query_params.get('latest_only') == 'true':
+        if self.request.query_params.get("latest_only") == "true":
             queryset = queryset.filter(parent_version__isnull=True)
 
-        return queryset.select_related('created_by', 'deal_room', 'locked_by', 'parent_version')
+        return queryset.select_related(
+            "created_by", "deal_room", "locked_by", "parent_version"
+        )
 
     def perform_create(self, serializer):
         serializer.save(created_by=self.request.user)
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def lock(self, request, _pk=None):
         """Lock a document for editing."""
         document = self.get_object()
 
         if document.is_locked and document.locked_by != request.user:
             return Response(
-                {'error': f'Document is locked by {document.locked_by.get_full_name()}'},
-                status=status.HTTP_409_CONFLICT
+                {
+                    "error": f"Document is locked by {document.locked_by.get_full_name()}"
+                },
+                status=status.HTTP_409_CONFLICT,
             )
 
         document.is_locked = True
         document.locked_by = request.user
         document.locked_at = timezone.now()
-        document.save(update_fields=['is_locked', 'locked_by', 'locked_at'])
+        document.save(update_fields=["is_locked", "locked_by", "locked_at"])
 
         return Response(CollaborativeDocumentSerializer(document).data)
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def unlock(self, request, _pk=None):
         """Unlock a document."""
         document = self.get_object()
 
         # Only the locker or admin can unlock
-        if document.locked_by and document.locked_by != request.user and not request.user.is_staff:
+        if (
+            document.locked_by
+            and document.locked_by != request.user
+            and not request.user.is_staff
+        ):
             return Response(
-                {'error': 'Only the user who locked the document can unlock it'},
-                status=status.HTTP_403_FORBIDDEN
+                {"error": "Only the user who locked the document can unlock it"},
+                status=status.HTTP_403_FORBIDDEN,
             )
 
         document.is_locked = False
         document.locked_by = None
         document.locked_at = None
-        document.save(update_fields=['is_locked', 'locked_by', 'locked_at'])
+        document.save(update_fields=["is_locked", "locked_by", "locked_at"])
 
         return Response(CollaborativeDocumentSerializer(document).data)
 
-    @action(detail=True, methods=['get'])
+    @action(detail=True, methods=["get"])
     def versions(self, request, _pk=None):
         """Get all versions of a document."""
         document = self.get_object()
@@ -380,48 +434,49 @@ class CollaborativeDocumentViewSet(viewsets.ModelViewSet):
         # Get all versions (both parent and children)
         versions = CollaborativeDocument.objects.filter(
             Q(id=document.id) | Q(parent_version=document)
-        ).order_by('-version')
+        ).order_by("-version")
 
         serializer = CollaborativeDocumentSerializer(versions, many=True)
         return Response(serializer.data)
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def create_version(self, request, _pk=None):
         """Create a new version of the document."""
         parent_document = self.get_object()
 
         if parent_document.is_locked and parent_document.locked_by != request.user:
             return Response(
-                {'error': 'Cannot create version of locked document'},
-                status=status.HTTP_403_FORBIDDEN
+                {"error": "Cannot create version of locked document"},
+                status=status.HTTP_403_FORBIDDEN,
             )
 
         # Create new version
         new_version = CollaborativeDocument.objects.create(
             deal_room=parent_document.deal_room,
             title=parent_document.title,
-            description=request.data.get('description', parent_document.description),
+            description=request.data.get("description", parent_document.description),
             document_type=parent_document.document_type,
-            file_url=request.data.get('file_url', parent_document.file_url),
-            content=request.data.get('content', parent_document.content),
+            file_url=request.data.get("file_url", parent_document.file_url),
+            content=request.data.get("content", parent_document.content),
             version=parent_document.version + 1,
             parent_version=parent_document,
-            created_by=request.user
+            created_by=request.user,
         )
 
         return Response(
             CollaborativeDocumentSerializer(new_version).data,
-            status=status.HTTP_201_CREATED
+            status=status.HTTP_201_CREATED,
         )
 
 
 class DocumentCommentViewSet(viewsets.ModelViewSet):
     """ViewSet for managing document comments."""
+
     permission_classes = [IsAuthenticated]
     filter_backends = [DjangoFilterBackend, filters.OrderingFilter]
-    filterset_fields = ['document', 'parent_comment', 'is_resolved']
-    ordering_fields = ['created_at']
-    ordering = ['created_at']
+    filterset_fields = ["document", "parent_comment", "is_resolved"]
+    ordering_fields = ["created_at"]
+    ordering = ["created_at"]
     serializer_class = DocumentCommentSerializer
 
     def get_queryset(self):
@@ -430,41 +485,46 @@ class DocumentCommentViewSet(viewsets.ModelViewSet):
         # Filter by user's accessible comments
         if not self.request.user.is_staff:
             queryset = queryset.filter(
-                Q(document__deal_room__participants__user=self.request.user) |
-                Q(created_by=self.request.user)
+                Q(document__deal_room__participants__user=self.request.user)
+                | Q(created_by=self.request.user)
             ).distinct()
 
-        return queryset.select_related('created_by', 'document', 'parent_comment')
+        return queryset.select_related("created_by", "document", "parent_comment")
 
     def perform_create(self, serializer):
         serializer.save(created_by=self.request.user)
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def resolve(self, request, _pk=None):
         """Resolve or unresolve a comment."""
         comment = self.get_object()
-        is_resolved = request.data.get('is_resolved', True)
+        is_resolved = request.data.get("is_resolved", True)
 
         comment.is_resolved = is_resolved
         comment.resolved_by = request.user if is_resolved else None
         comment.resolved_at = timezone.now() if is_resolved else None
-        comment.save(update_fields=['is_resolved', 'resolved_by', 'resolved_at'])
+        comment.save(update_fields=["is_resolved", "resolved_by", "resolved_at"])
 
         return Response(DocumentCommentSerializer(comment).data)
 
 
 class ApprovalWorkflowViewSet(viewsets.ModelViewSet):
     """ViewSet for managing approval workflows."""
+
     permission_classes = [IsAuthenticated]
-    filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
-    filterset_fields = ['is_active']
-    search_fields = ['name', 'description']
-    ordering_fields = ['created_at', 'name']
-    ordering = ['-created_at']
+    filter_backends = [
+        DjangoFilterBackend,
+        filters.SearchFilter,
+        filters.OrderingFilter,
+    ]
+    filterset_fields = ["is_active"]
+    search_fields = ["name", "description"]
+    ordering_fields = ["created_at", "name"]
+    ordering = ["-created_at"]
     serializer_class = ApprovalWorkflowSerializer
 
     def get_queryset(self):
-        return ApprovalWorkflow.objects.all().prefetch_related('steps__approvers')
+        return ApprovalWorkflow.objects.all().prefetch_related("steps__approvers")
 
     def perform_create(self, serializer):
         serializer.save(created_by=self.request.user)
@@ -472,14 +532,15 @@ class ApprovalWorkflowViewSet(viewsets.ModelViewSet):
 
 class ApprovalInstanceViewSet(viewsets.ModelViewSet):
     """ViewSet for managing approval instances."""
+
     permission_classes = [IsAuthenticated]
     filter_backends = [DjangoFilterBackend, filters.OrderingFilter]
-    filterset_fields = ['workflow', 'status', 'initiated_by']
-    ordering_fields = ['created_at', 'updated_at']
-    ordering = ['-created_at']
+    filterset_fields = ["workflow", "status", "initiated_by"]
+    ordering_fields = ["created_at", "updated_at"]
+    ordering = ["-created_at"]
 
     def get_serializer_class(self):
-        if self.action == 'list':
+        if self.action == "list":
             return ApprovalInstanceListSerializer
         return ApprovalInstanceSerializer
 
@@ -489,55 +550,55 @@ class ApprovalInstanceViewSet(viewsets.ModelViewSet):
         # Filter by user's instances (initiated by or needs approval from)
         if not self.request.user.is_staff:
             queryset = queryset.filter(
-                Q(initiated_by=self.request.user) |
-                Q(workflow__steps__approvers=self.request.user)
+                Q(initiated_by=self.request.user)
+                | Q(workflow__steps__approvers=self.request.user)
             ).distinct()
 
         # Filter pending approvals
-        if self.request.query_params.get('pending_only') == 'true':
+        if self.request.query_params.get("pending_only") == "true":
             queryset = queryset.filter(
-                status='pending',
-                workflow__steps__approvers=self.request.user
+                status="pending", workflow__steps__approvers=self.request.user
             ).exclude(
                 actions__actor=self.request.user,
-                actions__step__approvers=self.request.user
+                actions__step__approvers=self.request.user,
             )
 
-        return queryset.select_related('workflow', 'initiated_by')
+        return queryset.select_related("workflow", "initiated_by")
 
     def perform_create(self, serializer):
         serializer.save(initiated_by=self.request.user)
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def approve(self, request, _pk=None):
         """Approve a step in the workflow."""
         instance = self.get_object()
 
-        if instance.status != 'pending':
+        if instance.status != "pending":
             return Response(
-                {'error': 'Instance is not pending'},
-                status=status.HTTP_400_BAD_REQUEST
+                {"error": "Instance is not pending"}, status=status.HTTP_400_BAD_REQUEST
             )
 
-        step_id = request.data.get('step_id')
-        comment = request.data.get('comment', '')
+        step_id = request.data.get("step_id")
+        comment = request.data.get("comment", "")
 
         try:
             step = ApprovalStep.objects.get(id=step_id, workflow=instance.workflow)
         except ApprovalStep.DoesNotExist:
-            return Response({'error': 'Invalid step'}, status=status.HTTP_404_NOT_FOUND)
+            return Response({"error": "Invalid step"}, status=status.HTTP_404_NOT_FOUND)
 
         if request.user not in step.approvers.all():
             return Response(
-                {'error': 'You are not an approver for this step'},
-                status=status.HTTP_403_FORBIDDEN
+                {"error": "You are not an approver for this step"},
+                status=status.HTTP_403_FORBIDDEN,
             )
 
         # Check if already actioned
-        if ApprovalAction.objects.filter(instance=instance, step=step, actor=request.user).exists():
+        if ApprovalAction.objects.filter(
+            instance=instance, step=step, actor=request.user
+        ).exists():
             return Response(
-                {'error': 'You have already actioned this step'},
-                status=status.HTTP_400_BAD_REQUEST
+                {"error": "You have already actioned this step"},
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
         # Create approval action
@@ -545,8 +606,8 @@ class ApprovalInstanceViewSet(viewsets.ModelViewSet):
             instance=instance,
             step=step,
             actor=request.user,
-            action='approved',
-            comment=comment
+            action="approved",
+            comment=comment,
         )
 
         # Check if all required approvals are complete
@@ -554,29 +615,28 @@ class ApprovalInstanceViewSet(viewsets.ModelViewSet):
 
         return Response(ApprovalInstanceSerializer(instance).data)
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def reject(self, request, _pk=None):
         """Reject a step in the workflow."""
         instance = self.get_object()
 
-        if instance.status != 'pending':
+        if instance.status != "pending":
             return Response(
-                {'error': 'Instance is not pending'},
-                status=status.HTTP_400_BAD_REQUEST
+                {"error": "Instance is not pending"}, status=status.HTTP_400_BAD_REQUEST
             )
 
-        step_id = request.data.get('step_id')
-        comment = request.data.get('comment', '')
+        step_id = request.data.get("step_id")
+        comment = request.data.get("comment", "")
 
         try:
             step = ApprovalStep.objects.get(id=step_id, workflow=instance.workflow)
         except ApprovalStep.DoesNotExist:
-            return Response({'error': 'Invalid step'}, status=status.HTTP_404_NOT_FOUND)
+            return Response({"error": "Invalid step"}, status=status.HTTP_404_NOT_FOUND)
 
         if request.user not in step.approvers.all():
             return Response(
-                {'error': 'You are not an approver for this step'},
-                status=status.HTTP_403_FORBIDDEN
+                {"error": "You are not an approver for this step"},
+                status=status.HTTP_403_FORBIDDEN,
             )
 
         # Create rejection action
@@ -584,14 +644,14 @@ class ApprovalInstanceViewSet(viewsets.ModelViewSet):
             instance=instance,
             step=step,
             actor=request.user,
-            action='rejected',
-            comment=comment
+            action="rejected",
+            comment=comment,
         )
 
         # Reject the entire workflow
-        instance.status = 'rejected'
+        instance.status = "rejected"
         instance.completed_at = timezone.now()
-        instance.save(update_fields=['status', 'completed_at'])
+        instance.save(update_fields=["status", "completed_at"])
 
         return Response(ApprovalInstanceSerializer(instance).data)
 
@@ -600,14 +660,12 @@ class ApprovalInstanceViewSet(viewsets.ModelViewSet):
         workflow = instance.workflow
 
         # Get all approval steps
-        approval_steps = workflow.steps.filter(step_type='approval')
+        approval_steps = workflow.steps.filter(step_type="approval")
 
         for step in approval_steps:
             # Check if step has all required approvals
             approvals_count = ApprovalAction.objects.filter(
-                instance=instance,
-                step=step,
-                action='approved'
+                instance=instance, step=step, action="approved"
             ).count()
 
             required_approvals = step.approvers.count()
@@ -616,6 +674,6 @@ class ApprovalInstanceViewSet(viewsets.ModelViewSet):
                 return  # Not all steps approved yet
 
         # All steps approved
-        instance.status = 'approved'
+        instance.status = "approved"
         instance.completed_at = timezone.now()
-        instance.save(update_fields=['status', 'completed_at'])
+        instance.save(update_fields=["status", "completed_at"])

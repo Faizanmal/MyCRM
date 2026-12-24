@@ -7,9 +7,9 @@ class IntegrationFactory:
     """Factory to create integration clients"""
 
     CLIENTS = {
-        'slack': SlackClient,
-        'google-workspace': GoogleWorkspaceClient,
-        'zapier': ZapierClient,
+        "slack": SlackClient,
+        "google-workspace": GoogleWorkspaceClient,
+        "zapier": ZapierClient,
     }
 
     @classmethod

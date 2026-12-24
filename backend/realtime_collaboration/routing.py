@@ -8,7 +8,7 @@ from . import consumers
 
 websocket_urlpatterns = [
     re_path(
-        r'ws/documents/(?P<document_id>[^/]+)/$',
-        consumers.DocumentCollaborationConsumer.as_asgi()
+        r"ws/documents/(?P<document_id>[^/]+)/$",
+        consumers.DocumentCollaborationConsumer.as_asgi(),
     ),
 ]

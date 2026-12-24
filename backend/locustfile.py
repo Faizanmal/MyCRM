@@ -3,6 +3,8 @@ Locust Load Testing Configuration for MyCRM
 Run with: locust -f locustfile.py --host=http://localhost:8000
 """
 
+# ruff: noqa: S311 - generated load-test values are non-security randomness
+
 from random import choice, randint
 
 from locust import HttpUser, TaskSet, between, task
@@ -37,13 +39,9 @@ class ContactBehavior(TaskSet):
             "email": f"test{randint(1000, 9999)}@example.com",
             "phone": f"+1234567{randint(100, 999)}",
             "company_name": f"Company{randint(1, 100)}",
-            "contact_type": choice(["customer", "prospect", "vendor", "partner"])
+            "contact_type": choice(["customer", "prospect", "vendor", "partner"]),
         }
-        self.client.post(
-            "/api/contacts/",
-            json=data,
-            name="Create Contact"
-        )
+        self.client.post("/api/contacts/", json=data, name="Create Contact")
 
     @task(1)
     def update_contact(self):
@@ -52,12 +50,10 @@ class ContactBehavior(TaskSet):
         data = {
             "first_name": f"Updated{randint(1000, 9999)}",
             "last_name": f"User{randint(1000, 9999)}",
-            "email": f"updated{randint(1000, 9999)}@example.com"
+            "email": f"updated{randint(1000, 9999)}@example.com",
         }
         self.client.put(
-            f"/api/contacts/{contact_id}/",
-            json=data,
-            name="Update Contact"
+            f"/api/contacts/{contact_id}/", json=data, name="Update Contact"
         )
 
     @task(2)
@@ -65,10 +61,7 @@ class ContactBehavior(TaskSet):
         """Search contacts"""
         search_terms = ["test", "user", "company", "john", "jane"]
         search = choice(search_terms)
-        self.client.get(
-            f"/api/contacts/?search={search}",
-            name="Search Contacts"
-        )
+        self.client.get(f"/api/contacts/?search={search}", name="Search Contacts")
 
 
 class LeadBehavior(TaskSet):
@@ -95,22 +88,15 @@ class LeadBehavior(TaskSet):
             "company_name": f"LeadCo{randint(1, 100)}",
             "status": choice(["new", "contacted", "qualified"]),
             "priority": choice(["low", "medium", "high"]),
-            "lead_source": choice(["website", "referral", "social_media"])
+            "lead_source": choice(["website", "referral", "social_media"]),
         }
-        self.client.post(
-            "/api/leads/",
-            json=data,
-            name="Create Lead"
-        )
+        self.client.post("/api/leads/", json=data, name="Create Lead")
 
     @task(1)
     def filter_leads_by_status(self):
         """Filter leads by status"""
         status = choice(["new", "contacted", "qualified", "converted"])
-        self.client.get(
-            f"/api/leads/?status={status}",
-            name="Filter Leads"
-        )
+        self.client.get(f"/api/leads/?status={status}", name="Filter Leads")
 
 
 class OpportunityBehavior(TaskSet):
@@ -133,25 +119,20 @@ class OpportunityBehavior(TaskSet):
         data = {
             "name": f"Deal{randint(1000, 9999)}",
             "amount": randint(1000, 100000),
-            "stage": choice(["prospecting", "qualification", "proposal", "negotiation"]),
-            "probability": randint(0, 100)
+            "stage": choice(
+                ["prospecting", "qualification", "proposal", "negotiation"]
+            ),
+            "probability": randint(0, 100),
         }
-        self.client.post(
-            "/api/opportunities/",
-            json=data,
-            name="Create Opportunity"
-        )
+        self.client.post("/api/opportunities/", json=data, name="Create Opportunity")
 
 
 class SalesUser(HttpUser):
     """Sales representative user behavior"""
+
     wait_time = between(1, 3)  # Wait 1-3 seconds between tasks
 
-    tasks = {
-        ContactBehavior: 3,
-        LeadBehavior: 2,
-        OpportunityBehavior: 1
-    }
+    tasks = {ContactBehavior: 3, LeadBehavior: 2, OpportunityBehavior: 1}
 
     def on_start(self):
         """Called when a simulated user starts"""
@@ -161,6 +142,7 @@ class SalesUser(HttpUser):
 
 class MarketingUser(HttpUser):
     """Marketing user behavior - mainly views data"""
+
     wait_time = between(2, 5)
 
     @task(5)
@@ -182,6 +164,7 @@ class MarketingUser(HttpUser):
 
 class ManagerUser(HttpUser):
     """Manager user behavior - mainly views reports and dashboards"""
+
     wait_time = between(3, 7)
 
     @task(3)
@@ -203,6 +186,7 @@ class ManagerUser(HttpUser):
 
 class HeavyUser(HttpUser):
     """Simulates heavy system usage"""
+
     wait_time = between(0.5, 1.5)
 
     @task
@@ -221,28 +205,23 @@ class HeavyUser(HttpUser):
 # Load test scenarios
 class LightLoad(HttpUser):
     """Light load scenario - Normal business hours"""
+
     wait_time = between(3, 10)
     tasks = [ContactBehavior, LeadBehavior]
 
 
 class MediumLoad(HttpUser):
     """Medium load scenario - Peak hours"""
+
     wait_time = between(1, 5)
-    tasks = {
-        ContactBehavior: 3,
-        LeadBehavior: 2,
-        OpportunityBehavior: 1
-    }
+    tasks = {ContactBehavior: 3, LeadBehavior: 2, OpportunityBehavior: 1}
 
 
 class HeavyLoad(HttpUser):
     """Heavy load scenario - Stress testing"""
+
     wait_time = between(0.5, 2)
-    tasks = {
-        ContactBehavior: 4,
-        LeadBehavior: 3,
-        OpportunityBehavior: 2
-    }
+    tasks = {ContactBehavior: 4, LeadBehavior: 3, OpportunityBehavior: 2}
 
 
 """

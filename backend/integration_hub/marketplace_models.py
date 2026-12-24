@@ -13,33 +13,33 @@ class MarketplaceApp(models.Model):
     """Third-party integrations available in the marketplace"""
 
     CATEGORIES = [
-        ('communication', 'Communication'),
-        ('productivity', 'Productivity'),
-        ('analytics', 'Analytics'),
-        ('marketing', 'Marketing'),
-        ('sales', 'Sales Tools'),
-        ('support', 'Customer Support'),
-        ('finance', 'Finance & Billing'),
-        ('hr', 'HR & Recruiting'),
-        ('developer', 'Developer Tools'),
-        ('storage', 'Storage & Files'),
-        ('other', 'Other'),
+        ("communication", "Communication"),
+        ("productivity", "Productivity"),
+        ("analytics", "Analytics"),
+        ("marketing", "Marketing"),
+        ("sales", "Sales Tools"),
+        ("support", "Customer Support"),
+        ("finance", "Finance & Billing"),
+        ("hr", "HR & Recruiting"),
+        ("developer", "Developer Tools"),
+        ("storage", "Storage & Files"),
+        ("other", "Other"),
     ]
 
     STATUS_CHOICES = [
-        ('draft', 'Draft'),
-        ('pending_review', 'Pending Review'),
-        ('approved', 'Approved'),
-        ('rejected', 'Rejected'),
-        ('published', 'Published'),
-        ('deprecated', 'Deprecated'),
+        ("draft", "Draft"),
+        ("pending_review", "Pending Review"),
+        ("approved", "Approved"),
+        ("rejected", "Rejected"),
+        ("published", "Published"),
+        ("deprecated", "Deprecated"),
     ]
 
     PRICING_MODELS = [
-        ('free', 'Free'),
-        ('freemium', 'Freemium'),
-        ('paid', 'Paid'),
-        ('contact', 'Contact for Pricing'),
+        ("free", "Free"),
+        ("freemium", "Freemium"),
+        ("paid", "Paid"),
+        ("contact", "Contact for Pricing"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -58,7 +58,7 @@ class MarketplaceApp(models.Model):
     developer = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='developed_apps'
+        related_name="developed_apps",
     )
     developer_name = models.CharField(max_length=200)
     developer_email = models.EmailField()
@@ -67,12 +67,14 @@ class MarketplaceApp(models.Model):
     documentation_url = models.URLField(blank=True)
 
     # Media
-    icon = models.ImageField(upload_to='marketplace/icons/', blank=True)
-    banner = models.ImageField(upload_to='marketplace/banners/', blank=True)
+    icon = models.ImageField(upload_to="marketplace/icons/", blank=True)
+    banner = models.ImageField(upload_to="marketplace/banners/", blank=True)
     screenshots = models.JSONField(default=list)  # List of URLs
 
     # Pricing
-    pricing_model = models.CharField(max_length=20, choices=PRICING_MODELS, default='free')
+    pricing_model = models.CharField(
+        max_length=20, choices=PRICING_MODELS, default="free"
+    )
     price_monthly = models.DecimalField(max_digits=10, decimal_places=2, blank=True)
     price_yearly = models.DecimalField(max_digits=10, decimal_places=2, blank=True)
 
@@ -91,8 +93,8 @@ class MarketplaceApp(models.Model):
     data_access = models.JSONField(default=list)  # What data the app can access
 
     # Status
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='draft')
-    version = models.CharField(max_length=20, default='1.0.0')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="draft")
+    version = models.CharField(max_length=20, default="1.0.0")
 
     # Stats
     install_count = models.IntegerField(default=0)
@@ -105,8 +107,8 @@ class MarketplaceApp(models.Model):
     published_at = models.DateTimeField(blank=True)
 
     class Meta:
-        db_table = 'marketplace_apps'
-        ordering = ['-install_count', '-rating_avg']
+        db_table = "marketplace_apps"
+        ordering = ["-install_count", "-rating_avg"]
 
     def __str__(self):
         return self.name
@@ -116,26 +118,24 @@ class AppInstallation(models.Model):
     """Track app installations by organizations/users"""
 
     STATUS_CHOICES = [
-        ('active', 'Active'),
-        ('paused', 'Paused'),
-        ('uninstalled', 'Uninstalled'),
+        ("active", "Active"),
+        ("paused", "Paused"),
+        ("uninstalled", "Uninstalled"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     app = models.ForeignKey(
-        MarketplaceApp,
-        on_delete=models.CASCADE,
-        related_name='installations'
+        MarketplaceApp, on_delete=models.CASCADE, related_name="installations"
     )
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='installed_apps'
+        related_name="installed_apps",
     )
 
     # Status
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='active')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="active")
 
     # OAuth tokens
     access_token = models.TextField(blank=True)
@@ -154,8 +154,8 @@ class AppInstallation(models.Model):
     uninstalled_at = models.DateTimeField(blank=True)
 
     class Meta:
-        db_table = 'app_installations'
-        unique_together = ['app', 'user']
+        db_table = "app_installations"
+        unique_together = ["app", "user"]
 
     def __str__(self):
         return f"{self.user.email} - {self.app.name}"
@@ -167,14 +167,10 @@ class AppReview(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     app = models.ForeignKey(
-        MarketplaceApp,
-        on_delete=models.CASCADE,
-        related_name='reviews'
+        MarketplaceApp, on_delete=models.CASCADE, related_name="reviews"
     )
     user = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name='app_reviews'
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="app_reviews"
     )
 
     rating = models.IntegerField()  # 1-5
@@ -192,9 +188,9 @@ class AppReview(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'app_reviews'
-        unique_together = ['app', 'user']
-        ordering = ['-created_at']
+        db_table = "app_reviews"
+        unique_together = ["app", "user"]
+        ordering = ["-created_at"]
 
     def __str__(self):
         return f"{self.user.email} - {self.app.name}: {self.rating}/5"
@@ -204,19 +200,19 @@ class CustomWebhook(models.Model):
     """User-configured custom webhooks"""
 
     HTTP_METHODS = [
-        ('POST', 'POST'),
-        ('GET', 'GET'),
-        ('PUT', 'PUT'),
-        ('PATCH', 'PATCH'),
+        ("POST", "POST"),
+        ("GET", "GET"),
+        ("PUT", "PUT"),
+        ("PATCH", "PATCH"),
     ]
 
     AUTH_TYPES = [
-        ('none', 'None'),
-        ('basic', 'Basic Auth'),
-        ('bearer', 'Bearer Token'),
-        ('api_key', 'API Key'),
-        ('oauth2', 'OAuth 2.0'),
-        ('hmac', 'HMAC Signature'),
+        ("none", "None"),
+        ("basic", "Basic Auth"),
+        ("bearer", "Bearer Token"),
+        ("api_key", "API Key"),
+        ("oauth2", "OAuth 2.0"),
+        ("hmac", "HMAC Signature"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -224,20 +220,20 @@ class CustomWebhook(models.Model):
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='custom_webhooks'
+        related_name="custom_webhooks",
     )
 
     # Basic config
     name = models.CharField(max_length=200)
     description = models.TextField(blank=True)
     url = models.URLField()
-    method = models.CharField(max_length=10, choices=HTTP_METHODS, default='POST')
+    method = models.CharField(max_length=10, choices=HTTP_METHODS, default="POST")
 
     # Events
     events = models.JSONField(default=list)  # List of event types to trigger on
 
     # Authentication
-    auth_type = models.CharField(max_length=20, choices=AUTH_TYPES, default='none')
+    auth_type = models.CharField(max_length=20, choices=AUTH_TYPES, default="none")
     auth_config = models.JSONField(default=dict)  # Encrypted credentials
 
     # Headers
@@ -274,8 +270,8 @@ class CustomWebhook(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'custom_webhooks'
-        ordering = ['-created_at']
+        db_table = "custom_webhooks"
+        ordering = ["-created_at"]
 
     def __str__(self):
         return f"{self.name} ({self.url})"
@@ -285,16 +281,16 @@ class WebhookEvent(models.Model):
     """Available webhook events"""
 
     ENTITY_TYPES = [
-        ('contact', 'Contact'),
-        ('lead', 'Lead'),
-        ('opportunity', 'Opportunity'),
-        ('task', 'Task'),
-        ('email', 'Email'),
-        ('call', 'Call'),
-        ('meeting', 'Meeting'),
-        ('note', 'Note'),
-        ('user', 'User'),
-        ('organization', 'Organization'),
+        ("contact", "Contact"),
+        ("lead", "Lead"),
+        ("opportunity", "Opportunity"),
+        ("task", "Task"),
+        ("email", "Email"),
+        ("call", "Call"),
+        ("meeting", "Meeting"),
+        ("note", "Note"),
+        ("user", "User"),
+        ("organization", "Organization"),
     ]
 
     name = models.CharField(max_length=100, unique=True)
@@ -311,8 +307,8 @@ class WebhookEvent(models.Model):
     is_active = models.BooleanField(default=True)
 
     class Meta:
-        db_table = 'webhook_events'
-        ordering = ['entity_type', 'action']
+        db_table = "webhook_events"
+        ordering = ["entity_type", "action"]
 
     def __str__(self):
         return self.name
@@ -322,18 +318,16 @@ class WebhookDeliveryLog(models.Model):
     """Log of webhook deliveries"""
 
     STATUS_CHOICES = [
-        ('pending', 'Pending'),
-        ('success', 'Success'),
-        ('failed', 'Failed'),
-        ('retrying', 'Retrying'),
+        ("pending", "Pending"),
+        ("success", "Success"),
+        ("failed", "Failed"),
+        ("retrying", "Retrying"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     webhook = models.ForeignKey(
-        CustomWebhook,
-        on_delete=models.CASCADE,
-        related_name='delivery_logs'
+        CustomWebhook, on_delete=models.CASCADE, related_name="delivery_logs"
     )
 
     event = models.CharField(max_length=100)
@@ -350,7 +344,7 @@ class WebhookDeliveryLog(models.Model):
     response_body = models.TextField(blank=True)
 
     # Status
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending")
     error_message = models.TextField(blank=True)
 
     # Timing
@@ -360,8 +354,8 @@ class WebhookDeliveryLog(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'webhook_delivery_logs'
-        ordering = ['-created_at']
+        db_table = "webhook_delivery_logs"
+        ordering = ["-created_at"]
 
     def __str__(self):
         return f"{self.webhook.name} - {self.event} - {self.status}"
@@ -371,10 +365,10 @@ class APIRateLimit(models.Model):
     """API rate limiting configuration"""
 
     PERIOD_CHOICES = [
-        ('second', 'Per Second'),
-        ('minute', 'Per Minute'),
-        ('hour', 'Per Hour'),
-        ('day', 'Per Day'),
+        ("second", "Per Second"),
+        ("minute", "Per Minute"),
+        ("hour", "Per Hour"),
+        ("day", "Per Day"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -384,22 +378,21 @@ class APIRateLimit(models.Model):
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
         blank=True,
-        related_name='rate_limits'
+        related_name="rate_limits",
     )
     api_key = models.CharField(max_length=200, blank=True)
     app = models.ForeignKey(
-        MarketplaceApp,
-        on_delete=models.CASCADE,
-        blank=True,
-        related_name='rate_limits'
+        MarketplaceApp, on_delete=models.CASCADE, blank=True, related_name="rate_limits"
     )
 
     # Endpoint
-    endpoint_pattern = models.CharField(max_length=500, default='*')  # Regex or wildcard
+    endpoint_pattern = models.CharField(
+        max_length=500, default="*"
+    )  # Regex or wildcard
 
     # Limits
     requests_limit = models.IntegerField(default=1000)
-    period = models.CharField(max_length=20, choices=PERIOD_CHOICES, default='hour')
+    period = models.CharField(max_length=20, choices=PERIOD_CHOICES, default="hour")
 
     # Burst handling
     burst_limit = models.IntegerField(default=50)  # Max concurrent requests
@@ -416,10 +409,10 @@ class APIRateLimit(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'api_rate_limits'
+        db_table = "api_rate_limits"
 
     def __str__(self):
-        scope = self.user.email if self.user else self.api_key or 'Global'
+        scope = self.user.email if self.user else self.api_key or "Global"
         return f"{scope}: {self.requests_limit}/{self.period}"
 
 
@@ -429,16 +422,10 @@ class APIUsageLog(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     user = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.SET_NULL,
-        blank=True
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, blank=True
     )
     api_key = models.CharField(max_length=200, blank=True)
-    app = models.ForeignKey(
-        MarketplaceApp,
-        on_delete=models.SET_NULL,
-        blank=True
-    )
+    app = models.ForeignKey(MarketplaceApp, on_delete=models.SET_NULL, blank=True)
 
     # Request details
     endpoint = models.CharField(max_length=500)
@@ -459,11 +446,11 @@ class APIUsageLog(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'api_usage_logs'
-        ordering = ['-created_at']
+        db_table = "api_usage_logs"
+        ordering = ["-created_at"]
         indexes = [
-            models.Index(fields=['user', 'created_at']),
-            models.Index(fields=['endpoint', 'created_at']),
+            models.Index(fields=["user", "created_at"]),
+            models.Index(fields=["endpoint", "created_at"]),
         ]
 
     def __str__(self):
@@ -476,15 +463,9 @@ class APIUsageMetrics(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     user = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        blank=True
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, blank=True
     )
-    app = models.ForeignKey(
-        MarketplaceApp,
-        on_delete=models.CASCADE,
-        blank=True
-    )
+    app = models.ForeignKey(MarketplaceApp, on_delete=models.CASCADE, blank=True)
 
     # Period
     period = models.CharField(max_length=20)  # hourly, daily, weekly
@@ -510,9 +491,9 @@ class APIUsageMetrics(models.Model):
     calculated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'api_usage_metrics'
-        ordering = ['-period_start']
+        db_table = "api_usage_metrics"
+        ordering = ["-period_start"]
 
     def __str__(self):
-        scope = self.user.email if self.user else 'All'
+        scope = self.user.email if self.user else "All"
         return f"{scope} - {self.period}: {self.total_requests} requests"

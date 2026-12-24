@@ -23,25 +23,29 @@ class RevenueTarget(models.Model):
     """Sales quota and revenue targets - what Salesforce charges extra for"""
 
     PERIOD_CHOICES = [
-        ('monthly', 'Monthly'),
-        ('quarterly', 'Quarterly'),
-        ('yearly', 'Yearly'),
+        ("monthly", "Monthly"),
+        ("quarterly", "Quarterly"),
+        ("yearly", "Yearly"),
     ]
 
     TARGET_TYPE_CHOICES = [
-        ('revenue', 'Revenue'),
-        ('deals', 'Deal Count'),
-        ('new_business', 'New Business'),
-        ('expansion', 'Expansion/Upsell'),
-        ('renewal', 'Renewals'),
+        ("revenue", "Revenue"),
+        ("deals", "Deal Count"),
+        ("new_business", "New Business"),
+        ("expansion", "Expansion/Upsell"),
+        ("renewal", "Renewals"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='revenue_targets')
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="revenue_targets"
+    )
 
     # Target configuration
-    target_type = models.CharField(max_length=20, choices=TARGET_TYPE_CHOICES, default='revenue')
-    period = models.CharField(max_length=20, choices=PERIOD_CHOICES, default='monthly')
+    target_type = models.CharField(
+        max_length=20, choices=TARGET_TYPE_CHOICES, default="revenue"
+    )
+    period = models.CharField(max_length=20, choices=PERIOD_CHOICES, default="monthly")
 
     # Time range
     start_date = models.DateField()
@@ -62,9 +66,9 @@ class RevenueTarget(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'revenue_targets'
-        ordering = ['-start_date']
-        unique_together = ['user', 'target_type', 'period', 'start_date']
+        db_table = "revenue_targets"
+        ordering = ["-start_date"]
+        unique_together = ["user", "target_type", "period", "start_date"]
 
     def __str__(self):
         return f"{self.user.username} - {self.get_target_type_display()} ({self.start_date})"
@@ -86,7 +90,7 @@ class RevenueTarget(models.Model):
         """Pipeline coverage ratio (industry standard: 3x is healthy)"""
         gap = self.gap_to_target
         if gap <= 0:
-            return float('inf')
+            return float("inf")
         return round(float(self.pipeline_amount / gap), 2) if gap > 0 else 0
 
     @property
@@ -102,34 +106,37 @@ class DealScore(models.Model):
     """AI-powered deal scoring - like Salesforce Einstein but free"""
 
     RISK_LEVELS = [
-        ('low', 'Low Risk'),
-        ('medium', 'Medium Risk'),
-        ('high', 'High Risk'),
-        ('critical', 'Critical Risk'),
+        ("low", "Low Risk"),
+        ("medium", "Medium Risk"),
+        ("high", "High Risk"),
+        ("critical", "Critical Risk"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     opportunity = models.OneToOneField(
-        'opportunity_management.Opportunity',
+        "opportunity_management.Opportunity",
         on_delete=models.CASCADE,
-        related_name='deal_score'
+        related_name="deal_score",
     )
 
     # Overall score (0-100)
     score = models.IntegerField(
         validators=[MinValueValidator(0), MaxValueValidator(100)],
-        help_text="Overall deal health score 0-100"
+        help_text="Overall deal health score 0-100",
     )
 
     # Win probability (ML-predicted)
     win_probability = models.DecimalField(
-        max_digits=5, decimal_places=2,
-        validators=[MinValueValidator(0), MaxValueValidator(100)]
+        max_digits=5,
+        decimal_places=2,
+        validators=[MinValueValidator(0), MaxValueValidator(100)],
     )
 
     # Risk assessment
-    risk_level = models.CharField(max_length=20, choices=RISK_LEVELS, default='medium')
-    risk_factors = models.JSONField(default=list, help_text="List of identified risk factors")
+    risk_level = models.CharField(max_length=20, choices=RISK_LEVELS, default="medium")
+    risk_factors = models.JSONField(
+        default=list, help_text="List of identified risk factors"
+    )
 
     # Score breakdown
     engagement_score = models.IntegerField(default=0)  # Contact engagement level
@@ -144,7 +151,9 @@ class DealScore(models.Model):
     recommended_actions = models.JSONField(default=list)
 
     # Trend tracking
-    score_trend = models.CharField(max_length=20, default='stable')  # improving, declining, stable
+    score_trend = models.CharField(
+        max_length=20, default="stable"
+    )  # improving, declining, stable
     previous_score = models.IntegerField(blank=True)
 
     # Timestamps
@@ -152,8 +161,8 @@ class DealScore(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'deal_scores'
-        ordering = ['-score']
+        db_table = "deal_scores"
+        ordering = ["-score"]
 
     def __str__(self):
         return f"Deal Score: {self.opportunity.name} - {self.score}/100"
@@ -164,9 +173,9 @@ class DealVelocity(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     opportunity = models.ForeignKey(
-        'opportunity_management.Opportunity',
+        "opportunity_management.Opportunity",
         on_delete=models.CASCADE,
-        related_name='velocity_records'
+        related_name="velocity_records",
     )
 
     # Stage transition
@@ -186,8 +195,8 @@ class DealVelocity(models.Model):
     notes = models.TextField(blank=True)
 
     class Meta:
-        db_table = 'deal_velocity'
-        ordering = ['-transition_date']
+        db_table = "deal_velocity"
+        ordering = ["-transition_date"]
 
     def __str__(self):
         return f"{self.opportunity.name}: {self.from_stage} → {self.to_stage}"
@@ -228,9 +237,9 @@ class PipelineSnapshot(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'pipeline_snapshots'
-        ordering = ['-snapshot_date']
-        unique_together = ['snapshot_date', 'user']
+        db_table = "pipeline_snapshots"
+        ordering = ["-snapshot_date"]
+        unique_together = ["snapshot_date", "user"]
 
     def __str__(self):
         return f"Pipeline Snapshot: {self.snapshot_date}"
@@ -240,9 +249,9 @@ class Competitor(models.Model):
     """Competitive intelligence tracking"""
 
     THREAT_LEVELS = [
-        ('low', 'Low'),
-        ('medium', 'Medium'),
-        ('high', 'High'),
+        ("low", "Low"),
+        ("medium", "Medium"),
+        ("high", "High"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -257,7 +266,9 @@ class Competitor(models.Model):
     pricing_info = models.TextField(blank=True)
 
     # Threat assessment
-    threat_level = models.CharField(max_length=20, choices=THREAT_LEVELS, default='medium')
+    threat_level = models.CharField(
+        max_length=20, choices=THREAT_LEVELS, default="medium"
+    )
     market_share = models.DecimalField(max_digits=5, decimal_places=2)
 
     # Win/Loss against this competitor
@@ -275,8 +286,8 @@ class Competitor(models.Model):
     created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)
 
     class Meta:
-        db_table = 'competitors'
-        ordering = ['name']
+        db_table = "competitors"
+        ordering = ["name"]
 
     def __str__(self):
         return self.name
@@ -294,23 +305,25 @@ class DealCompetitor(models.Model):
     """Track competitors in specific deals"""
 
     STATUS_CHOICES = [
-        ('active', 'Actively Competing'),
-        ('eliminated', 'Eliminated'),
-        ('won', 'We Won'),
-        ('lost', 'Lost to Them'),
+        ("active", "Actively Competing"),
+        ("eliminated", "Eliminated"),
+        ("won", "We Won"),
+        ("lost", "Lost to Them"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     opportunity = models.ForeignKey(
-        'opportunity_management.Opportunity',
+        "opportunity_management.Opportunity",
         on_delete=models.CASCADE,
-        related_name='competitors'
+        related_name="competitors",
     )
     competitor = models.ForeignKey(Competitor, on_delete=models.CASCADE)
 
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='active')
-    threat_level = models.CharField(max_length=20, choices=Competitor.THREAT_LEVELS, default='medium')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="active")
+    threat_level = models.CharField(
+        max_length=20, choices=Competitor.THREAT_LEVELS, default="medium"
+    )
 
     # Intelligence
     known_pricing = models.TextField(blank=True)
@@ -322,8 +335,8 @@ class DealCompetitor(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'deal_competitors'
-        unique_together = ['opportunity', 'competitor']
+        db_table = "deal_competitors"
+        unique_together = ["opportunity", "competitor"]
 
     def __str__(self):
         return f"{self.opportunity.name} vs {self.competitor.name}"
@@ -333,16 +346,16 @@ class RevenueForecast(models.Model):
     """ML-powered revenue forecasting"""
 
     FORECAST_TYPES = [
-        ('commit', 'Commit'),
-        ('best_case', 'Best Case'),
-        ('pipeline', 'Pipeline'),
-        ('ai_predicted', 'AI Predicted'),
+        ("commit", "Commit"),
+        ("best_case", "Best Case"),
+        ("pipeline", "Pipeline"),
+        ("ai_predicted", "AI Predicted"),
     ]
 
     CONFIDENCE_LEVELS = [
-        ('high', 'High'),
-        ('medium', 'Medium'),
-        ('low', 'Low'),
+        ("high", "High"),
+        ("medium", "Medium"),
+        ("low", "Low"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -359,7 +372,9 @@ class RevenueForecast(models.Model):
     # Forecast values
     forecast_type = models.CharField(max_length=20, choices=FORECAST_TYPES)
     amount = models.DecimalField(max_digits=15, decimal_places=2)
-    confidence = models.CharField(max_length=20, choices=CONFIDENCE_LEVELS, default='medium')
+    confidence = models.CharField(
+        max_length=20, choices=CONFIDENCE_LEVELS, default="medium"
+    )
 
     # AI insights
     ai_adjustment = models.DecimalField(max_digits=15, decimal_places=2, default=0)
@@ -377,8 +392,8 @@ class RevenueForecast(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'revenue_forecasts'
-        ordering = ['-forecast_date', '-period_start']
+        db_table = "revenue_forecasts"
+        ordering = ["-forecast_date", "-period_start"]
 
     def __str__(self):
         return f"Forecast: {self.get_forecast_type_display()} - {self.period_start} to {self.period_end}"
@@ -388,32 +403,34 @@ class DealRiskAlert(models.Model):
     """Automated deal risk alerts"""
 
     ALERT_TYPES = [
-        ('stale_deal', 'Stale Deal - No Activity'),
-        ('slipping_close', 'Close Date Slipping'),
-        ('engagement_drop', 'Engagement Dropped'),
-        ('competitor_threat', 'Competitor Threat'),
-        ('stakeholder_change', 'Stakeholder Change'),
-        ('budget_concern', 'Budget Concerns'),
-        ('timeline_risk', 'Timeline at Risk'),
-        ('champion_left', 'Champion Left Company'),
+        ("stale_deal", "Stale Deal - No Activity"),
+        ("slipping_close", "Close Date Slipping"),
+        ("engagement_drop", "Engagement Dropped"),
+        ("competitor_threat", "Competitor Threat"),
+        ("stakeholder_change", "Stakeholder Change"),
+        ("budget_concern", "Budget Concerns"),
+        ("timeline_risk", "Timeline at Risk"),
+        ("champion_left", "Champion Left Company"),
     ]
 
     SEVERITY_LEVELS = [
-        ('info', 'Info'),
-        ('warning', 'Warning'),
-        ('critical', 'Critical'),
+        ("info", "Info"),
+        ("warning", "Warning"),
+        ("critical", "Critical"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     opportunity = models.ForeignKey(
-        'opportunity_management.Opportunity',
+        "opportunity_management.Opportunity",
         on_delete=models.CASCADE,
-        related_name='risk_alerts'
+        related_name="risk_alerts",
     )
 
     alert_type = models.CharField(max_length=50, choices=ALERT_TYPES)
-    severity = models.CharField(max_length=20, choices=SEVERITY_LEVELS, default='warning')
+    severity = models.CharField(
+        max_length=20, choices=SEVERITY_LEVELS, default="warning"
+    )
 
     title = models.CharField(max_length=200)
     description = models.TextField()
@@ -422,7 +439,9 @@ class DealRiskAlert(models.Model):
     # Status
     is_active = models.BooleanField(default=True)
     is_acknowledged = models.BooleanField(default=False)
-    acknowledged_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
+    acknowledged_by = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True
+    )
     acknowledged_at = models.DateTimeField(null=True, blank=True)
 
     # Resolution
@@ -433,8 +452,8 @@ class DealRiskAlert(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'deal_risk_alerts'
-        ordering = ['-created_at']
+        db_table = "deal_risk_alerts"
+        ordering = ["-created_at"]
 
     def __str__(self):
         return f"{self.get_alert_type_display()}: {self.opportunity.name}"

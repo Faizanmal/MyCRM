@@ -58,6 +58,7 @@ Money = strawberry.scalar(
 # Enums
 # =============================================================================
 
+
 @strawberry.enum
 class LeadStatus(Enum):
     NEW = "new"
@@ -109,8 +110,10 @@ class SortDirection(Enum):
 # Permission Classes
 # =============================================================================
 
+
 class IsAuthenticated(BasePermission):
     """Check if user is authenticated."""
+
     message = "User is not authenticated"
 
     async def has_permission(self, source: Any, info: Info, **kwargs) -> bool:
@@ -122,6 +125,7 @@ class IsAuthenticated(BasePermission):
 
 class IsAdmin(BasePermission):
     """Check if user is admin."""
+
     message = "User is not an administrator"
 
     async def has_permission(self, source: Any, info: Info, **kwargs) -> bool:
@@ -133,6 +137,7 @@ class IsAdmin(BasePermission):
 
 class HasPermission(BasePermission):
     """Check if user has specific permission."""
+
     message = "User does not have required permission"
 
     def __init__(self, permission: str):
@@ -147,6 +152,7 @@ class HasPermission(BasePermission):
 
 class RateLimitPermission(BasePermission):
     """Rate limiting permission."""
+
     message = "Rate limit exceeded"
 
     def __init__(self, requests_per_minute: int = 60):
@@ -183,9 +189,11 @@ class RateLimitPermission(BasePermission):
 # Input Types
 # =============================================================================
 
+
 @strawberry.input
 class PaginationInput:
     """Pagination parameters."""
+
     page: int = 1
     page_size: int = 20
 
@@ -201,6 +209,7 @@ class PaginationInput:
 @strawberry.input
 class SortInput:
     """Sorting parameters."""
+
     field: str
     direction: SortDirection = SortDirection.ASC
 
@@ -208,6 +217,7 @@ class SortInput:
 @strawberry.input
 class DateRangeInput:
     """Date range filter."""
+
     start: datetime | None = None
     end: datetime | None = None
 
@@ -215,6 +225,7 @@ class DateRangeInput:
 @strawberry.input
 class LeadFilterInput:
     """Lead filter parameters."""
+
     status: list[LeadStatus] | None = None
     source: list[str] | None = None
     assigned_to: list[strawberry.ID] | None = None
@@ -227,6 +238,7 @@ class LeadFilterInput:
 @strawberry.input
 class ContactFilterInput:
     """Contact filter parameters."""
+
     type: list[ContactType] | None = None
     company: list[strawberry.ID] | None = None
     tags: list[str] | None = None
@@ -237,6 +249,7 @@ class ContactFilterInput:
 @strawberry.input
 class OpportunityFilterInput:
     """Opportunity filter parameters."""
+
     stage: list[OpportunityStage] | None = None
     owner: list[strawberry.ID] | None = None
     value_min: Decimal | None = None
@@ -249,6 +262,7 @@ class OpportunityFilterInput:
 @strawberry.input
 class CreateLeadInput:
     """Input for creating a lead."""
+
     first_name: str
     last_name: str
     email: str
@@ -262,6 +276,7 @@ class CreateLeadInput:
 @strawberry.input
 class UpdateLeadInput:
     """Input for updating a lead."""
+
     first_name: str | None = None
     last_name: str | None = None
     email: str | None = None
@@ -278,6 +293,7 @@ class UpdateLeadInput:
 @strawberry.input
 class CreateContactInput:
     """Input for creating a contact."""
+
     first_name: str
     last_name: str
     email: str
@@ -295,6 +311,7 @@ class CreateContactInput:
 @strawberry.input
 class CreateOpportunityInput:
     """Input for creating an opportunity."""
+
     name: str
     value: Decimal
     contact_id: strawberry.ID
@@ -309,6 +326,7 @@ class CreateOpportunityInput:
 @strawberry.input
 class CreateTaskInput:
     """Input for creating a task."""
+
     title: str
     description: str | None = None
     due_date: datetime | None = None
@@ -322,9 +340,11 @@ class CreateTaskInput:
 # Output Types
 # =============================================================================
 
+
 @strawberry.type
 class PageInfo:
     """Pagination information."""
+
     page: int
     page_size: int
     total_pages: int
@@ -339,6 +359,7 @@ T = TypeVar("T")
 @strawberry.type
 class Connection(Generic[T]):
     """Generic paginated connection type."""
+
     items: list[T]
     page_info: PageInfo
 
@@ -346,6 +367,7 @@ class Connection(Generic[T]):
 @strawberry.type
 class User:
     """User type."""
+
     id: strawberry.ID
     email: str
     first_name: str
@@ -362,6 +384,7 @@ class User:
 @strawberry.type
 class Company:
     """Company type."""
+
     id: strawberry.ID
     name: str
     domain: str | None
@@ -376,9 +399,7 @@ class Company:
 
     @strawberry.field
     async def contacts(
-        self,
-        info: Info,
-        pagination: PaginationInput | None = None
+        self, info: Info, pagination: PaginationInput | None = None
     ) -> "Connection[Contact]":
         """Get contacts for this company."""
         loader = info.context["loaders"]["company_contacts"]
@@ -388,6 +409,7 @@ class Company:
 @strawberry.type
 class Contact:
     """Contact type."""
+
     id: strawberry.ID
     first_name: str
     last_name: str
@@ -422,11 +444,7 @@ class Contact:
         return await loader.load(self.id)
 
     @strawberry.field
-    async def activities(
-        self,
-        info: Info,
-        limit: int = 10
-    ) -> list["Activity"]:
+    async def activities(self, info: Info, limit: int = 10) -> list["Activity"]:
         """Get recent activities for this contact."""
         loader = info.context["loaders"]["contact_activities"]
         return await loader.load(self.id)
@@ -435,6 +453,7 @@ class Contact:
 @strawberry.type
 class Lead:
     """Lead type."""
+
     id: strawberry.ID
     first_name: str
     last_name: str
@@ -462,11 +481,7 @@ class Lead:
         return await loader.load(self._assigned_to_id)
 
     @strawberry.field
-    async def activities(
-        self,
-        info: Info,
-        limit: int = 10
-    ) -> list["Activity"]:
+    async def activities(self, info: Info, limit: int = 10) -> list["Activity"]:
         """Get recent activities for this lead."""
         loader = info.context["loaders"]["lead_activities"]
         return await loader.load(self.id)
@@ -481,6 +496,7 @@ class Lead:
 @strawberry.type
 class LeadInsights:
     """AI-generated lead insights."""
+
     id: strawberry.ID
     lead_id: strawberry.ID
     conversion_probability: float
@@ -494,6 +510,7 @@ class LeadInsights:
 @strawberry.type
 class Opportunity:
     """Opportunity type."""
+
     id: strawberry.ID
     name: str
     value: Money
@@ -530,11 +547,7 @@ class Opportunity:
         return await loader.load(self._owner_id)
 
     @strawberry.field
-    async def activities(
-        self,
-        info: Info,
-        limit: int = 10
-    ) -> list["Activity"]:
+    async def activities(self, info: Info, limit: int = 10) -> list["Activity"]:
         """Get recent activities for this opportunity."""
         loader = info.context["loaders"]["opportunity_activities"]
         return await loader.load(self.id)
@@ -543,6 +556,7 @@ class Opportunity:
 @strawberry.type
 class Task:
     """Task type."""
+
     id: strawberry.ID
     title: str
     description: str | None
@@ -575,6 +589,7 @@ class Task:
 @strawberry.type
 class Activity:
     """Activity log entry."""
+
     id: strawberry.ID
     type: str
     title: str
@@ -596,6 +611,7 @@ class Activity:
 @strawberry.type
 class DashboardMetrics:
     """Dashboard metrics."""
+
     total_leads: int
     leads_this_month: int
     lead_conversion_rate: float
@@ -619,6 +635,7 @@ class DashboardMetrics:
 @strawberry.type
 class SalesAnalytics:
     """Sales analytics data."""
+
     period: str
     revenue: Money
     deals_won: int
@@ -634,6 +651,7 @@ class SalesAnalytics:
 @strawberry.type
 class SalesPerformer:
     """Sales performer stats."""
+
     user: User
     deals_won: int
     revenue: Money
@@ -643,6 +661,7 @@ class SalesPerformer:
 @strawberry.type
 class MutationResult:
     """Generic mutation result."""
+
     success: bool
     message: str | None
     errors: list[str] | None
@@ -651,24 +670,28 @@ class MutationResult:
 @strawberry.type
 class LeadMutationResult(MutationResult):
     """Lead mutation result."""
+
     lead: Lead | None = None
 
 
 @strawberry.type
 class ContactMutationResult(MutationResult):
     """Contact mutation result."""
+
     contact: Contact | None = None
 
 
 @strawberry.type
 class OpportunityMutationResult(MutationResult):
     """Opportunity mutation result."""
+
     opportunity: Opportunity | None = None
 
 
 @strawberry.type
 class TaskMutationResult(MutationResult):
     """Task mutation result."""
+
     task: Task | None = None
 
 
@@ -676,22 +699,23 @@ class TaskMutationResult(MutationResult):
 # DataLoaders
 # =============================================================================
 
+
 def create_loaders(context: dict) -> dict[str, DataLoader]:
     """Create DataLoaders for efficient data fetching."""
 
     async def load_users(keys: list[strawberry.ID]) -> list[User | None]:
         """Batch load users by ID."""
         from django.contrib.auth import get_user_model
+
         User = get_user_model()
-        users = await asyncio.to_thread(
-            lambda: list(User.objects.filter(id__in=keys))
-        )
+        users = await asyncio.to_thread(lambda: list(User.objects.filter(id__in=keys)))
         user_map = {str(u.id): u for u in users}
         return [user_map.get(str(k)) for k in keys]
 
     async def load_contacts(keys: list[strawberry.ID]) -> list[Contact | None]:
         """Batch load contacts by ID."""
         from contact_management.models import Contact as ContactModel
+
         contacts = await asyncio.to_thread(
             lambda: list(ContactModel.objects.filter(id__in=keys))
         )
@@ -701,6 +725,7 @@ def create_loaders(context: dict) -> dict[str, DataLoader]:
     async def load_companies(keys: list[strawberry.ID]) -> list[Company | None]:
         """Batch load companies by ID."""
         from contact_management.models import Company as CompanyModel
+
         companies = await asyncio.to_thread(
             lambda: list(CompanyModel.objects.filter(id__in=keys))
         )
@@ -710,6 +735,7 @@ def create_loaders(context: dict) -> dict[str, DataLoader]:
     async def load_leads(keys: list[strawberry.ID]) -> list[Lead | None]:
         """Batch load leads by ID."""
         from lead_management.models import Lead as LeadModel
+
         leads = await asyncio.to_thread(
             lambda: list(LeadModel.objects.filter(id__in=keys))
         )
@@ -719,6 +745,7 @@ def create_loaders(context: dict) -> dict[str, DataLoader]:
     async def load_opportunities(keys: list[strawberry.ID]) -> list[Opportunity | None]:
         """Batch load opportunities by ID."""
         from opportunity_management.models import Opportunity as OppModel
+
         opps = await asyncio.to_thread(
             lambda: list(OppModel.objects.filter(id__in=keys))
         )
@@ -731,24 +758,34 @@ def create_loaders(context: dict) -> dict[str, DataLoader]:
         "companies": DataLoader(load_fn=load_companies),
         "leads": DataLoader(load_fn=load_leads),
         "opportunities": DataLoader(load_fn=load_opportunities),
-        "contact_opportunities": DataLoader(load_fn=lambda keys: asyncio.gather(
-            *[load_contact_opportunities(k) for k in keys]
-        )),
-        "contact_activities": DataLoader(load_fn=lambda keys: asyncio.gather(
-            *[load_contact_activities(k) for k in keys]
-        )),
-        "lead_activities": DataLoader(load_fn=lambda keys: asyncio.gather(
-            *[load_lead_activities(k) for k in keys]
-        )),
-        "lead_insights": DataLoader(load_fn=lambda keys: asyncio.gather(
-            *[load_lead_insights(k) for k in keys]
-        )),
-        "opportunity_activities": DataLoader(load_fn=lambda keys: asyncio.gather(
-            *[load_opportunity_activities(k) for k in keys]
-        )),
-        "company_contacts": DataLoader(load_fn=lambda keys: asyncio.gather(
-            *[load_company_contacts(k) for k in keys]
-        )),
+        "contact_opportunities": DataLoader(
+            load_fn=lambda keys: asyncio.gather(
+                *[load_contact_opportunities(k) for k in keys]
+            )
+        ),
+        "contact_activities": DataLoader(
+            load_fn=lambda keys: asyncio.gather(
+                *[load_contact_activities(k) for k in keys]
+            )
+        ),
+        "lead_activities": DataLoader(
+            load_fn=lambda keys: asyncio.gather(
+                *[load_lead_activities(k) for k in keys]
+            )
+        ),
+        "lead_insights": DataLoader(
+            load_fn=lambda keys: asyncio.gather(*[load_lead_insights(k) for k in keys])
+        ),
+        "opportunity_activities": DataLoader(
+            load_fn=lambda keys: asyncio.gather(
+                *[load_opportunity_activities(k) for k in keys]
+            )
+        ),
+        "company_contacts": DataLoader(
+            load_fn=lambda keys: asyncio.gather(
+                *[load_company_contacts(k) for k in keys]
+            )
+        ),
     }
 
 
@@ -788,14 +825,15 @@ async def load_company_contacts(company_id: strawberry.ID) -> Connection[Contact
             total_pages=0,
             total_count=0,
             has_next=False,
-            has_previous=False
-        )
+            has_previous=False,
+        ),
     )
 
 
 # =============================================================================
 # Query Resolvers
 # =============================================================================
+
 
 @strawberry.type
 class Query:
@@ -813,15 +851,11 @@ class Query:
             last_name=user.last_name,
             is_active=user.is_active,
             date_joined=user.date_joined,
-            last_login=user.last_login
+            last_login=user.last_login,
         )
 
     @strawberry.field(permission_classes=[IsAuthenticated])
-    async def lead(
-        self,
-        info: Info,
-        id: strawberry.ID
-    ) -> Lead | None:
+    async def lead(self, info: Info, id: strawberry.ID) -> Lead | None:
         """Get a single lead by ID."""
         loader = info.context["loaders"]["leads"]
         return await loader.load(id)
@@ -832,7 +866,7 @@ class Query:
         info: Info,
         filter: LeadFilterInput | None = None,
         pagination: PaginationInput | None = None,
-        sort: SortInput | None = None
+        sort: SortInput | None = None,
     ) -> Connection[Lead]:
         """Get paginated list of leads."""
         from django.db.models import Q
@@ -857,17 +891,17 @@ class Query:
                 queryset = queryset.filter(score__lte=filter.score_max)
             if filter.search:
                 queryset = queryset.filter(
-                    Q(first_name__icontains=filter.search) |
-                    Q(last_name__icontains=filter.search) |
-                    Q(email__icontains=filter.search) |
-                    Q(company__icontains=filter.search)
+                    Q(first_name__icontains=filter.search)
+                    | Q(last_name__icontains=filter.search)
+                    | Q(email__icontains=filter.search)
+                    | Q(company__icontains=filter.search)
                 )
 
         if sort:
-            order = '-' if sort.direction == SortDirection.DESC else ''
+            order = "-" if sort.direction == SortDirection.DESC else ""
             queryset = queryset.order_by(f"{order}{sort.field}")
         else:
-            queryset = queryset.order_by('-created_at')
+            queryset = queryset.order_by("-created_at")
 
         # Get total count
         total_count = await asyncio.to_thread(queryset.count)
@@ -876,7 +910,7 @@ class Query:
         # Get page
         offset = (pagination.page - 1) * pagination.page_size
         leads = await asyncio.to_thread(
-            lambda: list(queryset[offset:offset + pagination.page_size])
+            lambda: list(queryset[offset : offset + pagination.page_size])
         )
 
         return Connection(
@@ -887,16 +921,12 @@ class Query:
                 total_pages=total_pages,
                 total_count=total_count,
                 has_next=pagination.page < total_pages,
-                has_previous=pagination.page > 1
-            )
+                has_previous=pagination.page > 1,
+            ),
         )
 
     @strawberry.field(permission_classes=[IsAuthenticated])
-    async def contact(
-        self,
-        info: Info,
-        id: strawberry.ID
-    ) -> Contact | None:
+    async def contact(self, info: Info, id: strawberry.ID) -> Contact | None:
         """Get a single contact by ID."""
         loader = info.context["loaders"]["contacts"]
         return await loader.load(id)
@@ -907,7 +937,7 @@ class Query:
         info: Info,
         filter: ContactFilterInput | None = None,
         pagination: PaginationInput | None = None,
-        sort: SortInput | None = None
+        sort: SortInput | None = None,
     ) -> Connection[Contact]:
         """Get paginated list of contacts."""
         # Similar implementation to leads
@@ -920,16 +950,12 @@ class Query:
                 total_pages=0,
                 total_count=0,
                 has_next=False,
-                has_previous=False
-            )
+                has_previous=False,
+            ),
         )
 
     @strawberry.field(permission_classes=[IsAuthenticated])
-    async def opportunity(
-        self,
-        info: Info,
-        id: strawberry.ID
-    ) -> Opportunity | None:
+    async def opportunity(self, info: Info, id: strawberry.ID) -> Opportunity | None:
         """Get a single opportunity by ID."""
         loader = info.context["loaders"]["opportunities"]
         return await loader.load(id)
@@ -940,7 +966,7 @@ class Query:
         info: Info,
         filter: OpportunityFilterInput | None = None,
         pagination: PaginationInput | None = None,
-        sort: SortInput | None = None
+        sort: SortInput | None = None,
     ) -> Connection[Opportunity]:
         """Get paginated list of opportunities."""
         pagination = pagination or PaginationInput()
@@ -952,8 +978,8 @@ class Query:
                 total_pages=0,
                 total_count=0,
                 has_next=False,
-                has_previous=False
-            )
+                has_previous=False,
+            ),
         )
 
     @strawberry.field(permission_classes=[IsAuthenticated])
@@ -973,14 +999,12 @@ class Query:
             won_deals_value=Decimal("0"),
             tasks_due_today=0,
             overdue_tasks=0,
-            activities_this_week=0
+            activities_this_week=0,
         )
 
     @strawberry.field(permission_classes=[IsAuthenticated, IsAdmin])
     async def sales_analytics(
-        self,
-        info: Info,
-        period: str = "month"
+        self, info: Info, period: str = "month"
     ) -> SalesAnalytics:
         """Get sales analytics data."""
         return SalesAnalytics(
@@ -993,7 +1017,7 @@ class Query:
             win_rate=0.0,
             pipeline_by_stage={},
             revenue_by_source={},
-            top_performers=[]
+            top_performers=[],
         )
 
 
@@ -1012,7 +1036,7 @@ def _convert_lead(lead_model) -> Lead:
         notes=lead_model.notes,
         custom_fields=lead_model.custom_fields,
         created_at=lead_model.created_at,
-        updated_at=lead_model.updated_at
+        updated_at=lead_model.updated_at,
     )
     lead._assigned_to_id = lead_model.assigned_to_id
     return lead
@@ -1022,15 +1046,14 @@ def _convert_lead(lead_model) -> Lead:
 # Mutation Resolvers
 # =============================================================================
 
+
 @strawberry.type
 class Mutation:
     """Root mutation type."""
 
     @strawberry.mutation(permission_classes=[IsAuthenticated])
     async def create_lead(
-        self,
-        info: Info,
-        input: CreateLeadInput
+        self, info: Info, input: CreateLeadInput
     ) -> LeadMutationResult:
         """Create a new lead."""
         try:
@@ -1045,29 +1068,24 @@ class Mutation:
                     company=input.company,
                     source=input.source,
                     notes=input.notes,
-                    custom_fields=input.custom_fields or {}
+                    custom_fields=input.custom_fields or {},
                 )
             )
 
             return LeadMutationResult(
                 success=True,
                 message="Lead created successfully",
-                lead=_convert_lead(lead)
+                lead=_convert_lead(lead),
             )
         except Exception as e:
             logger.error(f"Error creating lead: {e}")
             return LeadMutationResult(
-                success=False,
-                message="Failed to create lead",
-                errors=[str(e)]
+                success=False, message="Failed to create lead", errors=[str(e)]
             )
 
     @strawberry.mutation(permission_classes=[IsAuthenticated])
     async def update_lead(
-        self,
-        info: Info,
-        id: strawberry.ID,
-        input: UpdateLeadInput
+        self, info: Info, id: strawberry.ID, input: UpdateLeadInput
     ) -> LeadMutationResult:
         """Update an existing lead."""
         try:
@@ -1107,40 +1125,27 @@ class Mutation:
             return LeadMutationResult(
                 success=True,
                 message="Lead updated successfully",
-                lead=_convert_lead(lead)
+                lead=_convert_lead(lead),
             )
         except Exception as e:
             logger.error(f"Error updating lead: {e}")
             return LeadMutationResult(
-                success=False,
-                message="Failed to update lead",
-                errors=[str(e)]
+                success=False, message="Failed to update lead", errors=[str(e)]
             )
 
     @strawberry.mutation(permission_classes=[IsAuthenticated])
-    async def delete_lead(
-        self,
-        info: Info,
-        id: strawberry.ID
-    ) -> MutationResult:
+    async def delete_lead(self, info: Info, id: strawberry.ID) -> MutationResult:
         """Delete a lead."""
         try:
             from lead_management.models import Lead as LeadModel
 
-            await asyncio.to_thread(
-                lambda: LeadModel.objects.filter(id=id).delete()
-            )
+            await asyncio.to_thread(lambda: LeadModel.objects.filter(id=id).delete())
 
-            return MutationResult(
-                success=True,
-                message="Lead deleted successfully"
-            )
+            return MutationResult(success=True, message="Lead deleted successfully")
         except Exception as e:
             logger.error(f"Error deleting lead: {e}")
             return MutationResult(
-                success=False,
-                message="Failed to delete lead",
-                errors=[str(e)]
+                success=False, message="Failed to delete lead", errors=[str(e)]
             )
 
     @strawberry.mutation(permission_classes=[IsAuthenticated])
@@ -1149,60 +1154,43 @@ class Mutation:
         info: Info,
         lead_id: strawberry.ID,
         create_opportunity: bool = False,
-        opportunity_value: Decimal | None = None
+        opportunity_value: Decimal | None = None,
     ) -> ContactMutationResult:
         """Convert a lead to a contact."""
         try:
             # Implementation would convert lead to contact
             return ContactMutationResult(
-                success=True,
-                message="Lead converted successfully"
+                success=True, message="Lead converted successfully"
             )
         except Exception as e:
             return ContactMutationResult(
-                success=False,
-                message="Failed to convert lead",
-                errors=[str(e)]
+                success=False, message="Failed to convert lead", errors=[str(e)]
             )
 
     @strawberry.mutation(permission_classes=[IsAuthenticated])
     async def create_task(
-        self,
-        info: Info,
-        input: CreateTaskInput
+        self, info: Info, input: CreateTaskInput
     ) -> TaskMutationResult:
         """Create a new task."""
         try:
             # Implementation would create task
-            return TaskMutationResult(
-                success=True,
-                message="Task created successfully"
-            )
+            return TaskMutationResult(success=True, message="Task created successfully")
         except Exception as e:
             return TaskMutationResult(
-                success=False,
-                message="Failed to create task",
-                errors=[str(e)]
+                success=False, message="Failed to create task", errors=[str(e)]
             )
 
     @strawberry.mutation(permission_classes=[IsAuthenticated])
-    async def complete_task(
-        self,
-        info: Info,
-        id: strawberry.ID
-    ) -> TaskMutationResult:
+    async def complete_task(self, info: Info, id: strawberry.ID) -> TaskMutationResult:
         """Mark a task as completed."""
         try:
             # Implementation would complete task
             return TaskMutationResult(
-                success=True,
-                message="Task completed successfully"
+                success=True, message="Task completed successfully"
             )
         except Exception as e:
             return TaskMutationResult(
-                success=False,
-                message="Failed to complete task",
-                errors=[str(e)]
+                success=False, message="Failed to complete task", errors=[str(e)]
             )
 
 
@@ -1210,15 +1198,13 @@ class Mutation:
 # Subscription Resolvers
 # =============================================================================
 
+
 @strawberry.type
 class Subscription:
     """Root subscription type for real-time updates."""
 
     @strawberry.subscription(permission_classes=[IsAuthenticated])
-    async def lead_updates(
-        self,
-        info: Info
-    ) -> AsyncGenerator[Lead, None]:
+    async def lead_updates(self, info: Info) -> AsyncGenerator[Lead, None]:
         """Subscribe to lead updates."""
         # Implementation would use Redis pub/sub or similar
         while True:
@@ -1237,13 +1223,12 @@ class Subscription:
                 notes=None,
                 custom_fields=None,
                 created_at=datetime.now(),
-                updated_at=datetime.now()
+                updated_at=datetime.now(),
             )
 
     @strawberry.subscription(permission_classes=[IsAuthenticated])
     async def opportunity_updates(
-        self,
-        info: Info
+        self, info: Info
     ) -> AsyncGenerator[Opportunity, None]:
         """Subscribe to opportunity updates."""
         while True:
@@ -1261,14 +1246,11 @@ class Subscription:
                 loss_reason=None,
                 custom_fields=None,
                 created_at=datetime.now(),
-                updated_at=datetime.now()
+                updated_at=datetime.now(),
             )
 
     @strawberry.subscription(permission_classes=[IsAuthenticated])
-    async def activity_feed(
-        self,
-        info: Info
-    ) -> AsyncGenerator[Activity, None]:
+    async def activity_feed(self, info: Info) -> AsyncGenerator[Activity, None]:
         """Subscribe to activity feed updates."""
         while True:
             await asyncio.sleep(5)
@@ -1280,14 +1262,11 @@ class Subscription:
                 related_to_type="lead",
                 related_to_id=strawberry.ID("1"),
                 metadata=None,
-                created_at=datetime.now()
+                created_at=datetime.now(),
             )
 
     @strawberry.subscription(permission_classes=[IsAuthenticated])
-    async def notifications(
-        self,
-        info: Info
-    ) -> AsyncGenerator[JSON, None]:
+    async def notifications(self, info: Info) -> AsyncGenerator[JSON, None]:
         """Subscribe to user notifications."""
         while True:
             await asyncio.sleep(10)
@@ -1295,13 +1274,14 @@ class Subscription:
                 "type": "notification",
                 "title": "New notification",
                 "message": "You have a new task",
-                "timestamp": datetime.now().isoformat()
+                "timestamp": datetime.now().isoformat(),
             }
 
 
 # =============================================================================
 # Schema Configuration
 # =============================================================================
+
 
 def get_context(request):
     """Build GraphQL context."""
@@ -1318,7 +1298,7 @@ schema = strawberry.Schema(
     subscription=Subscription,
     extensions=[
         QueryDepthLimiter(max_depth=10),
-    ]
+    ],
 )
 
 

@@ -22,9 +22,11 @@ logger = logging.getLogger(__name__)
 class DataImporter:
     """Handle data import from various formats"""
 
-    SUPPORTED_FORMATS = ['csv', 'xlsx', 'xls', 'json']
+    SUPPORTED_FORMATS = ["csv", "xlsx", "xls", "json"]
 
-    def __init__(self, model_name, file_obj, file_format, field_mapping=None, user=None):
+    def __init__(
+        self, model_name, file_obj, file_format, field_mapping=None, user=None
+    ):
         """
         Initialize data importer
 
@@ -62,11 +64,11 @@ class DataImporter:
             dict with import results
         """
         # Read data based on format
-        if self.file_format == 'csv':
+        if self.file_format == "csv":
             data = self._read_csv()
-        elif self.file_format in ['xlsx', 'xls']:
+        elif self.file_format in ["xlsx", "xls"]:
             data = self._read_excel()
-        elif self.file_format == 'json':
+        elif self.file_format == "json":
             data = self._read_json()
         else:
             raise ValueError(f"Unsupported format: {self.file_format}")
@@ -76,6 +78,7 @@ class DataImporter:
 
         # Create import log
         from .models import DataImportLog
+
         DataImportLog.objects.create(
             model_name=self.model_name,
             file_format=self.file_format,
@@ -86,7 +89,7 @@ class DataImporter:
             field_mapping=self.field_mapping,
             validate_only=validate_only,
             imported_by=self.user,
-            status='completed' if not self.errors else 'completed_with_errors'
+            status="completed" if not self.errors else "completed_with_errors",
         )
 
         return results
@@ -94,7 +97,7 @@ class DataImporter:
     def _read_csv(self):
         """Read CSV file"""
         if isinstance(self.file_obj, bytes):
-            content = self.file_obj.decode('utf-8')
+            content = self.file_obj.decode("utf-8")
             reader = csv.DictReader(StringIO(content))
         else:
             reader = csv.DictReader(self.file_obj)
@@ -123,7 +126,7 @@ class DataImporter:
     def _read_json(self):
         """Read JSON file"""
         if isinstance(self.file_obj, bytes):
-            content = self.file_obj.decode('utf-8')
+            content = self.file_obj.decode("utf-8")
             return json.loads(content)
         else:
             return json.load(self.file_obj)
@@ -140,10 +143,12 @@ class DataImporter:
                 # Validate data
                 validation_errors = self._validate_record(mapped_data)
                 if validation_errors:
-                    self.errors.append({
-                        'row': idx + 2,  # +2 for header and 0-index
-                        'errors': validation_errors
-                    })
+                    self.errors.append(
+                        {
+                            "row": idx + 2,  # +2 for header and 0-index
+                            "errors": validation_errors,
+                        }
+                    )
                     self.skipped_count += 1
                     continue
 
@@ -156,10 +161,7 @@ class DataImporter:
                     records_to_create = []
 
             except Exception as e:
-                self.errors.append({
-                    'row': idx + 2,
-                    'errors': [str(e)]
-                })
+                self.errors.append({"row": idx + 2, "errors": [str(e)]})
                 self.skipped_count += 1
 
         # Create remaining records
@@ -167,10 +169,10 @@ class DataImporter:
             self._bulk_create(records_to_create)
 
         return {
-            'imported': self.imported_count,
-            'skipped': self.skipped_count,
-            'errors': self.errors,
-            'total': len(data)
+            "imported": self.imported_count,
+            "skipped": self.skipped_count,
+            "errors": self.errors,
+            "total": len(data),
         }
 
     def _map_fields(self, row):
@@ -184,27 +186,27 @@ class DataImporter:
                 mapped[model_field] = self._convert_value(model_field, value)
 
         # Add default values
-        if self.user and hasattr(self.model, 'created_by'):
-            mapped['created_by'] = self.user
+        if self.user and hasattr(self.model, "created_by"):
+            mapped["created_by"] = self.user
 
         return mapped
 
     def _convert_value(self, field_name, value):
         """Convert value to appropriate type"""
-        if value is None or value == '':
+        if value is None or value == "":
             return None
 
         # Get field type
         field = self.model._meta.get_field(field_name)
 
         # Convert based on field type
-        if field.get_internal_type() == 'BooleanField':
-            return str(value).lower() in ['true', '1', 'yes', 'y']
-        elif field.get_internal_type() in ['IntegerField', 'BigIntegerField']:
+        if field.get_internal_type() == "BooleanField":
+            return str(value).lower() in ["true", "1", "yes", "y"]
+        elif field.get_internal_type() in ["IntegerField", "BigIntegerField"]:
             return int(value)
-        elif field.get_internal_type() in ['FloatField', 'DecimalField']:
+        elif field.get_internal_type() in ["FloatField", "DecimalField"]:
             return float(value)
-        elif field.get_internal_type() in ['DateField', 'DateTimeField']:
+        elif field.get_internal_type() in ["DateField", "DateTimeField"]:
             return pd.to_datetime(value)
 
         return str(value)
@@ -243,9 +245,9 @@ class DataImporter:
 class DataExporter:
     """Handle data export to various formats"""
 
-    SUPPORTED_FORMATS = ['csv', 'xlsx', 'json']
+    SUPPORTED_FORMATS = ["csv", "xlsx", "json"]
 
-    def __init__(self, model_name, queryset=None, fields=None, file_format='csv'):
+    def __init__(self, model_name, queryset=None, fields=None, file_format="csv"):
         """
         Initialize data exporter
 
@@ -268,11 +270,11 @@ class DataExporter:
         Returns:
             BytesIO object containing exported data
         """
-        if self.file_format == 'csv':
+        if self.file_format == "csv":
             return self._export_csv()
-        elif self.file_format == 'xlsx':
+        elif self.file_format == "xlsx":
             return self._export_excel()
-        elif self.file_format == 'json':
+        elif self.file_format == "json":
             return self._export_json()
         else:
             raise ValueError(f"Unsupported format: {self.file_format}")
@@ -281,7 +283,7 @@ class DataExporter:
         """Get list of exportable fields"""
         fields = []
         for field in self.model._meta.fields:
-            if not field.name.endswith('_id') and field.name not in ['password']:
+            if not field.name.endswith("_id") and field.name not in ["password"]:
                 fields.append(field.name)
         return fields
 
@@ -300,7 +302,7 @@ class DataExporter:
 
         # Convert to bytes
         output.seek(0)
-        return BytesIO(output.getvalue().encode('utf-8'))
+        return BytesIO(output.getvalue().encode("utf-8"))
 
     def _export_excel(self):
         """Export to Excel"""
@@ -335,14 +337,14 @@ class DataExporter:
             data.append(row)
 
         output = BytesIO()
-        output.write(json.dumps(data, indent=2, default=str).encode('utf-8'))
+        output.write(json.dumps(data, indent=2, default=str).encode("utf-8"))
         output.seek(0)
         return output
 
     def _format_value(self, value):
         """Format value for export"""
         if value is None:
-            return ''
+            return ""
         if isinstance(value, timezone.datetime | timezone.date):
             return value.isoformat()
         return str(value)
@@ -373,12 +375,13 @@ class BulkOperationManager:
 
         # Log audit trail
         from core.security import SecurityAuditLog
+
         if user:
             SecurityAuditLog.log_event(
                 user=user,
-                action='bulk_update',
+                action="bulk_update",
                 resource=f"{model_name}: {count} records",
-                metadata={'updates': updates, 'record_ids': record_ids}
+                metadata={"updates": updates, "record_ids": record_ids},
             )
 
         logger.info(f"Bulk updated {count} {model_name} records")
@@ -404,13 +407,14 @@ class BulkOperationManager:
 
         # Log audit trail
         from core.security import SecurityAuditLog
+
         if user:
             SecurityAuditLog.log_event(
                 user=user,
-                action='bulk_delete',
+                action="bulk_delete",
                 resource=f"{model_name}: {count} records",
-                metadata={'record_ids': record_ids},
-                risk_level='high'
+                metadata={"record_ids": record_ids},
+                risk_level="high",
             )
 
         logger.info(f"Bulk deleted {count} {model_name} records")
@@ -433,7 +437,7 @@ class BulkOperationManager:
         """
         model = apps.get_model(model_name)
 
-        if not hasattr(model, 'assigned_to'):
+        if not hasattr(model, "assigned_to"):
             raise ValueError(f"{model_name} does not support assignment")
 
         count = model.objects.filter(id__in=record_ids).update(
@@ -442,13 +446,16 @@ class BulkOperationManager:
 
         # Log audit trail
         from core.security import SecurityAuditLog
+
         if user:
             SecurityAuditLog.log_event(
                 user=user,
-                action='bulk_assign',
+                action="bulk_assign",
                 resource=f"{model_name}: {count} records",
-                metadata={'assigned_to_id': assigned_to_id, 'record_ids': record_ids}
+                metadata={"assigned_to_id": assigned_to_id, "record_ids": record_ids},
             )
 
-        logger.info(f"Bulk assigned {count} {model_name} records to user {assigned_to_id}")
+        logger.info(
+            f"Bulk assigned {count} {model_name} records to user {assigned_to_id}"
+        )
         return count

@@ -24,16 +24,17 @@ User = get_user_model()
 
 class TaskViewSet(viewsets.ModelViewSet):
     """Task management viewset"""
+
     queryset = Task.objects.all()
     serializer_class = TaskSerializer
     permission_classes = [permissions.IsAuthenticated]
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
-    search_fields = ['title', 'description', 'notes']
-    ordering_fields = ['title', 'due_date', 'priority', 'created_at']
-    ordering = ['-created_at']
+    search_fields = ["title", "description", "notes"]
+    ordering_fields = ["title", "due_date", "priority", "created_at"]
+    ordering = ["-created_at"]
 
     def get_serializer_class(self):
-        if self.action == 'create':
+        if self.action == "create":
             return TaskCreateSerializer
         return TaskSerializer
 
@@ -41,76 +42,77 @@ class TaskViewSet(viewsets.ModelViewSet):
         queryset = Task.objects.all()
 
         # Filter by assigned user if not admin
-        user_role = getattr(self.request.user, 'role', None)
-        if user_role != 'admin' and not self.request.user.is_superuser:
+        user_role = getattr(self.request.user, "role", None)
+        if user_role != "admin" and not self.request.user.is_superuser:
             queryset = queryset.filter(
                 Q(assigned_to=self.request.user) | Q(created_by=self.request.user)
             )
 
         # Apply additional filters
-        status_filter = self.request.query_params.get('status')
+        status_filter = self.request.query_params.get("status")
         if status_filter:
             queryset = queryset.filter(status=status_filter)
 
-        priority_filter = self.request.query_params.get('priority')
+        priority_filter = self.request.query_params.get("priority")
         if priority_filter:
             queryset = queryset.filter(priority=priority_filter)
 
-        assigned_to = self.request.query_params.get('assigned_to')
+        assigned_to = self.request.query_params.get("assigned_to")
         if assigned_to:
             queryset = queryset.filter(assigned_to_id=assigned_to)
 
         # Filter by due date
-        due_today = self.request.query_params.get('due_today')
-        if due_today == 'true':
+        due_today = self.request.query_params.get("due_today")
+        if due_today == "true":
             today = timezone.now().date()
             queryset = queryset.filter(due_date__date=today)
 
-        overdue = self.request.query_params.get('overdue')
-        if overdue == 'true':
+        overdue = self.request.query_params.get("overdue")
+        if overdue == "true":
             today = timezone.now().date()
-            queryset = queryset.filter(due_date__date__lt=today, status__in=['pending', 'in_progress'])
+            queryset = queryset.filter(
+                due_date__date__lt=today, status__in=["pending", "in_progress"]
+            )
 
         return queryset
 
     def perform_create(self, serializer):
         serializer.save(created_by=self.request.user)
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def complete(self, request, _pk=None):
         """Mark task as completed"""
         task = self.get_object()
 
-        if task.status == 'completed':
+        if task.status == "completed":
             return Response(
-                {'error': 'Task is already completed'},
-                status=status.HTTP_400_BAD_REQUEST
+                {"error": "Task is already completed"},
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
-        task.status = 'completed'
+        task.status = "completed"
         task.completed_at = timezone.now()
         task.save()
 
         return Response(TaskSerializer(task).data)
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def reopen(self, request, _pk=None):
         """Reopen completed task"""
         task = self.get_object()
 
-        if task.status != 'completed':
+        if task.status != "completed":
             return Response(
-                {'error': 'Task is not completed'},
-                status=status.HTTP_400_BAD_REQUEST
+                {"error": "Task is not completed"}, status=status.HTTP_400_BAD_REQUEST
             )
 
-        task.status = 'pending'
+        task.status = "pending"
         task.completed_at = None
         task.save()
 
         return Response(TaskSerializer(task).data)
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def dashboard(self, request):
         """Get dashboard data for tasks"""
         queryset = self.get_queryset()
@@ -120,16 +122,12 @@ class TaskViewSet(viewsets.ModelViewSet):
         for status_choice in Task.STATUS_CHOICES:
             status_name = status_choice[0]
             count = queryset.filter(status=status_name).count()
-            status_counts[status_name] = {
-                'name': status_choice[1],
-                'count': count
-            }
+            status_counts[status_name] = {"name": status_choice[1], "count": count}
 
         # Get overdue tasks
         today = timezone.now().date()
         overdue_tasks = queryset.filter(
-            due_date__date__lt=today,
-            status__in=['pending', 'in_progress']
+            due_date__date__lt=today, status__in=["pending", "in_progress"]
         ).count()
 
         # Get tasks due today
@@ -137,54 +135,57 @@ class TaskViewSet(viewsets.ModelViewSet):
 
         # Get tasks due this week
         week_end = today + timedelta(days=7)
-        due_this_week = queryset.filter(
-            due_date__date__range=[today, week_end]
-        ).count()
+        due_this_week = queryset.filter(due_date__date__range=[today, week_end]).count()
 
-        return Response({
-            'status_counts': status_counts,
-            'overdue_tasks': overdue_tasks,
-            'due_today_tasks': due_today_tasks,
-            'due_this_week_tasks': due_this_week
-        })
+        return Response(
+            {
+                "status_counts": status_counts,
+                "overdue_tasks": overdue_tasks,
+                "due_today_tasks": due_today_tasks,
+                "due_this_week_tasks": due_this_week,
+            }
+        )
 
-    @action(detail=False, methods=['post'])
+    @action(detail=False, methods=["post"])
     def bulk_update(self, request):
         """Bulk update tasks"""
         serializer = TaskBulkUpdateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        task_ids = serializer.validated_data['task_ids']
-        updates = serializer.validated_data['updates']
+        task_ids = serializer.validated_data["task_ids"]
+        updates = serializer.validated_data["updates"]
 
         # Check permissions
         tasks = Task.objects.filter(id__in=task_ids)
-        user_role = getattr(self.request.user, 'role', None)
-        if user_role != 'admin' and not self.request.user.is_superuser:
+        user_role = getattr(self.request.user, "role", None)
+        if user_role != "admin" and not self.request.user.is_superuser:
             tasks = tasks.filter(
                 Q(assigned_to=self.request.user) | Q(created_by=self.request.user)
             )
 
         updated_count = tasks.update(**updates)
 
-        return Response({
-            'message': f'{updated_count} tasks updated successfully',
-            'updated_count': updated_count
-        })
+        return Response(
+            {
+                "message": f"{updated_count} tasks updated successfully",
+                "updated_count": updated_count,
+            }
+        )
 
 
 class CalendarEventViewSet(viewsets.ModelViewSet):
     """Calendar event management viewset"""
+
     queryset = CalendarEvent.objects.all()
     serializer_class = CalendarEventSerializer
     permission_classes = [permissions.IsAuthenticated]
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
-    search_fields = ['title', 'description', 'location']
-    ordering_fields = ['start_time', 'end_time', 'title']
-    ordering = ['start_time']
+    search_fields = ["title", "description", "location"]
+    ordering_fields = ["start_time", "end_time", "title"]
+    ordering = ["start_time"]
 
     def get_serializer_class(self):
-        if self.action == 'create':
+        if self.action == "create":
             return CalendarEventCreateSerializer
         return CalendarEventSerializer
 
@@ -192,18 +193,18 @@ class CalendarEventViewSet(viewsets.ModelViewSet):
         queryset = CalendarEvent.objects.all()
 
         # Filter by user if not admin
-        user_role = getattr(self.request.user, 'role', None)
-        if user_role != 'admin' and not self.request.user.is_superuser:
+        user_role = getattr(self.request.user, "role", None)
+        if user_role != "admin" and not self.request.user.is_superuser:
             queryset = queryset.filter(
                 Q(organizer=self.request.user) | Q(attendees=self.request.user)
             ).distinct()
 
         # Apply date filters
-        start_date = self.request.query_params.get('start_date')
+        start_date = self.request.query_params.get("start_date")
         if start_date:
             queryset = queryset.filter(start_time__date__gte=start_date)
 
-        end_date = self.request.query_params.get('end_date')
+        end_date = self.request.query_params.get("end_date")
         if end_date:
             queryset = queryset.filter(start_time__date__lte=end_date)
 
@@ -212,7 +213,7 @@ class CalendarEventViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         serializer.save(organizer=self.request.user)
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def calendar_view(self, request):
         """Get events for calendar view"""
         queryset = self.get_queryset()
@@ -225,25 +226,24 @@ class CalendarEventViewSet(viewsets.ModelViewSet):
         else:
             month_end = month_start.replace(month=month_start.month + 1)
 
-        events = queryset.filter(
-            start_time__date__range=[month_start, month_end]
-        )
+        events = queryset.filter(start_time__date__range=[month_start, month_end])
 
         return Response(CalendarEventSerializer(events, many=True).data)
 
 
 class ReminderViewSet(viewsets.ModelViewSet):
     """Reminder management viewset"""
+
     queryset = Reminder.objects.all()
     serializer_class = ReminderSerializer
     permission_classes = [permissions.IsAuthenticated]
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
-    search_fields = ['title', 'description']
-    ordering_fields = ['reminder_time', 'created_at']
-    ordering = ['reminder_time']
+    search_fields = ["title", "description"]
+    ordering_fields = ["reminder_time", "created_at"]
+    ordering = ["reminder_time"]
 
     def get_serializer_class(self):
-        if self.action == 'create':
+        if self.action == "create":
             return ReminderCreateSerializer
         return ReminderSerializer
 
@@ -253,7 +253,7 @@ class ReminderViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def upcoming(self, request):
         """Get upcoming reminders"""
         queryset = self.get_queryset()
@@ -263,8 +263,7 @@ class ReminderViewSet(viewsets.ModelViewSet):
         week_end = now + timedelta(days=7)
 
         upcoming_reminders = queryset.filter(
-            reminder_time__range=[now, week_end],
-            is_sent=False
+            reminder_time__range=[now, week_end], is_sent=False
         )
 
         return Response(ReminderSerializer(upcoming_reminders, many=True).data)
@@ -272,6 +271,7 @@ class ReminderViewSet(viewsets.ModelViewSet):
 
 class TaskTemplateViewSet(viewsets.ModelViewSet):
     """Task template management viewset"""
+
     queryset = TaskTemplate.objects.all()
     serializer_class = TaskTemplateSerializer
     permission_classes = [permissions.IsAuthenticated]
@@ -282,7 +282,7 @@ class TaskTemplateViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         serializer.save(created_by=self.request.user)
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def create_task(self, request, _pk=None):
         """Create task from template"""
         template = self.get_object()
@@ -294,19 +294,19 @@ class TaskTemplateViewSet(viewsets.ModelViewSet):
 
         # Create task from template
         task_data = {
-            'title': template.name,
-            'description': template.description,
-            'task_type': template.task_type,
-            'priority': template.priority,
-            'due_date': due_date,
-            'notes': template.notes_template,
-            'assigned_to': request.data.get('assigned_to'),
-            'contact': request.data.get('contact'),
-            'lead': request.data.get('lead'),
-            'opportunity': request.data.get('opportunity')
+            "title": template.name,
+            "description": template.description,
+            "task_type": template.task_type,
+            "priority": template.priority,
+            "due_date": due_date,
+            "notes": template.notes_template,
+            "assigned_to": request.data.get("assigned_to"),
+            "contact": request.data.get("contact"),
+            "lead": request.data.get("lead"),
+            "opportunity": request.data.get("opportunity"),
         }
 
-        serializer = TaskCreateSerializer(data=task_data, context={'request': request})
+        serializer = TaskCreateSerializer(data=task_data, context={"request": request})
         serializer.is_valid(raise_exception=True)
         task = serializer.save()
 

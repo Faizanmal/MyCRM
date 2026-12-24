@@ -12,6 +12,7 @@ from datetime import timedelta
 from celery import shared_task
 from django.contrib.auth import get_user_model
 from django.core.files.storage import default_storage
+from django.db.models import Sum
 from django.utils import timezone
 
 logger = logging.getLogger(__name__)
@@ -33,10 +34,10 @@ def process_export_job(self, job_id):
 
         user = job.user
         config = {
-            'entities': job.entities,
-            'date_range': job.date_range,
-            'include_archived': job.include_archived,
-            'include_deleted': job.include_deleted,
+            "entities": job.entities,
+            "date_range": job.date_range,
+            "include_archived": job.include_archived,
+            "include_deleted": job.include_deleted,
         }
 
         # Initialize export service
@@ -44,33 +45,33 @@ def process_export_job(self, job_id):
 
         # Update progress: Starting
         job.progress = 10
-        job.save(update_fields=['progress'])
+        job.save(update_fields=["progress"])
 
         # Export all requested entities
         data = service.export_all()
 
         # Update progress: Data extracted
         job.progress = 50
-        job.save(update_fields=['progress'])
+        job.save(update_fields=["progress"])
 
         # Generate output file
-        if job.format == 'json':
+        if job.format == "json":
             output_content = service.to_json(data)
-            extension = 'json'
-        elif job.format == 'xlsx':
+            extension = "json"
+        elif job.format == "xlsx":
             output_content = generate_excel_export(data)
-            extension = 'xlsx'
+            extension = "xlsx"
         else:  # CSV / ZIP
             if len(job.entities) > 1:
                 output_content = service.to_zip(data)
-                extension = 'zip'
+                extension = "zip"
             else:
                 output_content = service.to_csv(data)
-                extension = 'csv'
+                extension = "csv"
 
         # Update progress: File generated
         job.progress = 80
-        job.save(update_fields=['progress'])
+        job.save(update_fields=["progress"])
 
         # Save file to storage
         filename = f"exports/{user.id}/{job.id}.{extension}"
@@ -78,7 +79,7 @@ def process_export_job(self, job_id):
         if isinstance(output_content, bytes):
             file_content = io.BytesIO(output_content)
         else:
-            file_content = io.BytesIO(output_content.encode('utf-8'))
+            file_content = io.BytesIO(output_content.encode("utf-8"))
 
         file_path = default_storage.save(filename, file_content)
         file_size = file_content.getbuffer().nbytes
@@ -87,11 +88,11 @@ def process_export_job(self, job_id):
         job.mark_completed(file_path, file_size)
 
         logger.info(f"Export job {job_id} completed successfully")
-        return {'status': 'success', 'file_path': file_path, 'file_size': file_size}
+        return {"status": "success", "file_path": file_path, "file_size": file_size}
 
     except ExportJob.DoesNotExist:
         logger.error(f"Export job {job_id} not found")
-        return {'status': 'error', 'message': 'Job not found'}
+        return {"status": "error", "message": "Job not found"}
 
     except Exception as e:
         logger.exception(f"Export job {job_id} failed: {str(e)}")
@@ -103,7 +104,7 @@ def process_export_job(self, job_id):
             pass
 
         # Retry with exponential backoff
-        self.retry(countdown=60 * (2 ** self.request.retries), exc=e)
+        self.retry(countdown=60 * (2**self.request.retries), exc=e)
 
 
 def generate_excel_export(data):
@@ -133,10 +134,12 @@ def generate_excel_export(data):
             # Write data
             for row_idx, record in enumerate(records, 2):
                 for col_idx, header in enumerate(headers, 1):
-                    value = record.get(header, '')
-                    if hasattr(value, 'isoformat'):
+                    value = record.get(header, "")
+                    if hasattr(value, "isoformat"):
                         value = value.isoformat()
-                    ws.cell(row=row_idx, column=col_idx, value=str(value) if value else '')
+                    ws.cell(
+                        row=row_idx, column=col_idx, value=str(value) if value else ""
+                    )
 
             # Auto-adjust column widths
             for col in range(1, len(headers) + 1):
@@ -154,14 +157,16 @@ def generate_excel_export(data):
         class MockService:
             def to_zip(self, data):
                 output = io.BytesIO()
-                with zipfile.ZipFile(output, 'w', zipfile.ZIP_DEFLATED) as zf:
+                with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as zf:
                     for entity_name, records in data.items():
                         if records:
                             csv_output = io.StringIO()
-                            writer = csv.DictWriter(csv_output, fieldnames=records[0].keys())
+                            writer = csv.DictWriter(
+                                csv_output, fieldnames=records[0].keys()
+                            )
                             writer.writeheader()
                             writer.writerows(records)
-                            zf.writestr(f'{entity_name}.csv', csv_output.getvalue())
+                            zf.writestr(f"{entity_name}.csv", csv_output.getvalue())
                 output.seek(0)
                 return output.getvalue()
 
@@ -177,9 +182,7 @@ def cleanup_expired_exports():
     from .settings_models import ExportJob
 
     expired_jobs = ExportJob.objects.filter(
-        expires_at__lt=timezone.now(),
-        status='completed',
-        file_path__isnull=False
+        expires_at__lt=timezone.now(), status="completed", file_path__isnull=False
     )
 
     deleted_count = 0
@@ -190,12 +193,12 @@ def cleanup_expired_exports():
                 deleted_count += 1
 
             job.file_path = None
-            job.save(update_fields=['file_path'])
+            job.save(update_fields=["file_path"])
         except Exception as e:
             logger.error(f"Failed to clean up export {job.id}: {str(e)}")
 
     logger.info(f"Cleaned up {deleted_count} expired export files")
-    return {'deleted': deleted_count}
+    return {"deleted": deleted_count}
 
 
 @shared_task
@@ -209,7 +212,7 @@ def send_export_notification(job_id):
     try:
         job = ExportJob.objects.get(id=job_id)
 
-        if job.status == 'completed':
+        if job.status == "completed":
             # Send email notification
             EmailNotificationService()
             # email_service.send_export_ready(job.user, job)
@@ -241,25 +244,26 @@ def generate_scheduled_export(user_id, config):
 
         job = ExportJob.objects.create(
             user=user,
-            format=config.get('format', 'csv'),
-            entities=config.get('entities', ['contacts', 'deals', 'tasks']),
-            date_range=config.get('date_range', 'all'),
-            include_archived=config.get('include_archived', False),
-            include_deleted=config.get('include_deleted', False),
+            format=config.get("format", "csv"),
+            entities=config.get("entities", ["contacts", "deals", "tasks"]),
+            date_range=config.get("date_range", "all"),
+            include_archived=config.get("include_archived", False),
+            include_deleted=config.get("include_deleted", False),
         )
 
         # Process the export
         process_export_job.delay(job.id)
 
         logger.info(f"Scheduled export created for user {user_id}: job {job.id}")
-        return {'job_id': job.id}
+        return {"job_id": job.id}
 
     except User.DoesNotExist:
         logger.error(f"User {user_id} not found for scheduled export")
-        return {'error': 'User not found'}
+        return {"error": "User not found"}
 
 
 # ==================== Analytics Tasks ====================
+
 
 @shared_task
 def generate_analytics_snapshot():
@@ -274,24 +278,26 @@ def generate_analytics_snapshot():
     AnalyticsDashboardView()
 
     # Generate for different time ranges
-    for time_range in ['week', 'month', 'quarter', 'year']:
+    for time_range in ["week", "month", "quarter", "year"]:
         try:
             # Create mock request
             class MockRequest:
-                query_params = {'range': time_range}
+                query_params = {"range": time_range}
 
             # This is a simplified approach - in production you'd want proper caching
             cache_key = f"analytics_snapshot_{time_range}_{timezone.now().date()}"
             cache.set(cache_key, None, 86400)  # Cache for 24 hours
 
         except Exception as e:
-            logger.error(f"Failed to generate {time_range} analytics snapshot: {str(e)}")
+            logger.error(
+                f"Failed to generate {time_range} analytics snapshot: {str(e)}"
+            )
 
     logger.info("Analytics snapshots generated")
 
 
 @shared_task
-def calculate_user_metrics(user_id, period='month'):
+def calculate_user_metrics(user_id, period="month"):
     """
     Calculate metrics for a specific user
     """
@@ -303,50 +309,46 @@ def calculate_user_metrics(user_id, period='month'):
         from task_management.models import Task
 
         now = timezone.now()
-        if period == 'week':
+        if period == "week":
             start_date = now - timedelta(days=7)
-        elif period == 'quarter':
+        elif period == "quarter":
             start_date = now - timedelta(days=90)
-        elif period == 'year':
+        elif period == "year":
             start_date = now - timedelta(days=365)
         else:  # month
             start_date = now - timedelta(days=30)
 
         # Calculate metrics
         deals_won = Opportunity.objects.filter(
-            owner=user,
-            status='won',
-            closed_at__gte=start_date
+            owner=user, status="won", closed_at__gte=start_date
         ).count()
 
-        revenue = Opportunity.objects.filter(
-            owner=user,
-            status='won',
-            closed_at__gte=start_date
-        ).aggregate(total=Sum('amount'))['total'] or 0
+        revenue = (
+            Opportunity.objects.filter(
+                owner=user, status="won", closed_at__gte=start_date
+            ).aggregate(total=Sum("amount"))["total"]
+            or 0
+        )
 
         tasks_completed = Task.objects.filter(
-            assigned_to=user,
-            status='completed',
-            completed_at__gte=start_date
+            assigned_to=user, status="completed", completed_at__gte=start_date
         ).count()
 
         activities = Activity.objects.filter(
-            actor=user,
-            created_at__gte=start_date
+            actor=user, created_at__gte=start_date
         ).count()
 
         return {
-            'user_id': user_id,
-            'period': period,
-            'deals_won': deals_won,
-            'revenue': float(revenue),
-            'tasks_completed': tasks_completed,
-            'activities': activities,
+            "user_id": user_id,
+            "period": period,
+            "deals_won": deals_won,
+            "revenue": float(revenue),
+            "tasks_completed": tasks_completed,
+            "activities": activities,
         }
 
     except User.DoesNotExist:
-        return {'error': 'User not found'}
+        return {"error": "User not found"}
     except ImportError as e:
         logger.warning(f"Model import failed: {e}")
-        return {'error': 'Models not available'}
+        return {"error": "Models not available"}

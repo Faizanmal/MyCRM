@@ -15,30 +15,36 @@ class ConversationSession(models.Model):
     """AI chatbot conversation session"""
 
     SESSION_TYPES = [
-        ('general', 'General Chat'),
-        ('pipeline', 'Pipeline Analysis'),
-        ('deal_help', 'Deal Assistance'),
-        ('coaching', 'Sales Coaching'),
-        ('insights', 'Insights & Analytics'),
-        ('content', 'Content Generation'),
+        ("general", "General Chat"),
+        ("pipeline", "Pipeline Analysis"),
+        ("deal_help", "Deal Assistance"),
+        ("coaching", "Sales Coaching"),
+        ("insights", "Insights & Analytics"),
+        ("content", "Content Generation"),
     ]
 
     STATUS_CHOICES = [
-        ('active', 'Active'),
-        ('idle', 'Idle'),
-        ('closed', 'Closed'),
+        ("active", "Active"),
+        ("idle", "Idle"),
+        ("closed", "Closed"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='ai_chat_sessions')
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="ai_chat_sessions"
+    )
 
-    title = models.CharField(max_length=200, default='New Conversation')
-    session_type = models.CharField(max_length=50, choices=SESSION_TYPES, default='general')
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='active')
+    title = models.CharField(max_length=200, default="New Conversation")
+    session_type = models.CharField(
+        max_length=50, choices=SESSION_TYPES, default="general"
+    )
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="active")
 
     # Context for the conversation
     context = models.JSONField(default=dict, help_text="Session context data")
-    pinned_entities = models.JSONField(default=list, help_text="Pinned contacts/deals for context")
+    pinned_entities = models.JSONField(
+        default=list, help_text="Pinned contacts/deals for context"
+    )
 
     # Stats
     message_count = models.IntegerField(default=0)
@@ -50,8 +56,8 @@ class ConversationSession(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'ai_chat_sessions'
-        ordering = ['-last_activity']
+        db_table = "ai_chat_sessions"
+        ordering = ["-last_activity"]
 
     def __str__(self):
         return f"{self.title} - {self.user.email}"
@@ -61,29 +67,29 @@ class ChatMessage(models.Model):
     """Individual chat messages"""
 
     ROLE_CHOICES = [
-        ('user', 'User'),
-        ('assistant', 'AI Assistant'),
-        ('system', 'System'),
+        ("user", "User"),
+        ("assistant", "AI Assistant"),
+        ("system", "System"),
     ]
 
     MESSAGE_TYPES = [
-        ('text', 'Text'),
-        ('insight', 'Insight Card'),
-        ('chart', 'Chart/Visualization'),
-        ('action', 'Action Item'),
-        ('suggestion', 'Suggestion'),
-        ('error', 'Error'),
+        ("text", "Text"),
+        ("insight", "Insight Card"),
+        ("chart", "Chart/Visualization"),
+        ("action", "Action Item"),
+        ("suggestion", "Suggestion"),
+        ("error", "Error"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     session = models.ForeignKey(
-        ConversationSession,
-        on_delete=models.CASCADE,
-        related_name='messages'
+        ConversationSession, on_delete=models.CASCADE, related_name="messages"
     )
 
     role = models.CharField(max_length=20, choices=ROLE_CHOICES)
-    message_type = models.CharField(max_length=20, choices=MESSAGE_TYPES, default='text')
+    message_type = models.CharField(
+        max_length=20, choices=MESSAGE_TYPES, default="text"
+    )
     content = models.TextField()
 
     # Rich content
@@ -101,8 +107,8 @@ class ChatMessage(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'ai_chat_messages'
-        ordering = ['created_at']
+        db_table = "ai_chat_messages"
+        ordering = ["created_at"]
 
     def __str__(self):
         return f"{self.role}: {self.content[:50]}"
@@ -112,13 +118,13 @@ class ChatIntent(models.Model):
     """Recognized intents for routing chat messages"""
 
     INTENT_CATEGORIES = [
-        ('query', 'Data Query'),
-        ('action', 'Action Request'),
-        ('help', 'Help Request'),
-        ('feedback', 'Feedback'),
-        ('navigation', 'Navigation'),
-        ('generation', 'Content Generation'),
-        ('analysis', 'Analysis Request'),
+        ("query", "Data Query"),
+        ("action", "Action Request"),
+        ("help", "Help Request"),
+        ("feedback", "Feedback"),
+        ("navigation", "Navigation"),
+        ("generation", "Content Generation"),
+        ("analysis", "Analysis Request"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -138,7 +144,7 @@ class ChatIntent(models.Model):
     is_active = models.BooleanField(default=True)
 
     class Meta:
-        db_table = 'ai_chat_intents'
+        db_table = "ai_chat_intents"
 
     def __str__(self):
         return self.name
@@ -148,24 +154,26 @@ class QuickAction(models.Model):
     """Quick actions suggested by the AI"""
 
     PRIORITY_LEVELS = [
-        ('low', 'Low'),
-        ('medium', 'Medium'),
-        ('high', 'High'),
-        ('urgent', 'Urgent'),
+        ("low", "Low"),
+        ("medium", "Medium"),
+        ("high", "High"),
+        ("urgent", "Urgent"),
     ]
 
     ACTION_TYPES = [
-        ('call', 'Make Call'),
-        ('email', 'Send Email'),
-        ('task', 'Create Task'),
-        ('meeting', 'Schedule Meeting'),
-        ('update', 'Update Record'),
-        ('follow_up', 'Follow Up'),
-        ('review', 'Review Deal'),
+        ("call", "Make Call"),
+        ("email", "Send Email"),
+        ("task", "Create Task"),
+        ("meeting", "Schedule Meeting"),
+        ("update", "Update Record"),
+        ("follow_up", "Follow Up"),
+        ("review", "Review Deal"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='ai_quick_actions')
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="ai_quick_actions"
+    )
 
     action_type = models.CharField(max_length=50, choices=ACTION_TYPES)
     title = models.CharField(max_length=200)
@@ -175,7 +183,9 @@ class QuickAction(models.Model):
     entity_type = models.CharField(max_length=50)  # contact, opportunity, lead
     entity_id = models.UUIDField()
 
-    priority = models.CharField(max_length=20, choices=PRIORITY_LEVELS, default='medium')
+    priority = models.CharField(
+        max_length=20, choices=PRIORITY_LEVELS, default="medium"
+    )
 
     # Reasoning
     reason = models.TextField()
@@ -193,8 +203,8 @@ class QuickAction(models.Model):
     expires_at = models.DateTimeField(blank=True)
 
     class Meta:
-        db_table = 'ai_quick_actions'
-        ordering = ['-priority', '-created_at']
+        db_table = "ai_quick_actions"
+        ordering = ["-priority", "-created_at"]
 
     def __str__(self):
         return f"{self.get_action_type_display()}: {self.title}"
@@ -204,23 +214,25 @@ class PredictiveDealIntelligence(models.Model):
     """ML-powered deal predictions and risk assessment"""
 
     RISK_LEVELS = [
-        ('low', 'Low Risk'),
-        ('medium', 'Medium Risk'),
-        ('high', 'High Risk'),
-        ('critical', 'Critical Risk'),
+        ("low", "Low Risk"),
+        ("medium", "Medium Risk"),
+        ("high", "High Risk"),
+        ("critical", "Critical Risk"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     opportunity = models.ForeignKey(
-        'opportunity_management.Opportunity',
+        "opportunity_management.Opportunity",
         on_delete=models.CASCADE,
-        related_name='predictive_intelligence'
+        related_name="predictive_intelligence",
     )
 
     # Win probability
     win_probability = models.DecimalField(max_digits=5, decimal_places=2)
-    probability_trend = models.CharField(max_length=20)  # increasing, decreasing, stable
+    probability_trend = models.CharField(
+        max_length=20
+    )  # increasing, decreasing, stable
     probability_factors = models.JSONField(default=dict)
 
     # Deal velocity
@@ -258,9 +270,9 @@ class PredictiveDealIntelligence(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'ai_predictive_deal_intelligence'
-        ordering = ['-analyzed_at']
-        get_latest_by = 'analyzed_at'
+        db_table = "ai_predictive_deal_intelligence"
+        ordering = ["-analyzed_at"]
+        get_latest_by = "analyzed_at"
 
     def __str__(self):
         return f"Intelligence for {self.opportunity}"
@@ -270,41 +282,39 @@ class SmartContent(models.Model):
     """AI-generated personalized content"""
 
     CONTENT_TYPES = [
-        ('email', 'Email'),
-        ('call_script', 'Call Script'),
-        ('objection_response', 'Objection Response'),
-        ('social_post', 'Social Media Post'),
-        ('linkedin_message', 'LinkedIn Message'),
-        ('proposal_section', 'Proposal Section'),
-        ('follow_up', 'Follow-up Message'),
-        ('sms', 'SMS Message'),
+        ("email", "Email"),
+        ("call_script", "Call Script"),
+        ("objection_response", "Objection Response"),
+        ("social_post", "Social Media Post"),
+        ("linkedin_message", "LinkedIn Message"),
+        ("proposal_section", "Proposal Section"),
+        ("follow_up", "Follow-up Message"),
+        ("sms", "SMS Message"),
     ]
 
     TONES = [
-        ('professional', 'Professional'),
-        ('friendly', 'Friendly'),
-        ('casual', 'Casual'),
-        ('formal', 'Formal'),
-        ('urgent', 'Urgent'),
-        ('enthusiastic', 'Enthusiastic'),
+        ("professional", "Professional"),
+        ("friendly", "Friendly"),
+        ("casual", "Casual"),
+        ("formal", "Formal"),
+        ("urgent", "Urgent"),
+        ("enthusiastic", "Enthusiastic"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='smart_content')
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="smart_content"
+    )
 
     content_type = models.CharField(max_length=50, choices=CONTENT_TYPES)
-    tone = models.CharField(max_length=30, choices=TONES, default='professional')
+    tone = models.CharField(max_length=30, choices=TONES, default="professional")
 
     # Context
     contact = models.ForeignKey(
-        'contact_management.Contact',
-        on_delete=models.SET_NULL,
-        blank=True
+        "contact_management.Contact", on_delete=models.SET_NULL, blank=True
     )
     opportunity = models.ForeignKey(
-        'opportunity_management.Opportunity',
-        on_delete=models.SET_NULL,
-        blank=True
+        "opportunity_management.Opportunity", on_delete=models.SET_NULL, blank=True
     )
 
     # Input
@@ -317,7 +327,9 @@ class SmartContent(models.Model):
     variations = models.JSONField(default=list)
 
     # Personalization
-    personalization_score = models.DecimalField(max_digits=5, decimal_places=2, default=0)
+    personalization_score = models.DecimalField(
+        max_digits=5, decimal_places=2, default=0
+    )
     personalization_elements = models.JSONField(default=list)
 
     # Usage
@@ -331,8 +343,8 @@ class SmartContent(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'ai_smart_content'
-        ordering = ['-created_at']
+        db_table = "ai_smart_content"
+        ordering = ["-created_at"]
 
     def __str__(self):
         return f"{self.get_content_type_display()}: {self.title or self.content[:50]}"

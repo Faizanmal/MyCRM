@@ -15,13 +15,19 @@ from .views import (
 )
 
 router = DefaultRouter()
-router.register(r'webhooks', WebhookViewSet, basename='webhook')
-router.register(r'webhook-deliveries', WebhookDeliveryViewSet, basename='webhook-delivery')
-router.register(r'integrations', ThirdPartyIntegrationViewSet, basename='integration')
-router.register(r'logs', IntegrationLogViewSet, basename='integration-log')
-router.register(r'endpoints', APIEndpointViewSet, basename='api-endpoint')
+router.register(r"webhooks", WebhookViewSet, basename="webhook")
+router.register(
+    r"webhook-deliveries", WebhookDeliveryViewSet, basename="webhook-delivery"
+)
+router.register(r"integrations", ThirdPartyIntegrationViewSet, basename="integration")
+router.register(r"logs", IntegrationLogViewSet, basename="integration-log")
+router.register(r"endpoints", APIEndpointViewSet, basename="api-endpoint")
 
 urlpatterns = [
-    path('webhooks/inbound/<uuid:endpoint_id>/', InboundWebhookReceiverView.as_view(), name='inbound-webhook-receiver'),
-    path('', include(router.urls)),
+    path(
+        "webhooks/inbound/<uuid:endpoint_id>/",
+        InboundWebhookReceiverView.as_view(),
+        name="inbound-webhook-receiver",
+    ),
+    path("", include(router.urls)),
 ]

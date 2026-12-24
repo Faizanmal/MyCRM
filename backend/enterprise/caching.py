@@ -38,11 +38,12 @@ from redis.exceptions import RedisError
 
 logger = logging.getLogger(__name__)
 
-T = TypeVar('T')
+T = TypeVar("T")
 
 
 class CacheStatus(Enum):
     """Cache operation status."""
+
     HIT = "hit"
     MISS = "miss"
     ERROR = "error"
@@ -53,6 +54,7 @@ class CacheStatus(Enum):
 @dataclass
 class CacheEntry(Generic[T]):
     """Represents a cache entry with metadata."""
+
     value: T
     created_at: float
     expires_at: float | None = None
@@ -67,6 +69,7 @@ class CacheEntry(Generic[T]):
 @dataclass
 class CacheStats:
     """Cache statistics."""
+
     hits: int = 0
     misses: int = 0
     errors: int = 0
@@ -181,7 +184,7 @@ class InMemoryCache(CacheBackend):
                 value=value,
                 created_at=time.time(),
                 expires_at=expires_at,
-                size_bytes=len(pickle.dumps(value))
+                size_bytes=len(pickle.dumps(value)),
             )
 
             self._cache[key] = entry
@@ -227,7 +230,9 @@ class InMemoryCache(CacheBackend):
         self._response_times.append(elapsed)
         if len(self._response_times) > 1000:
             self._response_times = self._response_times[-1000:]
-        self._stats.avg_response_time_ms = sum(self._response_times) / len(self._response_times)
+        self._stats.avg_response_time_ms = sum(self._response_times) / len(
+            self._response_times
+        )
 
 
 class RedisCache(CacheBackend):
@@ -238,17 +243,17 @@ class RedisCache(CacheBackend):
 
     def __init__(
         self,
-        host: str = 'localhost',
+        host: str = "localhost",
         port: int = 6379,
         db: int = 0,
         password: str | None = None,
         cluster_mode: bool = False,
         cluster_nodes: list[dict] | None = None,
-        prefix: str = 'mycrm:cache:',
+        prefix: str = "mycrm:cache:",
         default_ttl: int = 3600,
         compression_threshold: int = 1024,
         socket_timeout: float = 5.0,
-        retry_on_timeout: bool = True
+        retry_on_timeout: bool = True,
     ):
         self.prefix = prefix
         self.default_ttl = default_ttl
@@ -263,7 +268,7 @@ class RedisCache(CacheBackend):
                 password=password,
                 decode_responses=False,
                 socket_timeout=socket_timeout,
-                retry_on_timeout=retry_on_timeout
+                retry_on_timeout=retry_on_timeout,
             )
         else:
             self.client = redis.Redis(
@@ -273,7 +278,7 @@ class RedisCache(CacheBackend):
                 password=password,
                 decode_responses=False,
                 socket_timeout=socket_timeout,
-                retry_on_timeout=retry_on_timeout
+                retry_on_timeout=retry_on_timeout,
             )
 
     def _make_key(self, key: str) -> str:
@@ -288,9 +293,9 @@ class RedisCache(CacheBackend):
             compressed = zlib.compress(data)
             # Only use compression if it actually reduces size
             if len(compressed) < len(data):
-                return b'C' + compressed
+                return b"C" + compressed
 
-        return b'U' + data
+        return b"U" + data
 
     def _deserialize(self, data: bytes) -> Any:
         """Deserialize value with decompression support."""
@@ -300,7 +305,7 @@ class RedisCache(CacheBackend):
         flag = data[0:1]
         payload = data[1:]
 
-        if flag == b'C':
+        if flag == b"C":
             payload = zlib.decompress(payload)
 
         return pickle.loads(payload)
@@ -388,7 +393,7 @@ class RedisCache(CacheBackend):
     def clear(self) -> bool:
         """Clear all cache entries with prefix."""
         try:
-            return self.delete_pattern('*') >= 0
+            return self.delete_pattern("*") >= 0
         except RedisError as e:
             logger.error(f"Redis CLEAR error: {e}")
             return False
@@ -397,8 +402,8 @@ class RedisCache(CacheBackend):
         """Get cache statistics."""
         try:
             info = self.client.info()
-            self._stats.keys_count = info.get('db0', {}).get('keys', 0)
-            self._stats.cache_size_bytes = info.get('used_memory', 0)
+            self._stats.keys_count = info.get("db0", {}).get("keys", 0)
+            self._stats.cache_size_bytes = info.get("used_memory", 0)
         except RedisError:
             pass
         return self._stats
@@ -409,7 +414,9 @@ class RedisCache(CacheBackend):
         self._response_times.append(elapsed)
         if len(self._response_times) > 1000:
             self._response_times = self._response_times[-1000:]
-        self._stats.avg_response_time_ms = sum(self._response_times) / len(self._response_times)
+        self._stats.avg_response_time_ms = sum(self._response_times) / len(
+            self._response_times
+        )
 
 
 class MultiTierCache:
@@ -423,7 +430,7 @@ class MultiTierCache:
         l1_cache: InMemoryCache | None = None,
         l2_cache: RedisCache | None = None,
         l1_ttl: int = 60,
-        l2_ttl: int = 3600
+        l2_ttl: int = 3600,
     ):
         self.l1 = l1_cache or InMemoryCache(default_ttl=l1_ttl)
         self.l2 = l2_cache
@@ -487,9 +494,9 @@ class MultiTierCache:
 
     def get_stats(self) -> dict[str, CacheStats]:
         """Get statistics for all tiers."""
-        stats = {'l1': self.l1.get_stats()}
+        stats = {"l1": self.l1.get_stats()}
         if self.l2:
-            stats['l2'] = self.l2.get_stats()
+            stats["l2"] = self.l2.get_stats()
         return stats
 
 
@@ -503,7 +510,7 @@ class CacheStampedeProtection:
         self,
         cache: RedisCache | MultiTierCache,
         lock_timeout: int = 30,
-        beta: float = 1.0
+        beta: float = 1.0,
     ):
         self.cache = cache
         self.lock_timeout = lock_timeout
@@ -515,7 +522,7 @@ class CacheStampedeProtection:
         key: str,
         compute_fn: Callable[[], T],
         ttl: int = 3600,
-        recompute_window: int = 60
+        recompute_window: int = 60,
     ) -> T:
         """
         Get value from cache or compute with stampede protection.
@@ -531,7 +538,11 @@ class CacheStampedeProtection:
             # XFetch: Probabilistic early recomputation
             if expires_at:
                 time_left = expires_at - time.time()
-                delta = self.beta * recompute_window * (secrets.randbelow(1_000_000) / 1_000_000)
+                delta = (
+                    self.beta
+                    * recompute_window
+                    * (secrets.randbelow(1_000_000) / 1_000_000)
+                )
 
                 # Early recompute if within window
                 if time_left < delta:
@@ -570,7 +581,7 @@ class CacheStampedeProtection:
             meta = self.cache.get(meta_key)
 
         if value is not None and meta:
-            return (value, meta.get('created_at'), meta.get('expires_at'))
+            return (value, meta.get("created_at"), meta.get("expires_at"))
 
         return None
 
@@ -578,10 +589,7 @@ class CacheStampedeProtection:
         """Set value with metadata."""
         meta_key = f"{key}:meta"
         now = time.time()
-        meta = {
-            'created_at': now,
-            'expires_at': now + ttl
-        }
+        meta = {"created_at": now, "expires_at": now + ttl}
 
         if isinstance(self.cache, MultiTierCache):
             self.cache.set(key, value, ttl)
@@ -618,7 +626,7 @@ class CircuitBreaker:
         self,
         failure_threshold: int = 5,
         recovery_timeout: int = 30,
-        half_open_max_calls: int = 3
+        half_open_max_calls: int = 3,
     ):
         self.failure_threshold = failure_threshold
         self.recovery_timeout = recovery_timeout
@@ -626,7 +634,7 @@ class CircuitBreaker:
 
         self._failure_count = 0
         self._last_failure_time: float | None = None
-        self._state = 'closed'  # closed, open, half-open
+        self._state = "closed"  # closed, open, half-open
         self._half_open_calls = 0
         self._lock = threading.Lock()
 
@@ -634,9 +642,9 @@ class CircuitBreaker:
     def state(self) -> str:
         """Get current circuit state."""
         with self._lock:
-            if self._state == 'open':
+            if self._state == "open":
                 if time.time() - self._last_failure_time > self.recovery_timeout:
-                    self._state = 'half-open'
+                    self._state = "half-open"
                     self._half_open_calls = 0
             return self._state
 
@@ -644,7 +652,7 @@ class CircuitBreaker:
         """Execute function with circuit breaker protection."""
         state = self.state
 
-        if state == 'open':
+        if state == "open":
             if fallback:
                 return fallback()
             raise CircuitBreakerError("Circuit breaker is open")
@@ -662,10 +670,10 @@ class CircuitBreaker:
     def _on_success(self):
         """Handle successful call."""
         with self._lock:
-            if self._state == 'half-open':
+            if self._state == "half-open":
                 self._half_open_calls += 1
                 if self._half_open_calls >= self.half_open_max_calls:
-                    self._state = 'closed'
+                    self._state = "closed"
                     self._failure_count = 0
 
     def _on_failure(self):
@@ -674,12 +682,16 @@ class CircuitBreaker:
             self._failure_count += 1
             self._last_failure_time = time.time()
 
-            if self._state == 'half-open' or self._failure_count >= self.failure_threshold:
-                self._state = 'open'
+            if (
+                self._state == "half-open"
+                or self._failure_count >= self.failure_threshold
+            ):
+                self._state = "open"
 
 
 class CircuitBreakerError(Exception):
     """Exception raised when circuit breaker is open."""
+
     pass
 
 
@@ -688,7 +700,7 @@ class CacheManager:
     High-level cache manager with enterprise features.
     """
 
-    _instance: Optional['CacheManager'] = None
+    _instance: Optional["CacheManager"] = None
     _lock = threading.Lock()
 
     def __new__(cls, *args, **kwargs):
@@ -704,9 +716,9 @@ class CacheManager:
         l1_max_size: int = 10000,
         l1_ttl: int = 60,
         l2_ttl: int = 3600,
-        enable_circuit_breaker: bool = True
+        enable_circuit_breaker: bool = True,
     ):
-        if hasattr(self, '_initialized'):
+        if hasattr(self, "_initialized"):
             return
 
         self._initialized = True
@@ -719,27 +731,23 @@ class CacheManager:
         if redis_url:
             # Parse Redis URL
             import urllib.parse
+
             parsed = urllib.parse.urlparse(redis_url)
             self.l2_cache = RedisCache(
-                host=parsed.hostname or 'localhost',
+                host=parsed.hostname or "localhost",
                 port=parsed.port or 6379,
-                db=int(parsed.path.lstrip('/') or 0),
+                db=int(parsed.path.lstrip("/") or 0),
                 password=parsed.password,
-                default_ttl=l2_ttl
+                default_ttl=l2_ttl,
             )
         elif redis_cluster_nodes:
             self.l2_cache = RedisCache(
-                cluster_mode=True,
-                cluster_nodes=redis_cluster_nodes,
-                default_ttl=l2_ttl
+                cluster_mode=True, cluster_nodes=redis_cluster_nodes, default_ttl=l2_ttl
             )
 
         # Initialize multi-tier cache
         self.cache = MultiTierCache(
-            l1_cache=self.l1_cache,
-            l2_cache=self.l2_cache,
-            l1_ttl=l1_ttl,
-            l2_ttl=l2_ttl
+            l1_cache=self.l1_cache, l2_cache=self.l2_cache, l1_ttl=l1_ttl, l2_ttl=l2_ttl
         )
 
         # Initialize stampede protection
@@ -759,8 +767,7 @@ class CacheManager:
         """Get value from cache."""
         if self.circuit_breaker:
             return self.circuit_breaker.call(
-                lambda: self.cache.get(key),
-                fallback=lambda: None
+                lambda: self.cache.get(key), fallback=lambda: None
             )
         return self.cache.get(key)
 
@@ -768,8 +775,7 @@ class CacheManager:
         """Set value in cache."""
         if self.circuit_breaker:
             return self.circuit_breaker.call(
-                lambda: self.cache.set(key, value, ttl),
-                fallback=lambda: False
+                lambda: self.cache.set(key, value, ttl), fallback=lambda: False
             )
         return self.cache.set(key, value, ttl)
 
@@ -778,10 +784,7 @@ class CacheManager:
         return self.cache.delete(key)
 
     def get_or_compute(
-        self,
-        key: str,
-        compute_fn: Callable[[], T],
-        ttl: int = 3600
+        self, key: str, compute_fn: Callable[[], T], ttl: int = 3600
     ) -> T:
         """Get from cache or compute with stampede protection."""
         return self.stampede_protection.get_or_compute(key, compute_fn, ttl)
@@ -798,29 +801,29 @@ class CacheManager:
         cache_stats = self.cache.get_stats()
 
         return {
-            'tiers': {
+            "tiers": {
                 tier: {
-                    'hits': stats.hits,
-                    'misses': stats.misses,
-                    'hit_rate': stats.hit_rate,
-                    'errors': stats.errors,
-                    'evictions': stats.evictions,
-                    'keys_count': stats.keys_count,
-                    'avg_response_time_ms': stats.avg_response_time_ms
+                    "hits": stats.hits,
+                    "misses": stats.misses,
+                    "hit_rate": stats.hit_rate,
+                    "errors": stats.errors,
+                    "evictions": stats.evictions,
+                    "keys_count": stats.keys_count,
+                    "avg_response_time_ms": stats.avg_response_time_ms,
                 }
                 for tier, stats in cache_stats.items()
             },
-            'circuit_breaker': {
-                'state': self.circuit_breaker.state if self.circuit_breaker else 'disabled'
+            "circuit_breaker": {
+                "state": (
+                    self.circuit_breaker.state if self.circuit_breaker else "disabled"
+                )
             },
-            'uptime_seconds': time.time() - self._start_time
+            "uptime_seconds": time.time() - self._start_time,
         }
 
 
 def cached(
-    key_prefix: str,
-    ttl: int = 3600,
-    key_builder: Callable[..., str] | None = None
+    key_prefix: str, ttl: int = 3600, key_builder: Callable[..., str] | None = None
 ):
     """
     Decorator for caching function results.
@@ -834,6 +837,7 @@ def cached(
         def search(query: str, page: int = 1) -> list:
             return perform_search(query, page)
     """
+
     def decorator(func: Callable[..., T]) -> Callable[..., T]:
         @wraps(func)
         def wrapper(*args, **kwargs) -> T:
@@ -844,7 +848,7 @@ def cached(
                 # Default key builder from args
                 key_parts = [str(arg) for arg in args]
                 key_parts.extend(f"{k}={v}" for k, v in sorted(kwargs.items()))
-                key_suffix = hashlib.sha256(':'.join(key_parts).encode()).hexdigest()
+                key_suffix = hashlib.sha256(":".join(key_parts).encode()).hexdigest()
 
             cache_key = f"{key_prefix}:{key_suffix}"
 
@@ -853,12 +857,11 @@ def cached(
 
             # Try to get from cache or compute
             return cache_manager.get_or_compute(
-                cache_key,
-                lambda: func(*args, **kwargs),
-                ttl=ttl
+                cache_key, lambda: func(*args, **kwargs), ttl=ttl
             )
 
         return wrapper
+
     return decorator
 
 
@@ -872,6 +875,7 @@ def cache_invalidate(patterns: list[str]):
             # Update user
             pass
     """
+
     def decorator(func: Callable[..., T]) -> Callable[..., T]:
         @wraps(func)
         def wrapper(*args, **kwargs) -> T:
@@ -885,6 +889,7 @@ def cache_invalidate(patterns: list[str]):
             return result
 
         return wrapper
+
     return decorator
 
 
@@ -909,13 +914,13 @@ class DjangoCacheBackend:
 
     def __init__(self, server: str, params: dict):
         self._cache = CacheManager(
-            redis_url=params.get('REDIS_URL'),
-            l1_max_size=params.get('L1_MAX_SIZE', 10000),
-            l1_ttl=params.get('L1_TTL', 60),
-            l2_ttl=params.get('L2_TTL', 3600)
+            redis_url=params.get("REDIS_URL"),
+            l1_max_size=params.get("L1_MAX_SIZE", 10000),
+            l1_ttl=params.get("L1_TTL", 60),
+            l2_ttl=params.get("L2_TTL", 3600),
         )
-        self.key_prefix = params.get('KEY_PREFIX', '')
-        self.default_timeout = params.get('TIMEOUT', 300)
+        self.key_prefix = params.get("KEY_PREFIX", "")
+        self.default_timeout = params.get("TIMEOUT", 300)
 
     def make_key(self, key: str, version: int | None = None) -> str:
         """Make cache key with prefix and version."""
@@ -973,7 +978,7 @@ class CachedModelMixin:
     """
 
     CACHE_TTL: int = 300
-    CACHE_KEY_PREFIX: str = 'model'
+    CACHE_KEY_PREFIX: str = "model"
 
     @classmethod
     def get_cache_key(cls, pk) -> str:

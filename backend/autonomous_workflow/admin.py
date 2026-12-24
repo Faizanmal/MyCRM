@@ -4,7 +4,7 @@ from django.contrib import admin
 
 # Auto-register models via app.get_models()
 
-app = apps.get_app_config('autonomous_workflow')
+app = apps.get_app_config("autonomous_workflow")
 for model in app.get_models():
     try:
         admin.site.register(model)

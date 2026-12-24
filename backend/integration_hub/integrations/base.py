@@ -43,46 +43,42 @@ class BaseIntegrationClient(ABC):
         endpoint: str,
         data: dict = None,
         params: dict = None,
-        headers: dict = None
+        headers: dict = None,
     ) -> requests.Response:
         """Make HTTP request to API"""
         url = f"{self.base_url}/{endpoint.lstrip('/')}"
 
         request_headers = {
-            'Authorization': f'Bearer {self.access_token}',
-            'Content-Type': 'application/json'
+            "Authorization": f"Bearer {self.access_token}",
+            "Content-Type": "application/json",
         }
         if headers:
             request_headers.update(headers)
 
         response = requests.request(
-            method=method,
-            url=url,
-            json=data,
-            params=params,
-            headers=request_headers
+            method=method, url=url, json=data, params=params, headers=request_headers
         )
         response.raise_for_status()
         return response
 
     def get(self, endpoint: str, params: dict = None) -> dict:
         """GET request"""
-        response = self._make_request('GET', endpoint, params=params)
+        response = self._make_request("GET", endpoint, params=params)
         return response.json()
 
     def post(self, endpoint: str, data: dict = None) -> dict:
         """POST request"""
-        response = self._make_request('POST', endpoint, data=data)
+        response = self._make_request("POST", endpoint, data=data)
         return response.json()
 
     def put(self, endpoint: str, data: dict = None) -> dict:
         """PUT request"""
-        response = self._make_request('PUT', endpoint, data=data)
+        response = self._make_request("PUT", endpoint, data=data)
         return response.json()
 
     def delete(self, endpoint: str) -> dict:
         """DELETE request"""
-        response = self._make_request('DELETE', endpoint)
+        response = self._make_request("DELETE", endpoint)
         return response.json() if response.content else {}
 
     # Common CRM operations

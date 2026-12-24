@@ -32,17 +32,20 @@ logger = logging.getLogger(__name__)
 # Model Registry
 # =====================
 
+
 class ModelStage(Enum):
     """Model lifecycle stages"""
-    DEVELOPMENT = 'development'
-    STAGING = 'staging'
-    PRODUCTION = 'production'
-    ARCHIVED = 'archived'
+
+    DEVELOPMENT = "development"
+    STAGING = "staging"
+    PRODUCTION = "production"
+    ARCHIVED = "archived"
 
 
 @dataclass
 class ModelVersion:
     """Model version metadata"""
+
     model_name: str
     version: str
     stage: ModelStage
@@ -67,21 +70,21 @@ class ModelVersion:
 
     # Tags and metadata
     tags: dict[str, str] = field(default_factory=dict)
-    description: str = ''
+    description: str = ""
 
     def to_dict(self) -> dict:
         return {
-            'model_name': self.model_name,
-            'version': self.version,
-            'stage': self.stage.value,
-            'created_at': self.created_at.isoformat(),
-            'created_by': self.created_by,
-            'artifact_path': self.artifact_path,
-            'artifact_hash': self.artifact_hash,
-            'training_metrics': self.training_metrics,
-            'validation_metrics': self.validation_metrics,
-            'tags': self.tags,
-            'description': self.description
+            "model_name": self.model_name,
+            "version": self.version,
+            "stage": self.stage.value,
+            "created_at": self.created_at.isoformat(),
+            "created_by": self.created_by,
+            "artifact_path": self.artifact_path,
+            "artifact_hash": self.artifact_hash,
+            "training_metrics": self.training_metrics,
+            "validation_metrics": self.validation_metrics,
+            "tags": self.tags,
+            "description": self.description,
         }
 
 
@@ -113,8 +116,8 @@ class ModelRegistry:
             return
 
         self._models: dict[str, dict[str, ModelVersion]] = {}
-        self._storage_path = os.getenv('MODEL_STORAGE_PATH', '/app/models')
-        self._use_mlflow = os.getenv('MLFLOW_ENABLED', 'false').lower() == 'true'
+        self._storage_path = os.getenv("MODEL_STORAGE_PATH", "/app/models")
+        self._use_mlflow = os.getenv("MLFLOW_ENABLED", "false").lower() == "true"
         self._initialized = True
 
         if self._use_mlflow:
@@ -128,8 +131,10 @@ class ModelRegistry:
         try:
             import mlflow
 
-            mlflow.set_tracking_uri(os.getenv('MLFLOW_TRACKING_URI', 'http://localhost:5000'))
-            mlflow.set_experiment(os.getenv('MLFLOW_EXPERIMENT', 'mycrm-models'))
+            mlflow.set_tracking_uri(
+                os.getenv("MLFLOW_TRACKING_URI", "http://localhost:5000")
+            )
+            mlflow.set_experiment(os.getenv("MLFLOW_EXPERIMENT", "mycrm-models"))
 
             self._mlflow = mlflow
             logger.info("MLflow integration initialized")
@@ -139,22 +144,22 @@ class ModelRegistry:
 
     def _load_registry(self):
         """Load registry from cache"""
-        registry_data = cache.get('model_registry', {})
+        registry_data = cache.get("model_registry", {})
         for model_name, versions in registry_data.items():
             self._models[model_name] = {}
             for version_str, data in versions.items():
                 self._models[model_name][version_str] = ModelVersion(
-                    model_name=data['model_name'],
-                    version=data['version'],
-                    stage=ModelStage(data['stage']),
-                    created_at=datetime.fromisoformat(data['created_at']),
-                    created_by=data['created_by'],
-                    artifact_path=data['artifact_path'],
-                    artifact_hash=data['artifact_hash'],
-                    training_metrics=data.get('training_metrics', {}),
-                    validation_metrics=data.get('validation_metrics', {}),
-                    tags=data.get('tags', {}),
-                    description=data.get('description', '')
+                    model_name=data["model_name"],
+                    version=data["version"],
+                    stage=ModelStage(data["stage"]),
+                    created_at=datetime.fromisoformat(data["created_at"]),
+                    created_by=data["created_by"],
+                    artifact_path=data["artifact_path"],
+                    artifact_hash=data["artifact_hash"],
+                    training_metrics=data.get("training_metrics", {}),
+                    validation_metrics=data.get("validation_metrics", {}),
+                    tags=data.get("tags", {}),
+                    description=data.get("description", ""),
                 )
 
     def _save_registry(self):
@@ -165,7 +170,7 @@ class ModelRegistry:
             for version_str, model_version in versions.items():
                 registry_data[model_name][version_str] = model_version.to_dict()
 
-        cache.set('model_registry', registry_data, 86400 * 365)  # 1 year
+        cache.set("model_registry", registry_data, 86400 * 365)  # 1 year
 
     def register_model(
         self,
@@ -174,8 +179,8 @@ class ModelRegistry:
         training_metrics: dict[str, float],
         training_params: dict[str, Any],
         created_by: str,
-        description: str = '',
-        tags: dict[str, str] | None = None
+        description: str = "",
+        tags: dict[str, str] | None = None,
     ) -> ModelVersion:
         """
         Register a new model version
@@ -201,18 +206,19 @@ class ModelRegistry:
         artifact_path = os.path.join(self._storage_path, model_name, version)
         os.makedirs(artifact_path, exist_ok=True)
 
-        artifact_file = os.path.join(artifact_path, 'model.pkl')
+        artifact_file = os.path.join(artifact_path, "model.pkl")
 
         # Use joblib for scikit-learn models
         try:
             import joblib
+
             joblib.dump(model_artifact, artifact_file)
         except ImportError:
-            with open(artifact_file, 'wb') as f:
+            with open(artifact_file, "wb") as f:
                 pickle.dump(model_artifact, f)
 
         # Calculate hash
-        with open(artifact_file, 'rb') as f:
+        with open(artifact_file, "rb") as f:
             artifact_hash = hashlib.sha256(f.read()).hexdigest()
 
         # Create model version
@@ -227,7 +233,7 @@ class ModelRegistry:
             training_metrics=training_metrics,
             training_params=training_params,
             tags=tags or {},
-            description=description
+            description=description,
         )
 
         # Store in registry
@@ -248,8 +254,12 @@ class ModelRegistry:
         logger.info(f"Registered model {model_name} version {version}")
         return model_version
 
-    def get_model(self, model_name: str, version: str | None = None,
-                  stage: ModelStage | None = None) -> Any | None:
+    def get_model(
+        self,
+        model_name: str,
+        version: str | None = None,
+        stage: ModelStage | None = None,
+    ) -> Any | None:
         """
         Get a model artifact
 
@@ -267,7 +277,9 @@ class ModelRegistry:
             # Get latest version at stage
             versions = self._models.get(model_name, {})
             matching = [v for v in versions.values() if v.stage == stage]
-            model_version = max(matching, key=lambda x: x.created_at) if matching else None
+            model_version = (
+                max(matching, key=lambda x: x.created_at) if matching else None
+            )
         else:
             # Get production model, or latest
             model_version = self.get_production_model(model_name)
@@ -278,10 +290,13 @@ class ModelRegistry:
         # Load artifact
         try:
             import joblib
+
             return joblib.load(model_version.artifact_path)
         except ImportError:
-            with open(model_version.artifact_path, 'rb') as f:
-                return pickle.load(f)
+            with open(model_version.artifact_path, "rb") as f:
+                return pickle.load(
+                    f
+                )  # noqa: S301 - artifacts are stored in the trusted model registry
 
     def get_production_model(self, model_name: str) -> ModelVersion | None:
         """Get the production version of a model"""
@@ -289,8 +304,13 @@ class ModelRegistry:
         production = [v for v in versions.values() if v.stage == ModelStage.PRODUCTION]
         return production[0] if production else None
 
-    def transition_stage(self, model_name: str, version: str,
-                        target_stage: ModelStage, archive_existing: bool = True):
+    def transition_stage(
+        self,
+        model_name: str,
+        version: str,
+        target_stage: ModelStage,
+        archive_existing: bool = True,
+    ):
         """
         Transition a model to a new stage
 
@@ -315,7 +335,9 @@ class ModelRegistry:
         model_version.stage = target_stage
         self._save_registry()
 
-        logger.info(f"Transitioned model {model_name} {version} to {target_stage.value}")
+        logger.info(
+            f"Transitioned model {model_name} {version} to {target_stage.value}"
+        )
 
     def list_models(self) -> list[str]:
         """List all registered models"""
@@ -325,8 +347,7 @@ class ModelRegistry:
         """List all versions of a model"""
         return list(self._models.get(model_name, {}).values())
 
-    def compare_models(self, model_name: str, version_a: str,
-                       version_b: str) -> dict:
+    def compare_models(self, model_name: str, version_a: str, version_b: str) -> dict:
         """Compare two model versions"""
         va = self._models.get(model_name, {}).get(version_a)
         vb = self._models.get(model_name, {}).get(version_b)
@@ -335,21 +356,24 @@ class ModelRegistry:
             raise ValueError("One or both versions not found")
 
         return {
-            'version_a': version_a,
-            'version_b': version_b,
-            'metrics_comparison': {
+            "version_a": version_a,
+            "version_b": version_b,
+            "metrics_comparison": {
                 metric: {
-                    'a': va.training_metrics.get(metric),
-                    'b': vb.training_metrics.get(metric),
-                    'diff': (vb.training_metrics.get(metric, 0) -
-                            va.training_metrics.get(metric, 0))
+                    "a": va.training_metrics.get(metric),
+                    "b": vb.training_metrics.get(metric),
+                    "diff": (
+                        vb.training_metrics.get(metric, 0)
+                        - va.training_metrics.get(metric, 0)
+                    ),
                 }
-                for metric in set(va.training_metrics.keys()) | set(vb.training_metrics.keys())
+                for metric in set(va.training_metrics.keys())
+                | set(vb.training_metrics.keys())
             },
-            'created_at_comparison': {
-                'a': va.created_at.isoformat(),
-                'b': vb.created_at.isoformat()
-            }
+            "created_at_comparison": {
+                "a": va.created_at.isoformat(),
+                "b": vb.created_at.isoformat(),
+            },
         }
 
 
@@ -357,9 +381,11 @@ class ModelRegistry:
 # Feature Store
 # =====================
 
+
 @dataclass
 class FeatureDefinition:
     """Definition of a feature"""
+
     name: str
     data_type: str  # 'float', 'int', 'string', 'array'
     description: str
@@ -388,76 +414,77 @@ class FeatureStore:
     # Pre-defined features for CRM
     FEATURE_DEFINITIONS = {
         # Contact features
-        'contact_days_since_creation': FeatureDefinition(
-            name='contact_days_since_creation',
-            data_type='int',
-            description='Days since contact was created',
-            entity='contact'
+        "contact_days_since_creation": FeatureDefinition(
+            name="contact_days_since_creation",
+            data_type="int",
+            description="Days since contact was created",
+            entity="contact",
         ),
-        'contact_days_since_last_interaction': FeatureDefinition(
-            name='contact_days_since_last_interaction',
-            data_type='int',
-            description='Days since last interaction with contact',
-            entity='contact'
+        "contact_days_since_last_interaction": FeatureDefinition(
+            name="contact_days_since_last_interaction",
+            data_type="int",
+            description="Days since last interaction with contact",
+            entity="contact",
         ),
-        'contact_total_opportunities': FeatureDefinition(
-            name='contact_total_opportunities',
-            data_type='int',
-            description='Total number of opportunities',
-            entity='contact'
+        "contact_total_opportunities": FeatureDefinition(
+            name="contact_total_opportunities",
+            data_type="int",
+            description="Total number of opportunities",
+            entity="contact",
         ),
-        'contact_won_opportunities': FeatureDefinition(
-            name='contact_won_opportunities',
-            data_type='int',
-            description='Number of won opportunities',
-            entity='contact'
+        "contact_won_opportunities": FeatureDefinition(
+            name="contact_won_opportunities",
+            data_type="int",
+            description="Number of won opportunities",
+            entity="contact",
         ),
-        'contact_total_revenue': FeatureDefinition(
-            name='contact_total_revenue',
-            data_type='float',
-            description='Total revenue from contact',
-            entity='contact'
+        "contact_total_revenue": FeatureDefinition(
+            name="contact_total_revenue",
+            data_type="float",
+            description="Total revenue from contact",
+            entity="contact",
         ),
-        'contact_engagement_score': FeatureDefinition(
-            name='contact_engagement_score',
-            data_type='float',
-            description='Computed engagement score',
-            entity='contact',
-            dependencies=['contact_days_since_last_interaction', 'contact_total_opportunities']
+        "contact_engagement_score": FeatureDefinition(
+            name="contact_engagement_score",
+            data_type="float",
+            description="Computed engagement score",
+            entity="contact",
+            dependencies=[
+                "contact_days_since_last_interaction",
+                "contact_total_opportunities",
+            ],
         ),
-
         # Lead features
-        'lead_score': FeatureDefinition(
-            name='lead_score',
-            data_type='float',
-            description='ML-computed lead score',
-            entity='lead'
+        "lead_score": FeatureDefinition(
+            name="lead_score",
+            data_type="float",
+            description="ML-computed lead score",
+            entity="lead",
         ),
-        'lead_source_category': FeatureDefinition(
-            name='lead_source_category',
-            data_type='string',
-            description='Categorized lead source',
-            entity='lead'
+        "lead_source_category": FeatureDefinition(
+            name="lead_source_category",
+            data_type="string",
+            description="Categorized lead source",
+            entity="lead",
         ),
-        'lead_response_time_hours': FeatureDefinition(
-            name='lead_response_time_hours',
-            data_type='float',
-            description='Hours to first response',
-            entity='lead'
+        "lead_response_time_hours": FeatureDefinition(
+            name="lead_response_time_hours",
+            data_type="float",
+            description="Hours to first response",
+            entity="lead",
         ),
-
         # Opportunity features
-        'opportunity_days_in_stage': FeatureDefinition(
-            name='opportunity_days_in_stage',
-            data_type='int',
-            description='Days in current stage',
-            entity='opportunity'
+        "opportunity_days_in_stage": FeatureDefinition(
+            name="opportunity_days_in_stage",
+            data_type="int",
+            description="Days in current stage",
+            entity="opportunity",
         ),
-        'opportunity_win_probability': FeatureDefinition(
-            name='opportunity_win_probability',
-            data_type='float',
-            description='ML-predicted win probability',
-            entity='opportunity'
+        "opportunity_win_probability": FeatureDefinition(
+            name="opportunity_win_probability",
+            data_type="float",
+            description="ML-predicted win probability",
+            entity="opportunity",
         ),
     }
 
@@ -473,8 +500,8 @@ class FeatureStore:
         if self._initialized:
             return
 
-        self._feature_cache_prefix = 'feature:'
-        self._use_feast = os.getenv('FEAST_ENABLED', 'false').lower() == 'true'
+        self._feature_cache_prefix = "feature:"
+        self._use_feast = os.getenv("FEAST_ENABLED", "false").lower() == "true"
         self._initialized = True
 
         if self._use_feast:
@@ -485,14 +512,15 @@ class FeatureStore:
         try:
             from feast import FeatureStore as FeastStore
 
-            self._feast = FeastStore(repo_path=os.getenv('FEAST_REPO_PATH', '.'))
+            self._feast = FeastStore(repo_path=os.getenv("FEAST_REPO_PATH", "."))
             logger.info("Feast feature store initialized")
         except ImportError:
             logger.warning("feast not installed")
             self._use_feast = False
 
-    def get_online_features(self, entity: str, entity_id: int | str,
-                           feature_names: list[str]) -> dict[str, Any]:
+    def get_online_features(
+        self, entity: str, entity_id: int | str, feature_names: list[str]
+    ) -> dict[str, Any]:
         """
         Get features for online serving (low latency)
 
@@ -507,7 +535,9 @@ class FeatureStore:
         features = {}
 
         for feature_name in feature_names:
-            cache_key = f"{self._feature_cache_prefix}{entity}:{entity_id}:{feature_name}"
+            cache_key = (
+                f"{self._feature_cache_prefix}{entity}:{entity_id}:{feature_name}"
+            )
             value = cache.get(cache_key)
 
             if value is not None:
@@ -524,8 +554,14 @@ class FeatureStore:
 
         return features
 
-    def set_feature(self, entity: str, entity_id: int | str,
-                    feature_name: str, value: Any, ttl: int | None = None):
+    def set_feature(
+        self,
+        entity: str,
+        entity_id: int | str,
+        feature_name: str,
+        value: Any,
+        ttl: int | None = None,
+    ):
         """Set a feature value in the online store"""
         feature_def = self.FEATURE_DEFINITIONS.get(feature_name)
         ttl = ttl or (feature_def.ttl_seconds if feature_def else 3600)
@@ -533,37 +569,44 @@ class FeatureStore:
         cache_key = f"{self._feature_cache_prefix}{entity}:{entity_id}:{feature_name}"
         cache.set(cache_key, value, ttl)
 
-    def _compute_feature(self, entity: str, entity_id: int | str,
-                         feature_name: str) -> Any | None:
+    def _compute_feature(
+        self, entity: str, entity_id: int | str, feature_name: str
+    ) -> Any | None:
         """Compute a feature value on-demand"""
         feature_def = self.FEATURE_DEFINITIONS.get(feature_name)
         if not feature_def:
             return None
 
         # Import models here to avoid circular imports
-        if entity == 'contact' and feature_name == 'contact_days_since_creation':
+        if entity == "contact" and feature_name == "contact_days_since_creation":
             try:
                 from contact_management.models import Contact
+
                 contact = Contact.objects.get(id=entity_id)
                 return (timezone.now() - contact.created_at).days
             except Exception:
                 return None
 
-        elif entity == 'contact' and feature_name == 'contact_total_opportunities':
+        elif entity == "contact" and feature_name == "contact_total_opportunities":
             try:
                 from contact_management.models import Contact
+
                 contact = Contact.objects.get(id=entity_id)
                 return contact.opportunities.count()
             except Exception:
                 return None
 
-        elif entity == 'contact' and feature_name == 'contact_engagement_score':
+        elif entity == "contact" and feature_name == "contact_engagement_score":
             # Compute composite feature
-            days_since = self.get_online_features(entity, entity_id, ['contact_days_since_last_interaction'])
-            opps = self.get_online_features(entity, entity_id, ['contact_total_opportunities'])
+            days_since = self.get_online_features(
+                entity, entity_id, ["contact_days_since_last_interaction"]
+            )
+            opps = self.get_online_features(
+                entity, entity_id, ["contact_total_opportunities"]
+            )
 
-            days = days_since.get('contact_days_since_last_interaction', 999)
-            opp_count = opps.get('contact_total_opportunities', 0)
+            days = days_since.get("contact_days_since_last_interaction", 999)
+            opp_count = opps.get("contact_total_opportunities", 0)
 
             # Simple engagement score formula
             recency_score = max(0, 100 - days * 2)
@@ -575,17 +618,18 @@ class FeatureStore:
     def get_feature_vector(self, entity: str, entity_id: int | str) -> dict[str, Any]:
         """Get all features for an entity"""
         feature_names = [
-            name for name, defn in self.FEATURE_DEFINITIONS.items()
+            name
+            for name, defn in self.FEATURE_DEFINITIONS.items()
             if defn.entity == entity
         ]
         return self.get_online_features(entity, entity_id, feature_names)
 
-    def batch_get_features(self, entity: str, entity_ids: list[int | str],
-                          feature_names: list[str]) -> list[dict[str, Any]]:
+    def batch_get_features(
+        self, entity: str, entity_ids: list[int | str], feature_names: list[str]
+    ) -> list[dict[str, Any]]:
         """Batch get features for multiple entities"""
         return [
-            self.get_online_features(entity, eid, feature_names)
-            for eid in entity_ids
+            self.get_online_features(entity, eid, feature_names) for eid in entity_ids
         ]
 
 
@@ -593,16 +637,19 @@ class FeatureStore:
 # Model Monitoring
 # =====================
 
+
 class DriftType(Enum):
     """Types of model drift"""
-    DATA_DRIFT = 'data_drift'
-    CONCEPT_DRIFT = 'concept_drift'
-    PREDICTION_DRIFT = 'prediction_drift'
+
+    DATA_DRIFT = "data_drift"
+    CONCEPT_DRIFT = "concept_drift"
+    PREDICTION_DRIFT = "prediction_drift"
 
 
 @dataclass
 class DriftAlert:
     """Drift detection alert"""
+
     drift_type: DriftType
     model_name: str
     feature_name: str | None
@@ -633,8 +680,10 @@ class ModelMonitor:
         self._prediction_log: list[dict] = []
 
         # Thresholds
-        self.data_drift_threshold = float(os.getenv('DATA_DRIFT_THRESHOLD', '0.1'))
-        self.prediction_drift_threshold = float(os.getenv('PREDICTION_DRIFT_THRESHOLD', '0.15'))
+        self.data_drift_threshold = float(os.getenv("DATA_DRIFT_THRESHOLD", "0.1"))
+        self.prediction_drift_threshold = float(
+            os.getenv("PREDICTION_DRIFT_THRESHOLD", "0.15")
+        )
 
     def set_baseline(self, feature_stats: dict[str, dict]):
         """
@@ -644,22 +693,23 @@ class ModelMonitor:
             feature_stats: Dict of feature name -> {mean, std, min, max, distribution}
         """
         self._baseline_stats = feature_stats
-        cache.set(f'model_baseline:{self.model_name}', feature_stats, 86400 * 30)
+        cache.set(f"model_baseline:{self.model_name}", feature_stats, 86400 * 30)
 
-    def log_prediction(self, features: dict[str, Any], prediction: Any,
-                      actual: Any | None = None):
+    def log_prediction(
+        self, features: dict[str, Any], prediction: Any, actual: Any | None = None
+    ):
         """Log a prediction for monitoring"""
         log_entry = {
-            'timestamp': timezone.now().isoformat(),
-            'features': features,
-            'prediction': prediction,
-            'actual': actual
+            "timestamp": timezone.now().isoformat(),
+            "features": features,
+            "prediction": prediction,
+            "actual": actual,
         }
 
         self._prediction_log.append(log_entry)
 
         # Store in cache (keep last 1000 predictions)
-        cache_key = f'prediction_log:{self.model_name}'
+        cache_key = f"prediction_log:{self.model_name}"
         logs = cache.get(cache_key, [])
         logs.append(log_entry)
         logs = logs[-1000:]  # Keep last 1000
@@ -683,8 +733,8 @@ class ModelMonitor:
                 continue
 
             # Calculate z-score
-            mean = baseline.get('mean', 0)
-            std = baseline.get('std', 1)
+            mean = baseline.get("mean", 0)
+            std = baseline.get("std", 1)
 
             if std > 0 and isinstance(value, int | float):
                 z_score = abs((value - mean) / std)
@@ -694,12 +744,12 @@ class ModelMonitor:
                         drift_type=DriftType.DATA_DRIFT,
                         model_name=self.model_name,
                         feature_name=feature_name,
-                        severity='high' if z_score > 5 else 'medium',
+                        severity="high" if z_score > 5 else "medium",
                         current_value=value,
                         baseline_value=mean,
                         threshold=3.0,
                         detected_at=timezone.now(),
-                        details={'z_score': z_score}
+                        details={"z_score": z_score},
                     )
                     alerts.append(alert)
 
@@ -716,7 +766,7 @@ class ModelMonitor:
         Returns:
             Drift alert if detected
         """
-        cache_key = f'prediction_log:{self.model_name}'
+        cache_key = f"prediction_log:{self.model_name}"
         logs = cache.get(cache_key, [])
 
         if len(logs) < 100:
@@ -724,19 +774,28 @@ class ModelMonitor:
 
         # Get recent predictions
         cutoff = (timezone.now() - timedelta(hours=window_hours)).isoformat()
-        recent = [log for log in logs if log['timestamp'] > cutoff]
+        recent = [log for log in logs if log["timestamp"] > cutoff]
 
         if len(recent) < 50:
             return None
 
         # Compare recent vs historical distribution
-        recent_preds = [log['prediction'] for log in recent if isinstance(log['prediction'], int | float)]
-        historical_preds = [log['prediction'] for log in logs[:-len(recent)] if isinstance(log['prediction'], int | float)]
+        recent_preds = [
+            log["prediction"]
+            for log in recent
+            if isinstance(log["prediction"], int | float)
+        ]
+        historical_preds = [
+            log["prediction"]
+            for log in logs[: -len(recent)]
+            if isinstance(log["prediction"], int | float)
+        ]
 
         if not recent_preds or not historical_preds:
             return None
 
         import statistics
+
         recent_mean = statistics.mean(recent_preds)
         historical_mean = statistics.mean(historical_preds)
 
@@ -747,37 +806,41 @@ class ModelMonitor:
                 drift_type=DriftType.PREDICTION_DRIFT,
                 model_name=self.model_name,
                 feature_name=None,
-                severity='high' if drift > 0.3 else 'medium',
+                severity="high" if drift > 0.3 else "medium",
                 current_value=recent_mean,
                 baseline_value=historical_mean,
                 threshold=self.prediction_drift_threshold,
                 detected_at=timezone.now(),
-                details={'drift_percentage': drift * 100}
+                details={"drift_percentage": drift * 100},
             )
 
         return None
 
     def get_performance_metrics(self, window_hours: int = 24) -> dict:
         """Get recent performance metrics"""
-        cache_key = f'prediction_log:{self.model_name}'
+        cache_key = f"prediction_log:{self.model_name}"
         logs = cache.get(cache_key, [])
 
         cutoff = (timezone.now() - timedelta(hours=window_hours)).isoformat()
-        recent = [log for log in logs if log['timestamp'] > cutoff and log.get('actual') is not None]
+        recent = [
+            log
+            for log in logs
+            if log["timestamp"] > cutoff and log.get("actual") is not None
+        ]
 
         if not recent:
-            return {'error': 'No labeled predictions in window'}
+            return {"error": "No labeled predictions in window"}
 
         # Calculate accuracy (for classification)
-        correct = sum(1 for log in recent if log['prediction'] == log['actual'])
+        correct = sum(1 for log in recent if log["prediction"] == log["actual"])
         total = len(recent)
 
         return {
-            'window_hours': window_hours,
-            'total_predictions': len(logs),
-            'labeled_predictions': total,
-            'accuracy': correct / total if total > 0 else 0,
-            'predictions_per_hour': len(recent) / window_hours
+            "window_hours": window_hours,
+            "total_predictions": len(logs),
+            "labeled_predictions": total,
+            "accuracy": correct / total if total > 0 else 0,
+            "predictions_per_hour": len(recent) / window_hours,
         }
 
     def should_retrain(self) -> tuple[bool, list[str]]:
@@ -791,17 +854,20 @@ class ModelMonitor:
 
         # Check for recent drift alerts
         recent_alerts = [
-            a for a in self._alerts
+            a
+            for a in self._alerts
             if (timezone.now() - a.detected_at).total_seconds() < 86400
         ]
 
-        high_severity_alerts = [a for a in recent_alerts if a.severity == 'high']
+        high_severity_alerts = [a for a in recent_alerts if a.severity == "high"]
         if len(high_severity_alerts) >= 3:
-            reasons.append(f"{len(high_severity_alerts)} high-severity drift alerts in last 24h")
+            reasons.append(
+                f"{len(high_severity_alerts)} high-severity drift alerts in last 24h"
+            )
 
         # Check performance degradation
         metrics = self.get_performance_metrics(window_hours=168)  # 1 week
-        if metrics.get('accuracy', 1) < 0.7:
+        if metrics.get("accuracy", 1) < 0.7:
             reasons.append(f"Accuracy dropped to {metrics['accuracy']:.2%}")
 
         return len(reasons) > 0, reasons
@@ -810,6 +876,7 @@ class ModelMonitor:
 # =====================
 # MLOps Manager
 # =====================
+
 
 class MLOpsManager:
     """
@@ -827,8 +894,9 @@ class MLOpsManager:
             self._monitors[model_name] = ModelMonitor(model_name)
         return self._monitors[model_name]
 
-    def predict(self, model_name: str, features: dict[str, Any],
-                log_prediction: bool = True) -> Any:
+    def predict(
+        self, model_name: str, features: dict[str, Any], log_prediction: bool = True
+    ) -> Any:
         """
         Make a prediction with full MLOps tracking
 
@@ -845,8 +913,8 @@ class MLOpsManager:
         metrics = MetricsCollector()
         tracing = TracingManager()
 
-        with tracing.span(f'ml_predict_{model_name}') as span:
-            span.tags['model_name'] = model_name
+        with tracing.span(f"ml_predict_{model_name}") as span:
+            span.tags["model_name"] = model_name
 
             start_time = timezone.now()
 
@@ -862,13 +930,15 @@ class MLOpsManager:
                 duration = (timezone.now() - start_time).total_seconds()
 
                 # Log metrics
-                metrics.increment('ml_predictions_total', labels={
-                    'model': model_name,
-                    'outcome': 'success'
-                })
-                metrics.histogram('ml_prediction_latency_seconds', duration, labels={
-                    'model': model_name
-                })
+                metrics.increment(
+                    "ml_predictions_total",
+                    labels={"model": model_name, "outcome": "success"},
+                )
+                metrics.histogram(
+                    "ml_prediction_latency_seconds",
+                    duration,
+                    labels={"model": model_name},
+                )
 
                 # Log for monitoring
                 if log_prediction:
@@ -878,23 +948,27 @@ class MLOpsManager:
                     # Check for drift
                     drift_alerts = monitor.check_data_drift(features)
                     if drift_alerts:
-                        span.tags['drift_detected'] = 'true'
+                        span.tags["drift_detected"] = "true"
 
-                span.tags['prediction'] = str(prediction)
+                span.tags["prediction"] = str(prediction)
                 return prediction
 
             except Exception as e:
-                metrics.increment('ml_predictions_total', labels={
-                    'model': model_name,
-                    'outcome': 'error'
-                })
-                span.tags['error'] = str(e)
+                metrics.increment(
+                    "ml_predictions_total",
+                    labels={"model": model_name, "outcome": "error"},
+                )
+                span.tags["error"] = str(e)
                 raise
 
-    def train_model(self, model_name: str, training_data: Any,
-                    training_params: dict[str, Any],
-                    model_class: type,
-                    created_by: str) -> ModelVersion:
+    def train_model(
+        self,
+        model_name: str,
+        training_data: Any,
+        training_params: dict[str, Any],
+        model_class: type,
+        created_by: str,
+    ) -> ModelVersion:
         """
         Train a new model version
 
@@ -912,9 +986,9 @@ class MLOpsManager:
 
         tracing = TracingManager()
 
-        with tracing.span(f'ml_train_{model_name}') as span:
-            span.tags['model_name'] = model_name
-            span.tags['params'] = json.dumps(training_params)
+        with tracing.span(f"ml_train_{model_name}") as span:
+            span.tags["model_name"] = model_name
+            span.tags["params"] = json.dumps(training_params)
 
             # Unpack training data
             if isinstance(training_data, tuple):
@@ -928,15 +1002,16 @@ class MLOpsManager:
 
             # Compute training metrics
             from sklearn.model_selection import cross_val_score
+
             cv_scores = cross_val_score(model, X, y, cv=5)
 
             training_metrics = {
-                'cv_mean': float(cv_scores.mean()),
-                'cv_std': float(cv_scores.std()),
-                'training_samples': len(X)
+                "cv_mean": float(cv_scores.mean()),
+                "cv_std": float(cv_scores.std()),
+                "training_samples": len(X),
             }
 
-            span.tags['cv_score'] = f"{cv_scores.mean():.3f}"
+            span.tags["cv_score"] = f"{cv_scores.mean():.3f}"
 
             # Register model
             model_version = self.registry.register_model(
@@ -945,7 +1020,7 @@ class MLOpsManager:
                 training_metrics=training_metrics,
                 training_params=training_params,
                 created_by=created_by,
-                description=f"Trained on {len(X)} samples"
+                description=f"Trained on {len(X)} samples",
             )
 
             # Set baseline for monitoring
@@ -953,13 +1028,13 @@ class MLOpsManager:
 
             # Compute feature statistics for baseline
             feature_stats = {}
-            if hasattr(X, 'columns'):
+            if hasattr(X, "columns"):
                 for col in X.columns:
                     feature_stats[col] = {
-                        'mean': float(X[col].mean()),
-                        'std': float(X[col].std()),
-                        'min': float(X[col].min()),
-                        'max': float(X[col].max())
+                        "mean": float(X[col].mean()),
+                        "std": float(X[col].std()),
+                        "min": float(X[col].min()),
+                        "max": float(X[col].max()),
                     }
 
             monitor.set_baseline(feature_stats)
@@ -968,10 +1043,7 @@ class MLOpsManager:
 
     def get_health_report(self) -> dict:
         """Get health report for all models"""
-        report = {
-            'models': {},
-            'generated_at': timezone.now().isoformat()
-        }
+        report = {"models": {}, "generated_at": timezone.now().isoformat()}
 
         for model_name in self.registry.list_models():
             prod_model = self.registry.get_production_model(model_name)
@@ -980,14 +1052,19 @@ class MLOpsManager:
             should_retrain, reasons = monitor.should_retrain()
             metrics = monitor.get_performance_metrics()
 
-            report['models'][model_name] = {
-                'production_version': prod_model.version if prod_model else None,
-                'total_versions': len(self.registry.list_versions(model_name)),
-                'should_retrain': should_retrain,
-                'retrain_reasons': reasons,
-                'performance': metrics,
-                'recent_alerts': len([a for a in monitor._alerts
-                                     if (timezone.now() - a.detected_at).total_seconds() < 86400])
+            report["models"][model_name] = {
+                "production_version": prod_model.version if prod_model else None,
+                "total_versions": len(self.registry.list_versions(model_name)),
+                "should_retrain": should_retrain,
+                "retrain_reasons": reasons,
+                "performance": metrics,
+                "recent_alerts": len(
+                    [
+                        a
+                        for a in monitor._alerts
+                        if (timezone.now() - a.detected_at).total_seconds() < 86400
+                    ]
+                ),
             }
 
         return report

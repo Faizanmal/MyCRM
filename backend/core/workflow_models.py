@@ -13,43 +13,45 @@ class WorkflowDefinition(models.Model):
     """Workflow template/definition"""
 
     STATUS_CHOICES = [
-        ('draft', 'Draft'),
-        ('active', 'Active'),
-        ('paused', 'Paused'),
-        ('archived', 'Archived'),
+        ("draft", "Draft"),
+        ("active", "Active"),
+        ("paused", "Paused"),
+        ("archived", "Archived"),
     ]
 
     TRIGGER_TYPES = [
-        ('event', 'Event-Based'),
-        ('schedule', 'Scheduled'),
-        ('manual', 'Manual'),
-        ('api', 'API Triggered'),
-        ('record_change', 'Record Change'),
+        ("event", "Event-Based"),
+        ("schedule", "Scheduled"),
+        ("manual", "Manual"),
+        ("api", "API Triggered"),
+        ("record_change", "Record Change"),
     ]
 
     CATEGORY_CHOICES = [
-        ('sales', 'Sales'),
-        ('marketing', 'Marketing'),
-        ('support', 'Customer Support'),
-        ('onboarding', 'Onboarding'),
-        ('approval', 'Approval'),
-        ('notification', 'Notification'),
-        ('data_management', 'Data Management'),
-        ('custom', 'Custom'),
+        ("sales", "Sales"),
+        ("marketing", "Marketing"),
+        ("support", "Customer Support"),
+        ("onboarding", "Onboarding"),
+        ("approval", "Approval"),
+        ("notification", "Notification"),
+        ("data_management", "Data Management"),
+        ("custom", "Custom"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='workflow_definitions'
+        related_name="workflow_definitions",
     )
     name = models.CharField(max_length=255)
     description = models.TextField(blank=True)
-    category = models.CharField(max_length=50, choices=CATEGORY_CHOICES, default='custom')
+    category = models.CharField(
+        max_length=50, choices=CATEGORY_CHOICES, default="custom"
+    )
 
     # Status
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='draft')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="draft")
 
     # Trigger configuration
     trigger_type = models.CharField(max_length=50, choices=TRIGGER_TYPES)
@@ -69,11 +71,11 @@ class WorkflowDefinition(models.Model):
     # Version control
     version = models.IntegerField(default=1)
     parent_version = models.ForeignKey(
-        'self',
+        "self",
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='child_versions'
+        related_name="child_versions",
     )
 
     # Sharing
@@ -89,8 +91,8 @@ class WorkflowDefinition(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'workflow_definitions'
-        ordering = ['-updated_at']
+        db_table = "workflow_definitions"
+        ordering = ["-updated_at"]
 
     def __str__(self):
         return f"{self.name} (v{self.version})"
@@ -101,49 +103,41 @@ class WorkflowNode(models.Model):
 
     NODE_TYPES = [
         # Actions
-        ('action_email', 'Send Email'),
-        ('action_sms', 'Send SMS'),
-        ('action_notification', 'Send Notification'),
-        ('action_task', 'Create Task'),
-        ('action_update_record', 'Update Record'),
-        ('action_create_record', 'Create Record'),
-        ('action_webhook', 'Call Webhook'),
-        ('action_slack', 'Send to Slack'),
-
+        ("action_email", "Send Email"),
+        ("action_sms", "Send SMS"),
+        ("action_notification", "Send Notification"),
+        ("action_task", "Create Task"),
+        ("action_update_record", "Update Record"),
+        ("action_create_record", "Create Record"),
+        ("action_webhook", "Call Webhook"),
+        ("action_slack", "Send to Slack"),
         # Control flow
-        ('condition', 'Condition'),
-        ('branch', 'Branch/Split'),
-        ('merge', 'Merge'),
-        ('delay', 'Delay/Wait'),
-        ('schedule', 'Schedule'),
-
+        ("condition", "Condition"),
+        ("branch", "Branch/Split"),
+        ("merge", "Merge"),
+        ("delay", "Delay/Wait"),
+        ("schedule", "Schedule"),
         # Approvals
-        ('approval_single', 'Single Approval'),
-        ('approval_multi', 'Multi-Person Approval'),
-        ('approval_sequential', 'Sequential Approval'),
-
+        ("approval_single", "Single Approval"),
+        ("approval_multi", "Multi-Person Approval"),
+        ("approval_sequential", "Sequential Approval"),
         # AI
-        ('ai_decision', 'AI Decision'),
-        ('ai_enrich', 'AI Enrichment'),
-        ('ai_score', 'AI Scoring'),
-
+        ("ai_decision", "AI Decision"),
+        ("ai_enrich", "AI Enrichment"),
+        ("ai_score", "AI Scoring"),
         # Integration
-        ('integration_sync', 'Sync to Integration'),
-        ('integration_fetch', 'Fetch from Integration'),
-
+        ("integration_sync", "Sync to Integration"),
+        ("integration_fetch", "Fetch from Integration"),
         # Subworkflow
-        ('subworkflow', 'Run Subworkflow'),
-
+        ("subworkflow", "Run Subworkflow"),
         # End
-        ('end_success', 'End - Success'),
-        ('end_failure', 'End - Failure'),
+        ("end_success", "End - Success"),
+        ("end_failure", "End - Failure"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     workflow = models.ForeignKey(
-        WorkflowDefinition,
-        on_delete=models.CASCADE,
-        related_name='nodes'
+        WorkflowDefinition, on_delete=models.CASCADE, related_name="nodes"
     )
     node_id = models.CharField(max_length=100)  # ID used in canvas
     name = models.CharField(max_length=255)
@@ -165,11 +159,11 @@ class WorkflowNode(models.Model):
     on_error = models.CharField(
         max_length=20,
         choices=[
-            ('stop', 'Stop Workflow'),
-            ('continue', 'Continue'),
-            ('branch', 'Branch to Error Handler'),
+            ("stop", "Stop Workflow"),
+            ("continue", "Continue"),
+            ("branch", "Branch to Error Handler"),
         ],
-        default='stop'
+        default="stop",
     )
     error_branch_node = models.CharField(max_length=100, blank=True)
 
@@ -177,8 +171,8 @@ class WorkflowNode(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'workflow_nodes'
-        unique_together = ['workflow', 'node_id']
+        db_table = "workflow_nodes"
+        unique_together = ["workflow", "node_id"]
 
     def __str__(self):
         return f"{self.name} ({self.node_type})"
@@ -189,15 +183,13 @@ class WorkflowConnection(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     workflow = models.ForeignKey(
-        WorkflowDefinition,
-        on_delete=models.CASCADE,
-        related_name='connections'
+        WorkflowDefinition, on_delete=models.CASCADE, related_name="connections"
     )
 
     source_node = models.CharField(max_length=100)  # node_id
-    source_port = models.CharField(max_length=50, default='output')  # output port
+    source_port = models.CharField(max_length=50, default="output")  # output port
     target_node = models.CharField(max_length=100)  # node_id
-    target_port = models.CharField(max_length=50, default='input')  # input port
+    target_port = models.CharField(max_length=50, default="input")  # input port
 
     # For conditional connections
     condition = models.JSONField(default=dict)  # When to use this path
@@ -207,7 +199,7 @@ class WorkflowConnection(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'workflow_connections'
+        db_table = "workflow_connections"
 
     def __str__(self):
         return f"{self.source_node} -> {self.target_node}"
@@ -217,20 +209,18 @@ class WorkflowInstance(models.Model):
     """Running instance of a workflow"""
 
     STATUS_CHOICES = [
-        ('running', 'Running'),
-        ('waiting', 'Waiting'),
-        ('paused', 'Paused'),
-        ('completed', 'Completed'),
-        ('failed', 'Failed'),
-        ('cancelled', 'Cancelled'),
-        ('timeout', 'Timed Out'),
+        ("running", "Running"),
+        ("waiting", "Waiting"),
+        ("paused", "Paused"),
+        ("completed", "Completed"),
+        ("failed", "Failed"),
+        ("cancelled", "Cancelled"),
+        ("timeout", "Timed Out"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     workflow = models.ForeignKey(
-        WorkflowDefinition,
-        on_delete=models.CASCADE,
-        related_name='instances'
+        WorkflowDefinition, on_delete=models.CASCADE, related_name="instances"
     )
 
     # Trigger context
@@ -239,7 +229,7 @@ class WorkflowInstance(models.Model):
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='triggered_workflows'
+        related_name="triggered_workflows",
     )
     trigger_event = models.CharField(max_length=100, blank=True)
     trigger_data = models.JSONField(default=dict)
@@ -249,7 +239,7 @@ class WorkflowInstance(models.Model):
     target_object_id = models.CharField(max_length=100, blank=True)
 
     # Status
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='running')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="running")
     current_node = models.CharField(max_length=100, blank=True)  # Current node_id
 
     # Context data
@@ -269,8 +259,8 @@ class WorkflowInstance(models.Model):
     resume_data = models.JSONField(default=dict)
 
     class Meta:
-        db_table = 'workflow_instances'
-        ordering = ['-started_at']
+        db_table = "workflow_instances"
+        ordering = ["-started_at"]
 
     def __str__(self):
         return f"{self.workflow.name} - {self.status}"
@@ -280,28 +270,24 @@ class WorkflowNodeExecution(models.Model):
     """Execution record for each node"""
 
     STATUS_CHOICES = [
-        ('pending', 'Pending'),
-        ('running', 'Running'),
-        ('completed', 'Completed'),
-        ('failed', 'Failed'),
-        ('skipped', 'Skipped'),
-        ('waiting', 'Waiting'),
+        ("pending", "Pending"),
+        ("running", "Running"),
+        ("completed", "Completed"),
+        ("failed", "Failed"),
+        ("skipped", "Skipped"),
+        ("waiting", "Waiting"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     instance = models.ForeignKey(
-        WorkflowInstance,
-        on_delete=models.CASCADE,
-        related_name='node_executions'
+        WorkflowInstance, on_delete=models.CASCADE, related_name="node_executions"
     )
     node = models.ForeignKey(
-        WorkflowNode,
-        on_delete=models.CASCADE,
-        related_name='executions'
+        WorkflowNode, on_delete=models.CASCADE, related_name="executions"
     )
 
     # Status
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending")
 
     # Input/Output
     input_data = models.JSONField(default=dict)
@@ -326,15 +312,15 @@ class WorkflowNodeExecution(models.Model):
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='workflow_approvals'
+        related_name="workflow_approvals",
     )
     approval_comment = models.TextField(blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'workflow_node_executions'
-        ordering = ['created_at']
+        db_table = "workflow_node_executions"
+        ordering = ["created_at"]
 
     def __str__(self):
         return f"{self.node.name} - {self.status}"
@@ -344,25 +330,25 @@ class WorkflowApprovalRequest(models.Model):
     """Pending approval requests"""
 
     STATUS_CHOICES = [
-        ('pending', 'Pending'),
-        ('approved', 'Approved'),
-        ('rejected', 'Rejected'),
-        ('delegated', 'Delegated'),
-        ('expired', 'Expired'),
+        ("pending", "Pending"),
+        ("approved", "Approved"),
+        ("rejected", "Rejected"),
+        ("delegated", "Delegated"),
+        ("expired", "Expired"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     node_execution = models.ForeignKey(
         WorkflowNodeExecution,
         on_delete=models.CASCADE,
-        related_name='approval_requests'
+        related_name="approval_requests",
     )
 
     # Approver
     approver = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='pending_approvals'
+        related_name="pending_approvals",
     )
 
     # Request details
@@ -375,7 +361,7 @@ class WorkflowApprovalRequest(models.Model):
     requires_comment = models.BooleanField(default=False)
 
     # Status
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending")
     decision = models.CharField(max_length=50, blank=True)  # Selected option
     comment = models.TextField(blank=True)
 
@@ -385,7 +371,7 @@ class WorkflowApprovalRequest(models.Model):
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='delegated_approvals'
+        related_name="delegated_approvals",
     )
     delegated_reason = models.TextField(blank=True)
 
@@ -400,8 +386,8 @@ class WorkflowApprovalRequest(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'workflow_approval_requests'
-        ordering = ['-created_at']
+        db_table = "workflow_approval_requests"
+        ordering = ["-created_at"]
 
     def __str__(self):
         return f"Approval: {self.title} - {self.status}"
@@ -412,37 +398,31 @@ class WorkflowTrigger(models.Model):
 
     EVENT_TYPES = [
         # Record events
-        ('record_created', 'Record Created'),
-        ('record_updated', 'Record Updated'),
-        ('record_deleted', 'Record Deleted'),
-        ('field_changed', 'Field Changed'),
-
+        ("record_created", "Record Created"),
+        ("record_updated", "Record Updated"),
+        ("record_deleted", "Record Deleted"),
+        ("field_changed", "Field Changed"),
         # Sales events
-        ('deal_stage_changed', 'Deal Stage Changed'),
-        ('deal_won', 'Deal Won'),
-        ('deal_lost', 'Deal Lost'),
-
+        ("deal_stage_changed", "Deal Stage Changed"),
+        ("deal_won", "Deal Won"),
+        ("deal_lost", "Deal Lost"),
         # Communication events
-        ('email_received', 'Email Received'),
-        ('email_opened', 'Email Opened'),
-        ('email_clicked', 'Email Clicked'),
-        ('form_submitted', 'Form Submitted'),
-
+        ("email_received", "Email Received"),
+        ("email_opened", "Email Opened"),
+        ("email_clicked", "Email Clicked"),
+        ("form_submitted", "Form Submitted"),
         # Time events
-        ('schedule', 'Scheduled Time'),
-        ('date_reached', 'Date Field Reached'),
-        ('anniversary', 'Anniversary'),
-
+        ("schedule", "Scheduled Time"),
+        ("date_reached", "Date Field Reached"),
+        ("anniversary", "Anniversary"),
         # Custom
-        ('webhook', 'Webhook Received'),
-        ('api', 'API Call'),
+        ("webhook", "Webhook Received"),
+        ("api", "API Call"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     workflow = models.ForeignKey(
-        WorkflowDefinition,
-        on_delete=models.CASCADE,
-        related_name='triggers'
+        WorkflowDefinition, on_delete=models.CASCADE, related_name="triggers"
     )
 
     event_type = models.CharField(max_length=50, choices=EVENT_TYPES)
@@ -454,8 +434,10 @@ class WorkflowTrigger(models.Model):
     conditions = models.JSONField(default=list)  # When to fire
 
     # Schedule (for time-based triggers)
-    schedule_expression = models.CharField(max_length=100, blank=True)  # Cron expression
-    schedule_timezone = models.CharField(max_length=50, default='UTC')
+    schedule_expression = models.CharField(
+        max_length=100, blank=True
+    )  # Cron expression
+    schedule_timezone = models.CharField(max_length=50, default="UTC")
 
     # Field watching
     watched_fields = models.JSONField(default=list)  # For field_changed
@@ -466,7 +448,7 @@ class WorkflowTrigger(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'workflow_triggers'
+        db_table = "workflow_triggers"
 
     def __str__(self):
         return f"{self.workflow.name} - {self.event_type}"
@@ -476,20 +458,18 @@ class WorkflowVariable(models.Model):
     """Custom variables for workflow context"""
 
     VARIABLE_TYPES = [
-        ('string', 'Text'),
-        ('number', 'Number'),
-        ('boolean', 'Boolean'),
-        ('date', 'Date'),
-        ('datetime', 'Date/Time'),
-        ('list', 'List'),
-        ('object', 'Object'),
+        ("string", "Text"),
+        ("number", "Number"),
+        ("boolean", "Boolean"),
+        ("date", "Date"),
+        ("datetime", "Date/Time"),
+        ("list", "List"),
+        ("object", "Object"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     workflow = models.ForeignKey(
-        WorkflowDefinition,
-        on_delete=models.CASCADE,
-        related_name='variables'
+        WorkflowDefinition, on_delete=models.CASCADE, related_name="variables"
     )
 
     name = models.CharField(max_length=100)
@@ -505,14 +485,14 @@ class WorkflowVariable(models.Model):
 
     # UI hints
     description = models.TextField(blank=True)
-    input_type = models.CharField(max_length=50, default='text')  # text, select, etc.
+    input_type = models.CharField(max_length=50, default="text")  # text, select, etc.
     options = models.JSONField(default=list)  # For select inputs
 
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'workflow_variables'
-        unique_together = ['workflow', 'name']
+        db_table = "workflow_variables"
+        unique_together = ["workflow", "name"]
 
     def __str__(self):
         return f"{self.display_name} ({self.variable_type})"
@@ -540,10 +520,7 @@ class WorkflowTemplate(models.Model):
     # Source
     is_official = models.BooleanField(default=False)
     created_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True
     )
 
     is_active = models.BooleanField(default=True)
@@ -552,8 +529,8 @@ class WorkflowTemplate(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'workflow_templates'
-        ordering = ['-use_count']
+        db_table = "workflow_templates"
+        ordering = ["-use_count"]
 
     def __str__(self):
         return self.name
@@ -563,26 +540,24 @@ class WorkflowLog(models.Model):
     """Audit log for workflow activities"""
 
     LOG_TYPES = [
-        ('workflow_started', 'Workflow Started'),
-        ('workflow_completed', 'Workflow Completed'),
-        ('workflow_failed', 'Workflow Failed'),
-        ('node_started', 'Node Started'),
-        ('node_completed', 'Node Completed'),
-        ('node_failed', 'Node Failed'),
-        ('approval_requested', 'Approval Requested'),
-        ('approval_decision', 'Approval Decision'),
-        ('delay_started', 'Delay Started'),
-        ('delay_completed', 'Delay Completed'),
-        ('error', 'Error'),
-        ('warning', 'Warning'),
-        ('info', 'Info'),
+        ("workflow_started", "Workflow Started"),
+        ("workflow_completed", "Workflow Completed"),
+        ("workflow_failed", "Workflow Failed"),
+        ("node_started", "Node Started"),
+        ("node_completed", "Node Completed"),
+        ("node_failed", "Node Failed"),
+        ("approval_requested", "Approval Requested"),
+        ("approval_decision", "Approval Decision"),
+        ("delay_started", "Delay Started"),
+        ("delay_completed", "Delay Completed"),
+        ("error", "Error"),
+        ("warning", "Warning"),
+        ("info", "Info"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     instance = models.ForeignKey(
-        WorkflowInstance,
-        on_delete=models.CASCADE,
-        related_name='logs'
+        WorkflowInstance, on_delete=models.CASCADE, related_name="logs"
     )
 
     log_type = models.CharField(max_length=50, choices=LOG_TYPES)
@@ -593,8 +568,8 @@ class WorkflowLog(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'workflow_logs'
-        ordering = ['created_at']
+        db_table = "workflow_logs"
+        ordering = ["created_at"]
 
     def __str__(self):
         return f"{self.log_type}: {self.message[:50]}"

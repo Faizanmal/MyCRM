@@ -16,7 +16,7 @@ class PushSubscription(models.Model):
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='push_subscriptions'
+        related_name="push_subscriptions",
     )
 
     # Subscription details (from browser Push API)
@@ -47,8 +47,8 @@ class PushSubscription(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'push_subscriptions'
-        unique_together = ['user', 'endpoint']
+        db_table = "push_subscriptions"
+        unique_together = ["user", "endpoint"]
 
     def __str__(self):
         return f"Push subscription for {self.user}"
@@ -58,33 +58,31 @@ class PushNotification(models.Model):
     """Log of sent push notifications"""
 
     STATUS_CHOICES = [
-        ('pending', 'Pending'),
-        ('sent', 'Sent'),
-        ('delivered', 'Delivered'),
-        ('clicked', 'Clicked'),
-        ('failed', 'Failed'),
+        ("pending", "Pending"),
+        ("sent", "Sent"),
+        ("delivered", "Delivered"),
+        ("clicked", "Clicked"),
+        ("failed", "Failed"),
     ]
 
     NOTIFICATION_TYPES = [
-        ('new_lead', 'New Lead'),
-        ('task_reminder', 'Task Reminder'),
-        ('task_assigned', 'Task Assigned'),
-        ('deal_update', 'Deal Update'),
-        ('deal_won', 'Deal Won'),
-        ('deal_lost', 'Deal Lost'),
-        ('new_message', 'New Message'),
-        ('mention', 'Mention'),
-        ('meeting_reminder', 'Meeting Reminder'),
-        ('activity', 'Activity'),
-        ('system', 'System'),
+        ("new_lead", "New Lead"),
+        ("task_reminder", "Task Reminder"),
+        ("task_assigned", "Task Assigned"),
+        ("deal_update", "Deal Update"),
+        ("deal_won", "Deal Won"),
+        ("deal_lost", "Deal Lost"),
+        ("new_message", "New Message"),
+        ("mention", "Mention"),
+        ("meeting_reminder", "Meeting Reminder"),
+        ("activity", "Activity"),
+        ("system", "System"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     subscription = models.ForeignKey(
-        PushSubscription,
-        on_delete=models.CASCADE,
-        related_name='notifications'
+        PushSubscription, on_delete=models.CASCADE, related_name="notifications"
     )
 
     notification_type = models.CharField(max_length=30, choices=NOTIFICATION_TYPES)
@@ -104,7 +102,7 @@ class PushNotification(models.Model):
     actions = models.JSONField(default=list)
 
     # Status
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending")
     error_message = models.TextField(blank=True)
 
     # Tracking
@@ -115,8 +113,8 @@ class PushNotification(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'push_notifications'
-        ordering = ['-created_at']
+        db_table = "push_notifications"
+        ordering = ["-created_at"]
 
     def __str__(self):
         return f"{self.notification_type}: {self.title}"
@@ -126,20 +124,20 @@ class BackgroundSyncJob(models.Model):
     """Track background sync operations for PWA"""
 
     SYNC_TYPES = [
-        ('contacts', 'Contacts Sync'),
-        ('leads', 'Leads Sync'),
-        ('opportunities', 'Opportunities Sync'),
-        ('tasks', 'Tasks Sync'),
-        ('activities', 'Activities Sync'),
-        ('messages', 'Messages Sync'),
-        ('full', 'Full Sync'),
+        ("contacts", "Contacts Sync"),
+        ("leads", "Leads Sync"),
+        ("opportunities", "Opportunities Sync"),
+        ("tasks", "Tasks Sync"),
+        ("activities", "Activities Sync"),
+        ("messages", "Messages Sync"),
+        ("full", "Full Sync"),
     ]
 
     STATUS_CHOICES = [
-        ('pending', 'Pending'),
-        ('in_progress', 'In Progress'),
-        ('completed', 'Completed'),
-        ('failed', 'Failed'),
+        ("pending", "Pending"),
+        ("in_progress", "In Progress"),
+        ("completed", "Completed"),
+        ("failed", "Failed"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -147,14 +145,14 @@ class BackgroundSyncJob(models.Model):
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='background_sync_jobs'
+        related_name="background_sync_jobs",
     )
 
     sync_type = models.CharField(max_length=30, choices=SYNC_TYPES)
     tag = models.CharField(max_length=100)  # Service worker sync tag
 
     # Status
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending")
 
     # Data to sync
     payload = models.JSONField(default=dict)
@@ -170,8 +168,8 @@ class BackgroundSyncJob(models.Model):
     completed_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
-        db_table = 'background_sync_jobs'
-        ordering = ['-requested_at']
+        db_table = "background_sync_jobs"
+        ordering = ["-requested_at"]
 
     def __str__(self):
         return f"{self.sync_type} sync - {self.status}"
@@ -181,11 +179,11 @@ class CacheManifest(models.Model):
     """Track cached resources for PWA"""
 
     CACHE_STRATEGIES = [
-        ('cache_first', 'Cache First'),
-        ('network_first', 'Network First'),
-        ('stale_while_revalidate', 'Stale While Revalidate'),
-        ('network_only', 'Network Only'),
-        ('cache_only', 'Cache Only'),
+        ("cache_first", "Cache First"),
+        ("network_first", "Network First"),
+        ("stale_while_revalidate", "Stale While Revalidate"),
+        ("network_only", "Network Only"),
+        ("cache_only", "Cache Only"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -207,7 +205,7 @@ class CacheManifest(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'cache_manifests'
+        db_table = "cache_manifests"
 
     def __str__(self):
         return f"{self.url_pattern} ({self.strategy})"
@@ -217,18 +215,18 @@ class OfflineAction(models.Model):
     """Queue actions taken offline for later sync"""
 
     ACTION_TYPES = [
-        ('create', 'Create'),
-        ('update', 'Update'),
-        ('delete', 'Delete'),
-        ('api_call', 'API Call'),
+        ("create", "Create"),
+        ("update", "Update"),
+        ("delete", "Delete"),
+        ("api_call", "API Call"),
     ]
 
     STATUS_CHOICES = [
-        ('queued', 'Queued'),
-        ('syncing', 'Syncing'),
-        ('synced', 'Synced'),
-        ('conflict', 'Conflict'),
-        ('failed', 'Failed'),
+        ("queued", "Queued"),
+        ("syncing", "Syncing"),
+        ("synced", "Synced"),
+        ("conflict", "Conflict"),
+        ("failed", "Failed"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -236,7 +234,7 @@ class OfflineAction(models.Model):
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='offline_actions'
+        related_name="offline_actions",
     )
 
     # Action details
@@ -253,7 +251,7 @@ class OfflineAction(models.Model):
     headers = models.JSONField(default=dict)
 
     # Status
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='queued')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="queued")
 
     # Retry handling
     retry_count = models.IntegerField(default=0)
@@ -270,8 +268,8 @@ class OfflineAction(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'offline_actions'
-        ordering = ['created_offline_at']
+        db_table = "offline_actions"
+        ordering = ["created_offline_at"]
 
     def __str__(self):
         return f"{self.action_type} {self.entity_type} - {self.status}"
@@ -281,9 +279,9 @@ class InstallationAnalytics(models.Model):
     """Track PWA installation analytics"""
 
     INSTALL_SOURCES = [
-        ('browser_prompt', 'Browser Prompt'),
-        ('custom_prompt', 'Custom Prompt'),
-        ('app_store', 'App Store'),
+        ("browser_prompt", "Browser Prompt"),
+        ("custom_prompt", "Custom Prompt"),
+        ("app_store", "App Store"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -292,12 +290,14 @@ class InstallationAnalytics(models.Model):
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
         blank=True,
-        related_name='pwa_installations'
+        related_name="pwa_installations",
     )
 
     # Installation info
     installed = models.BooleanField(default=False)
-    install_source = models.CharField(max_length=30, choices=INSTALL_SOURCES, blank=True)
+    install_source = models.CharField(
+        max_length=30, choices=INSTALL_SOURCES, blank=True
+    )
 
     # Device info
     platform = models.CharField(max_length=50)  # windows, macos, ios, android
@@ -321,7 +321,7 @@ class InstallationAnalytics(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'pwa_installation_analytics'
+        db_table = "pwa_installation_analytics"
 
     def __str__(self):
         status = "Installed" if self.installed else "Not Installed"

@@ -30,8 +30,9 @@ class AdvancedSearch:
         self.user = user
         self.queryset = self.model.objects.all()
 
-    def search(self, query=None, filters=None, full_text_fields=None,
-               order_by=None, limit=None):
+    def search(
+        self, query=None, filters=None, full_text_fields=None, order_by=None, limit=None
+    ):
         """
         Perform advanced search
 
@@ -82,10 +83,13 @@ class AdvancedSearch:
             search_query = SearchQuery(query)
 
             # Annotate with search rank
-            queryset = queryset.annotate(
-                search=search_vector,
-                rank=SearchRank(search_vector, search_query)
-            ).filter(search=search_query).order_by('-rank')
+            queryset = (
+                queryset.annotate(
+                    search=search_vector, rank=SearchRank(search_vector, search_query)
+                )
+                .filter(search=search_query)
+                .order_by("-rank")
+            )
 
             return queryset
         except Exception as e:
@@ -99,8 +103,9 @@ class AdvancedSearch:
 
         # Get all char and text fields
         text_fields = [
-            f.name for f in self.model._meta.fields
-            if f.get_internal_type() in ['CharField', 'TextField']
+            f.name
+            for f in self.model._meta.fields
+            if f.get_internal_type() in ["CharField", "TextField"]
         ]
 
         # Build OR query for all text fields
@@ -114,30 +119,30 @@ class AdvancedSearch:
         """Apply advanced filters"""
         for field, filter_config in filters.items():
             if isinstance(filter_config, dict):
-                operator = filter_config.get('operator', 'exact')
-                value = filter_config.get('value')
+                operator = filter_config.get("operator", "exact")
+                value = filter_config.get("value")
 
-                if operator == 'exact':
+                if operator == "exact":
                     queryset = queryset.filter(**{field: value})
-                elif operator == 'contains':
+                elif operator == "contains":
                     queryset = queryset.filter(**{f"{field}__icontains": value})
-                elif operator == 'startswith':
+                elif operator == "startswith":
                     queryset = queryset.filter(**{f"{field}__istartswith": value})
-                elif operator == 'endswith':
+                elif operator == "endswith":
                     queryset = queryset.filter(**{f"{field}__iendswith": value})
-                elif operator == 'gt':
+                elif operator == "gt":
                     queryset = queryset.filter(**{f"{field}__gt": value})
-                elif operator == 'gte':
+                elif operator == "gte":
                     queryset = queryset.filter(**{f"{field}__gte": value})
-                elif operator == 'lt':
+                elif operator == "lt":
                     queryset = queryset.filter(**{f"{field}__lt": value})
-                elif operator == 'lte':
+                elif operator == "lte":
                     queryset = queryset.filter(**{f"{field}__lte": value})
-                elif operator == 'in':
+                elif operator == "in":
                     queryset = queryset.filter(**{f"{field}__in": value})
-                elif operator == 'range':
+                elif operator == "range":
                     queryset = queryset.filter(**{f"{field}__range": value})
-                elif operator == 'isnull':
+                elif operator == "isnull":
                     queryset = queryset.filter(**{f"{field}__isnull": value})
             else:
                 # Simple filter
@@ -158,9 +163,11 @@ class AdvancedSearch:
         facets = {}
 
         for field in facet_fields:
-            facets[field] = self.queryset.values(field).annotate(
-                count=Count('id')
-            ).order_by('-count')
+            facets[field] = (
+                self.queryset.values(field)
+                .annotate(count=Count("id"))
+                .order_by("-count")
+            )
 
         return facets
 
@@ -178,15 +185,15 @@ class AdvancedSearch:
         agg_dict = {}
 
         for field, agg_type in aggregations.items():
-            if agg_type == 'count':
+            if agg_type == "count":
                 agg_dict[f"{field}_count"] = Count(field)
-            elif agg_type == 'sum':
+            elif agg_type == "sum":
                 agg_dict[f"{field}_sum"] = Sum(field)
-            elif agg_type == 'avg':
+            elif agg_type == "avg":
                 agg_dict[f"{field}_avg"] = Avg(field)
-            elif agg_type == 'max':
+            elif agg_type == "max":
                 agg_dict[f"{field}_max"] = Max(field)
-            elif agg_type == 'min':
+            elif agg_type == "min":
                 agg_dict[f"{field}_min"] = Min(field)
 
         return self.queryset.aggregate(**agg_dict)
@@ -199,9 +206,9 @@ class AdvancedSearch:
             SearchLog.objects.create(
                 user=self.user,
                 model_name=self.model_name,
-                query=query or '',
+                query=query or "",
                 filters=filters or {},
-                result_count=result_count
+                result_count=result_count,
             )
         except Exception as e:
             logger.warning(f"Failed to log search: {str(e)}")
@@ -245,34 +252,22 @@ class SearchBuilder:
 
     def filter_by_date_range(self, field, start_date, end_date):
         """Filter by date range"""
-        self._filters[field] = {
-            'operator': 'range',
-            'value': [start_date, end_date]
-        }
+        self._filters[field] = {"operator": "range", "value": [start_date, end_date]}
         return self
 
     def filter_greater_than(self, field, value):
         """Filter greater than"""
-        self._filters[field] = {
-            'operator': 'gt',
-            'value': value
-        }
+        self._filters[field] = {"operator": "gt", "value": value}
         return self
 
     def filter_less_than(self, field, value):
         """Filter less than"""
-        self._filters[field] = {
-            'operator': 'lt',
-            'value': value
-        }
+        self._filters[field] = {"operator": "lt", "value": value}
         return self
 
     def filter_in(self, field, values):
         """Filter by list of values"""
-        self._filters[field] = {
-            'operator': 'in',
-            'value': values
-        }
+        self._filters[field] = {"operator": "in", "value": values}
         return self
 
     def execute(self):
@@ -282,7 +277,7 @@ class SearchBuilder:
             filters=self._filters,
             full_text_fields=self._full_text_fields,
             order_by=self._order_by,
-            limit=self._limit
+            limit=self._limit,
         )
 
 
@@ -305,9 +300,11 @@ class SearchSuggestions:
         """
         model = apps.get_model(model_name)
 
-        suggestions = model.objects.filter(
-            **{f"{field}__istartswith": partial_query}
-        ).values_list(field, flat=True).distinct()[:limit]
+        suggestions = (
+            model.objects.filter(**{f"{field}__istartswith": partial_query})
+            .values_list(field, flat=True)
+            .distinct()[:limit]
+        )
 
         return list(suggestions)
 
@@ -325,14 +322,15 @@ class SearchSuggestions:
         """
         from .models import SearchLog
 
-        popular = SearchLog.objects.filter(
-            model_name=model_name,
-            query__isnull=False
-        ).exclude(query='').values('query').annotate(
-            count=Count('id')
-        ).order_by('-count')[:limit]
+        popular = (
+            SearchLog.objects.filter(model_name=model_name, query__isnull=False)
+            .exclude(query="")
+            .values("query")
+            .annotate(count=Count("id"))
+            .order_by("-count")[:limit]
+        )
 
-        return [item['query'] for item in popular]
+        return [item["query"] for item in popular]
 
 
 class SmartSearch:
@@ -351,36 +349,32 @@ class SmartSearch:
         }
         """
         # Basic keyword extraction
-        keywords = {
-            'model': None,
-            'filters': {},
-            'date_filters': []
-        }
+        keywords = {"model": None, "filters": {}, "date_filters": []}
 
         query_lower = query.lower()
 
         # Detect model
-        if 'contact' in query_lower:
-            keywords['model'] = 'contact_management.Contact'
-        elif 'lead' in query_lower:
-            keywords['model'] = 'lead_management.Lead'
-        elif 'opportunity' in query_lower or 'deal' in query_lower:
-            keywords['model'] = 'opportunity_management.Opportunity'
+        if "contact" in query_lower:
+            keywords["model"] = "contact_management.Contact"
+        elif "lead" in query_lower:
+            keywords["model"] = "lead_management.Lead"
+        elif "opportunity" in query_lower or "deal" in query_lower:
+            keywords["model"] = "opportunity_management.Opportunity"
 
         # Detect time ranges
-        if 'today' in query_lower:
-            keywords['date_filters'].append('today')
-        elif 'yesterday' in query_lower:
-            keywords['date_filters'].append('yesterday')
-        elif 'last week' in query_lower:
-            keywords['date_filters'].append('last_week')
-        elif 'this month' in query_lower:
-            keywords['date_filters'].append('this_month')
+        if "today" in query_lower:
+            keywords["date_filters"].append("today")
+        elif "yesterday" in query_lower:
+            keywords["date_filters"].append("yesterday")
+        elif "last week" in query_lower:
+            keywords["date_filters"].append("last_week")
+        elif "this month" in query_lower:
+            keywords["date_filters"].append("this_month")
 
         # Detect field requirements
-        if 'with email' in query_lower or 'has email' in query_lower:
-            keywords['filters']['email__isnull'] = False
-        if 'without email' in query_lower or 'no email' in query_lower:
-            keywords['filters']['email__isnull'] = True
+        if "with email" in query_lower or "has email" in query_lower:
+            keywords["filters"]["email__isnull"] = False
+        if "without email" in query_lower or "no email" in query_lower:
+            keywords["filters"]["email__isnull"] = True
 
         return keywords

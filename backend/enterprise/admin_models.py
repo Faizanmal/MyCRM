@@ -19,14 +19,14 @@ class SystemHealthMetric(models.Model):
     metric_category = models.CharField(
         max_length=50,
         choices=[
-            ('performance', 'Performance'),
-            ('database', 'Database'),
-            ('cache', 'Cache'),
-            ('queue', 'Queue'),
-            ('storage', 'Storage'),
-            ('api', 'API'),
-            ('external', 'External Services'),
-        ]
+            ("performance", "Performance"),
+            ("database", "Database"),
+            ("cache", "Cache"),
+            ("queue", "Queue"),
+            ("storage", "Storage"),
+            ("api", "API"),
+            ("external", "External Services"),
+        ],
     )
 
     # Values
@@ -39,12 +39,12 @@ class SystemHealthMetric(models.Model):
     status = models.CharField(
         max_length=20,
         choices=[
-            ('healthy', 'Healthy'),
-            ('warning', 'Warning'),
-            ('critical', 'Critical'),
-            ('unknown', 'Unknown'),
+            ("healthy", "Healthy"),
+            ("warning", "Warning"),
+            ("critical", "Critical"),
+            ("unknown", "Unknown"),
         ],
-        default='healthy'
+        default="healthy",
     )
 
     # Context
@@ -54,11 +54,11 @@ class SystemHealthMetric(models.Model):
     recorded_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'admin_system_health_metric'
+        db_table = "admin_system_health_metric"
         indexes = [
-            models.Index(fields=['metric_name', 'recorded_at']),
-            models.Index(fields=['metric_category', 'recorded_at']),
-            models.Index(fields=['status', 'recorded_at']),
+            models.Index(fields=["metric_name", "recorded_at"]),
+            models.Index(fields=["metric_category", "recorded_at"]),
+            models.Index(fields=["status", "recorded_at"]),
         ]
 
 
@@ -73,11 +73,11 @@ class SystemAlert(models.Model):
     severity = models.CharField(
         max_length=20,
         choices=[
-            ('info', 'Info'),
-            ('warning', 'Warning'),
-            ('error', 'Error'),
-            ('critical', 'Critical'),
-        ]
+            ("info", "Info"),
+            ("warning", "Warning"),
+            ("error", "Error"),
+            ("critical", "Critical"),
+        ],
     )
 
     category = models.CharField(max_length=50)
@@ -89,19 +89,19 @@ class SystemAlert(models.Model):
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='alerts'
+        related_name="alerts",
     )
 
     # Status tracking
     status = models.CharField(
         max_length=20,
         choices=[
-            ('active', 'Active'),
-            ('acknowledged', 'Acknowledged'),
-            ('resolved', 'Resolved'),
-            ('suppressed', 'Suppressed'),
+            ("active", "Active"),
+            ("acknowledged", "Acknowledged"),
+            ("resolved", "Resolved"),
+            ("suppressed", "Suppressed"),
         ],
-        default='active'
+        default="active",
     )
 
     acknowledged_by = models.ForeignKey(
@@ -109,7 +109,7 @@ class SystemAlert(models.Model):
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='acknowledged_alerts'
+        related_name="acknowledged_alerts",
     )
     acknowledged_at = models.DateTimeField(null=True)
     resolved_at = models.DateTimeField(null=True)
@@ -120,8 +120,8 @@ class SystemAlert(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'admin_system_alert'
-        ordering = ['-created_at']
+        db_table = "admin_system_alert"
+        ordering = ["-created_at"]
 
 
 class BulkOperation(models.Model):
@@ -132,14 +132,14 @@ class BulkOperation(models.Model):
     operation_type = models.CharField(
         max_length=50,
         choices=[
-            ('import', 'Import'),
-            ('export', 'Export'),
-            ('update', 'Mass Update'),
-            ('delete', 'Mass Delete'),
-            ('assign', 'Mass Assign'),
-            ('merge', 'Merge Records'),
-            ('migrate', 'Data Migration'),
-        ]
+            ("import", "Import"),
+            ("export", "Export"),
+            ("update", "Mass Update"),
+            ("delete", "Mass Delete"),
+            ("assign", "Mass Assign"),
+            ("merge", "Merge Records"),
+            ("migrate", "Data Migration"),
+        ],
     )
 
     entity_type = models.CharField(max_length=50)  # contacts, leads, etc.
@@ -149,21 +149,21 @@ class BulkOperation(models.Model):
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
         null=True,
-        related_name='bulk_operations'
+        related_name="bulk_operations",
     )
 
     # Status
     status = models.CharField(
         max_length=20,
         choices=[
-            ('pending', 'Pending'),
-            ('processing', 'Processing'),
-            ('completed', 'Completed'),
-            ('failed', 'Failed'),
-            ('cancelled', 'Cancelled'),
-            ('paused', 'Paused'),
+            ("pending", "Pending"),
+            ("processing", "Processing"),
+            ("completed", "Completed"),
+            ("failed", "Failed"),
+            ("cancelled", "Cancelled"),
+            ("paused", "Paused"),
         ],
-        default='pending'
+        default="pending",
     )
 
     # Progress
@@ -189,8 +189,8 @@ class BulkOperation(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'admin_bulk_operation'
-        ordering = ['-created_at']
+        db_table = "admin_bulk_operation"
+        ordering = ["-created_at"]
 
 
 class CustomField(models.Model):
@@ -207,22 +207,22 @@ class CustomField(models.Model):
     field_type = models.CharField(
         max_length=30,
         choices=[
-            ('text', 'Text'),
-            ('textarea', 'Text Area'),
-            ('number', 'Number'),
-            ('decimal', 'Decimal'),
-            ('currency', 'Currency'),
-            ('date', 'Date'),
-            ('datetime', 'Date Time'),
-            ('boolean', 'Boolean'),
-            ('select', 'Single Select'),
-            ('multiselect', 'Multi Select'),
-            ('lookup', 'Lookup'),
-            ('url', 'URL'),
-            ('email', 'Email'),
-            ('phone', 'Phone'),
-            ('file', 'File Attachment'),
-        ]
+            ("text", "Text"),
+            ("textarea", "Text Area"),
+            ("number", "Number"),
+            ("decimal", "Decimal"),
+            ("currency", "Currency"),
+            ("date", "Date"),
+            ("datetime", "Date Time"),
+            ("boolean", "Boolean"),
+            ("select", "Single Select"),
+            ("multiselect", "Multi Select"),
+            ("lookup", "Lookup"),
+            ("url", "URL"),
+            ("email", "Email"),
+            ("phone", "Phone"),
+            ("file", "File Attachment"),
+        ],
     )
 
     # Field options
@@ -263,15 +263,15 @@ class CustomField(models.Model):
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
         null=True,
-        related_name='created_custom_fields'
+        related_name="created_custom_fields",
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'admin_custom_field'
-        unique_together = ['entity_type', 'field_name']
-        ordering = ['entity_type', 'display_order', 'field_name']
+        db_table = "admin_custom_field"
+        unique_together = ["entity_type", "field_name"]
+        ordering = ["entity_type", "display_order", "field_name"]
 
 
 class CustomFieldValue(models.Model):
@@ -280,9 +280,7 @@ class CustomFieldValue(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     custom_field = models.ForeignKey(
-        CustomField,
-        on_delete=models.CASCADE,
-        related_name='values'
+        CustomField, on_delete=models.CASCADE, related_name="values"
     )
 
     # Generic foreign key simulation
@@ -301,10 +299,10 @@ class CustomFieldValue(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'admin_custom_field_value'
-        unique_together = ['custom_field', 'entity_type', 'entity_id']
+        db_table = "admin_custom_field_value"
+        unique_together = ["custom_field", "entity_type", "entity_id"]
         indexes = [
-            models.Index(fields=['entity_type', 'entity_id']),
+            models.Index(fields=["entity_type", "entity_id"]),
         ]
 
 
@@ -323,13 +321,13 @@ class SystemConfiguration(models.Model):
     value_type = models.CharField(
         max_length=20,
         choices=[
-            ('string', 'String'),
-            ('number', 'Number'),
-            ('boolean', 'Boolean'),
-            ('json', 'JSON'),
-            ('secret', 'Secret'),
+            ("string", "String"),
+            ("number", "Number"),
+            ("boolean", "Boolean"),
+            ("json", "JSON"),
+            ("secret", "Secret"),
         ],
-        default='string'
+        default="string",
     )
 
     # Validation
@@ -344,14 +342,14 @@ class SystemConfiguration(models.Model):
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
         null=True,
-        related_name='modified_configurations'
+        related_name="modified_configurations",
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'admin_system_configuration'
-        ordering = ['category', 'key']
+        db_table = "admin_system_configuration"
+        ordering = ["category", "key"]
 
 
 class AuditLog(models.Model):
@@ -364,7 +362,7 @@ class AuditLog(models.Model):
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
         null=True,
-        related_name='admin_audit_logs'
+        related_name="admin_audit_logs",
     )
     user_email = models.EmailField()  # Store email in case user is deleted
     ip_address = models.GenericIPAddressField(null=True)
@@ -386,23 +384,23 @@ class AuditLog(models.Model):
     status = models.CharField(
         max_length=20,
         choices=[
-            ('success', 'Success'),
-            ('failure', 'Failure'),
-            ('partial', 'Partial'),
+            ("success", "Success"),
+            ("failure", "Failure"),
+            ("partial", "Partial"),
         ],
-        default='success'
+        default="success",
     )
     error_message = models.TextField(blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'admin_audit_log'
-        ordering = ['-created_at']
+        db_table = "admin_audit_log"
+        ordering = ["-created_at"]
         indexes = [
-            models.Index(fields=['user', 'created_at']),
-            models.Index(fields=['action_category', 'created_at']),
-            models.Index(fields=['target_type', 'target_id']),
+            models.Index(fields=["user", "created_at"]),
+            models.Index(fields=["action_category", "created_at"]),
+            models.Index(fields=["target_type", "target_id"]),
         ]
 
 
@@ -423,10 +421,10 @@ class ScheduledTask(models.Model):
     schedule_type = models.CharField(
         max_length=20,
         choices=[
-            ('cron', 'Cron Expression'),
-            ('interval', 'Interval'),
-            ('once', 'One Time'),
-        ]
+            ("cron", "Cron Expression"),
+            ("interval", "Interval"),
+            ("once", "One Time"),
+        ],
     )
     cron_expression = models.CharField(max_length=100, blank=True)
     interval_seconds = models.PositiveIntegerField(blank=True)
@@ -451,13 +449,13 @@ class ScheduledTask(models.Model):
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
         null=True,
-        related_name='created_scheduled_tasks'
+        related_name="created_scheduled_tasks",
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'admin_scheduled_task'
+        db_table = "admin_scheduled_task"
 
 
 class TaskExecution(models.Model):
@@ -466,22 +464,20 @@ class TaskExecution(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     task = models.ForeignKey(
-        ScheduledTask,
-        on_delete=models.CASCADE,
-        related_name='executions'
+        ScheduledTask, on_delete=models.CASCADE, related_name="executions"
     )
 
     status = models.CharField(
         max_length=20,
         choices=[
-            ('pending', 'Pending'),
-            ('running', 'Running'),
-            ('completed', 'Completed'),
-            ('failed', 'Failed'),
-            ('cancelled', 'Cancelled'),
-            ('timeout', 'Timeout'),
+            ("pending", "Pending"),
+            ("running", "Running"),
+            ("completed", "Completed"),
+            ("failed", "Failed"),
+            ("cancelled", "Cancelled"),
+            ("timeout", "Timeout"),
         ],
-        default='pending'
+        default="pending",
     )
 
     started_at = models.DateTimeField(null=True)
@@ -499,8 +495,8 @@ class TaskExecution(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'admin_task_execution'
-        ordering = ['-created_at']
+        db_table = "admin_task_execution"
+        ordering = ["-created_at"]
 
 
 class FeatureFlag(models.Model):
@@ -518,13 +514,13 @@ class FeatureFlag(models.Model):
     target_type = models.CharField(
         max_length=20,
         choices=[
-            ('all', 'All Users'),
-            ('percentage', 'Percentage'),
-            ('users', 'Specific Users'),
-            ('roles', 'Specific Roles'),
-            ('organizations', 'Specific Organizations'),
+            ("all", "All Users"),
+            ("percentage", "Percentage"),
+            ("users", "Specific Users"),
+            ("roles", "Specific Roles"),
+            ("organizations", "Specific Organizations"),
         ],
-        default='all'
+        default="all",
     )
 
     rollout_percentage = models.PositiveIntegerField(default=100)  # 0-100
@@ -543,13 +539,13 @@ class FeatureFlag(models.Model):
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
         null=True,
-        related_name='created_feature_flags'
+        related_name="created_feature_flags",
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'admin_feature_flag'
+        db_table = "admin_feature_flag"
 
 
 class MaintenanceWindow(models.Model):
@@ -568,11 +564,11 @@ class MaintenanceWindow(models.Model):
     impact_level = models.CharField(
         max_length=20,
         choices=[
-            ('none', 'No Impact'),
-            ('minimal', 'Minimal'),
-            ('partial', 'Partial Outage'),
-            ('full', 'Full Outage'),
-        ]
+            ("none", "No Impact"),
+            ("minimal", "Minimal"),
+            ("partial", "Partial Outage"),
+            ("full", "Full Outage"),
+        ],
     )
     affected_services = ArrayField(models.CharField(max_length=100), default=list)
 
@@ -580,12 +576,12 @@ class MaintenanceWindow(models.Model):
     status = models.CharField(
         max_length=20,
         choices=[
-            ('scheduled', 'Scheduled'),
-            ('in_progress', 'In Progress'),
-            ('completed', 'Completed'),
-            ('cancelled', 'Cancelled'),
+            ("scheduled", "Scheduled"),
+            ("in_progress", "In Progress"),
+            ("completed", "Completed"),
+            ("cancelled", "Cancelled"),
         ],
-        default='scheduled'
+        default="scheduled",
     )
 
     # Notifications
@@ -597,11 +593,11 @@ class MaintenanceWindow(models.Model):
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
         null=True,
-        related_name='created_maintenance_windows'
+        related_name="created_maintenance_windows",
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'admin_maintenance_window'
-        ordering = ['-start_time']
+        db_table = "admin_maintenance_window"
+        ordering = ["-start_time"]

@@ -23,23 +23,18 @@ def trigger_webhook(self, event, payload):
     # Find active webhooks for this event
     try:
         webhooks = Webhook.objects.filter(
-            is_active=True,
-            status='active',
-            events__contains=event
+            is_active=True, status="active", events__contains=event
         )
         webhooks_list = list(webhooks)
     except Exception:
         # Fallback for databases (e.g., SQLite) lacking native JSON contains lookup
-        active_hooks = Webhook.objects.filter(is_active=True, status='active')
+        active_hooks = Webhook.objects.filter(is_active=True, status="active")
         webhooks_list = [w for w in active_hooks if event in (w.events or [])]
 
     for webhook in webhooks_list:
         # Create delivery record
         delivery = WebhookDelivery.objects.create(
-            webhook=webhook,
-            event=event,
-            payload=payload,
-            status='pending'
+            webhook=webhook, event=event, payload=payload, status="pending"
         )
 
         # Queue delivery
@@ -67,10 +62,10 @@ def deliver_webhook(self, webhook_id, delivery_id):
 
         # Prepare headers
         headers = {
-            'Content-Type': 'application/json',
-            'X-Webhook-Signature': signature,
-            'X-Webhook-Event': delivery.event,
-            'X-Webhook-Delivery': str(delivery.id),
+            "Content-Type": "application/json",
+            "X-Webhook-Signature": signature,
+            "X-Webhook-Event": delivery.event,
+            "X-Webhook-Delivery": str(delivery.id),
         }
 
         # Add custom headers
@@ -82,16 +77,17 @@ def deliver_webhook(self, webhook_id, delivery_id):
 
         try:
             from core.ssrf_protection import SSRFProtectionError, safe_requests_request
+
             try:
                 response = safe_requests_request(
-                    method='POST',
+                    method="POST",
                     url=webhook.url,
                     data=payload_json,
                     headers=headers,
-                    timeout=30
+                    timeout=30,
                 )
             except SSRFProtectionError as ssrf_err:
-                delivery.status = 'failed'
+                delivery.status = "failed"
                 delivery.error_message = f"SSRF Blocked: {str(ssrf_err)}"
                 delivery.delivered_at = timezone.now()
                 delivery.attempts += 1
@@ -99,13 +95,17 @@ def deliver_webhook(self, webhook_id, delivery_id):
                 webhook.total_deliveries += 1
                 webhook.failed_deliveries += 1
                 webhook.save()
-                logger.error("Webhook %s delivery blocked by SSRF filter: %s", webhook.id, ssrf_err)
+                logger.error(
+                    "Webhook %s delivery blocked by SSRF filter: %s",
+                    webhook.id,
+                    ssrf_err,
+                )
                 return
 
             duration_ms = int((time.time() - start_time) * 1000)
 
             # Update delivery record
-            delivery.status = 'success' if response.status_code < 400 else 'failed'
+            delivery.status = "success" if response.status_code < 400 else "failed"
             delivery.status_code = response.status_code
             delivery.response_body = response.text[:1000]  # Limit size
             delivery.delivered_at = timezone.now()
@@ -115,32 +115,35 @@ def deliver_webhook(self, webhook_id, delivery_id):
 
             # Update webhook stats
             webhook.total_deliveries += 1
-            if delivery.status == 'success':
+            if delivery.status == "success":
                 webhook.successful_deliveries += 1
-                webhook.status = 'active'
+                webhook.status = "active"
             else:
                 webhook.failed_deliveries += 1
 
                 # Retry if needed
                 if delivery.attempts < webhook.max_retries:
-                    delivery.status = 'retrying'
-                    delivery.next_retry_at = timezone.now() + timedelta(seconds=webhook.retry_delay)
+                    delivery.status = "retrying"
+                    delivery.next_retry_at = timezone.now() + timedelta(
+                        seconds=webhook.retry_delay
+                    )
                     delivery.save()
 
                     # Schedule retry
                     deliver_webhook.apply_async(
-                        args=[webhook_id, delivery_id],
-                        countdown=webhook.retry_delay
+                        args=[webhook_id, delivery_id], countdown=webhook.retry_delay
                     )
 
             webhook.last_delivery_at = timezone.now()
             webhook.save()
 
-            logger.info(f"Webhook delivered: {webhook.name} - {delivery.event} - Status: {response.status_code}")
+            logger.info(
+                f"Webhook delivered: {webhook.name} - {delivery.event} - Status: {response.status_code}"
+            )
 
         except requests.exceptions.RequestException as e:
             # Network/connection error
-            delivery.status = 'failed'
+            delivery.status = "failed"
             delivery.error_message = str(e)
             delivery.attempts += 1
             delivery.save()
@@ -150,16 +153,17 @@ def deliver_webhook(self, webhook_id, delivery_id):
 
             # Retry if needed
             if delivery.attempts < webhook.max_retries:
-                delivery.status = 'retrying'
-                delivery.next_retry_at = timezone.now() + timedelta(seconds=webhook.retry_delay)
+                delivery.status = "retrying"
+                delivery.next_retry_at = timezone.now() + timedelta(
+                    seconds=webhook.retry_delay
+                )
                 delivery.save()
 
                 deliver_webhook.apply_async(
-                    args=[webhook_id, delivery_id],
-                    countdown=webhook.retry_delay
+                    args=[webhook_id, delivery_id], countdown=webhook.retry_delay
                 )
             else:
-                webhook.status = 'failed'
+                webhook.status = "failed"
 
             webhook.save()
 
@@ -187,24 +191,24 @@ def sync_third_party_integration(integration_id):
         # Log sync attempt
         sync_log = IntegrationLog.objects.create(
             integration=integration,
-            event_type='sync_start',
-            description=f"Syncing {integration.provider} integration"
+            event_type="sync_start",
+            description=f"Syncing {integration.provider} integration",
         )
 
         # Provider-specific sync logic
-        if integration.provider == 'slack':
+        if integration.provider == "slack":
             sync_slack(integration)
-        elif integration.provider == 'google_calendar':
+        elif integration.provider == "google_calendar":
             sync_google_calendar(integration)
         # Add more providers as needed
 
         integration.last_sync_at = timezone.now()
         integration.error_count = 0
-        integration.status = 'active'
+        integration.status = "active"
         integration.save()
 
         # Update sync log status
-        sync_log.status = 'success'
+        sync_log.status = "success"
         sync_log.save()
 
         logger.info(f"Integration synced: {integration.name}")
@@ -218,10 +222,12 @@ def sync_third_party_integration(integration_id):
             integration = ThirdPartyIntegration.objects.get(id=integration_id)
             integration.error_count += 1
             integration.error_message = str(e)
-            integration.status = 'error'
+            integration.status = "error"
             integration.save()
         except ThirdPartyIntegration.DoesNotExist:
-            logger.error(f"Failed to update integration error status: Integration {integration_id} not found")
+            logger.error(
+                f"Failed to update integration error status: Integration {integration_id} not found"
+            )
 
 
 def sync_slack(integration):
@@ -246,8 +252,7 @@ def retry_failed_webhook_deliveries():
     from .models import WebhookDelivery
 
     deliveries = WebhookDelivery.objects.filter(
-        status='retrying',
-        next_retry_at__lte=timezone.now()
+        status="retrying", next_retry_at__lte=timezone.now()
     )
 
     for delivery in deliveries:

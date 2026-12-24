@@ -15,13 +15,19 @@ from .chatbot_views import (
 )
 
 router = DefaultRouter()
-router.register(r'sessions', ConversationSessionViewSet, basename='chat-sessions')
-router.register(r'messages', ChatMessageViewSet, basename='chat-messages')
-router.register(r'quick-actions', QuickActionViewSet, basename='quick-actions')
-router.register(r'deal-intelligence', PredictiveDealIntelligenceViewSet, basename='deal-intelligence')
-router.register(r'smart-content', SmartContentViewSet, basename='smart-content')
+router.register(r"sessions", ConversationSessionViewSet, basename="chat-sessions")
+router.register(r"messages", ChatMessageViewSet, basename="chat-messages")
+router.register(r"quick-actions", QuickActionViewSet, basename="quick-actions")
+router.register(
+    r"deal-intelligence",
+    PredictiveDealIntelligenceViewSet,
+    basename="deal-intelligence",
+)
+router.register(r"smart-content", SmartContentViewSet, basename="smart-content")
 
 urlpatterns = [
-    path('', include(router.urls)),
-    path('dashboard/', AIAssistantDashboardView.as_view(), name='ai-assistant-dashboard'),
+    path("", include(router.urls)),
+    path(
+        "dashboard/", AIAssistantDashboardView.as_view(), name="ai-assistant-dashboard"
+    ),
 ]

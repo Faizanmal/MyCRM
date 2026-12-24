@@ -11,7 +11,9 @@ Validates:
 6. Adversarial validations: anonymous, wrong-tenant, insufficient-role, malformed payload, self-merge, stale data
 7. Feature flag kill switches
 """
+
 import tracemalloc
+
 import pytest
 from django.contrib.auth import get_user_model
 from django.test import override_settings
@@ -19,8 +21,8 @@ from rest_framework import status
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from contact_management.models import Account, Contact, ContactActivity, ContactGroup, MergeAuditLog
-from contact_management.services import AccountService, ContactService
+from contact_management.models import Account, Contact, ContactActivity, MergeAuditLog
+from contact_management.services import ContactService
 from multi_tenant.models import Organization, OrganizationMember
 
 User = get_user_model()
@@ -30,23 +32,39 @@ User = get_user_model()
 def multi_tenant_setup(db):
     """Set up two isolated organizations with admin and viewer users."""
     # Org A
-    org_a = Organization.objects.create(name="Alpha Corp", slug="alpha-corp", status="active")
-    admin_a = User.objects.create_user(username="admin_a", email="admin@alpha.com", password="password123")
-    viewer_a = User.objects.create_user(username="viewer_a", email="viewer@alpha.com", password="password123")
-    OrganizationMember.objects.create(organization=org_a, user=admin_a, role="admin", is_active=True)
-    OrganizationMember.objects.create(organization=org_a, user=viewer_a, role="viewer", is_active=True)
+    org_a = Organization.objects.create(
+        name="Alpha Corp", slug="alpha-corp", status="active"
+    )
+    admin_a = User.objects.create_user(
+        username="admin_a", email="admin@alpha.com", password="password123"
+    )
+    viewer_a = User.objects.create_user(
+        username="viewer_a", email="viewer@alpha.com", password="password123"
+    )
+    OrganizationMember.objects.create(
+        organization=org_a, user=admin_a, role="admin", is_active=True
+    )
+    OrganizationMember.objects.create(
+        organization=org_a, user=viewer_a, role="viewer", is_active=True
+    )
 
     # Org B
-    org_b = Organization.objects.create(name="Beta Ltd", slug="beta-ltd", status="active")
-    admin_b = User.objects.create_user(username="admin_b", email="admin@beta.com", password="password123")
-    OrganizationMember.objects.create(organization=org_b, user=admin_b, role="admin", is_active=True)
+    org_b = Organization.objects.create(
+        name="Beta Ltd", slug="beta-ltd", status="active"
+    )
+    admin_b = User.objects.create_user(
+        username="admin_b", email="admin@beta.com", password="password123"
+    )
+    OrganizationMember.objects.create(
+        organization=org_b, user=admin_b, role="admin", is_active=True
+    )
 
     def make_client(user, org):
         client = APIClient()
         token = RefreshToken.for_user(user)
         client.credentials(
             HTTP_AUTHORIZATION=f"Bearer {token.access_token}",
-            HTTP_X_ORGANIZATION_SLUG=org.slug
+            HTTP_X_ORGANIZATION_SLUG=org.slug,
         )
         return client
 
@@ -74,22 +92,30 @@ class TestMultiTenantContactAccountCRUD:
         org_b = setup["org_b"]
 
         # 1. Tenant A creates account
-        resp_a = client_a.post("/api/v1/accounts/", {
-            "name": "Acme Global",
-            "domain": "acme.com",
-            "tier": "enterprise",
-            "account_type": "customer"
-        }, format="json")
+        resp_a = client_a.post(
+            "/api/v1/accounts/",
+            {
+                "name": "Acme Global",
+                "domain": "acme.com",
+                "tier": "enterprise",
+                "account_type": "customer",
+            },
+            format="json",
+        )
         assert resp_a.status_code == status.HTTP_201_CREATED
         account_a_id = resp_a.data["id"]
 
         # 2. Tenant B creates account
-        resp_b = client_b.post("/api/v1/accounts/", {
-            "name": "Beta Enterprises",
-            "domain": "beta.io",
-            "tier": "mid_market",
-            "account_type": "prospect"
-        }, format="json")
+        resp_b = client_b.post(
+            "/api/v1/accounts/",
+            {
+                "name": "Beta Enterprises",
+                "domain": "beta.io",
+                "tier": "mid_market",
+                "account_type": "prospect",
+            },
+            format="json",
+        )
         assert resp_b.status_code == status.HTTP_201_CREATED
         account_b_id = resp_b.data["id"]
 
@@ -97,7 +123,9 @@ class TestMultiTenantContactAccountCRUD:
         get_b_from_a = client_a.get(f"/api/v1/accounts/{account_b_id}/")
         assert get_b_from_a.status_code == status.HTTP_404_NOT_FOUND
 
-        update_b_from_a = client_a.patch(f"/api/v1/accounts/{account_b_id}/", {"name": "Hacked Beta"})
+        update_b_from_a = client_a.patch(
+            f"/api/v1/accounts/{account_b_id}/", {"name": "Hacked Beta"}
+        )
         assert update_b_from_a.status_code == status.HTTP_404_NOT_FOUND
 
         # 4. Isolation: Tenant B cannot see or edit Tenant A's account
@@ -120,14 +148,18 @@ class TestMultiTenantContactAccountCRUD:
         account_a = Account.objects.create(name="Stark Industries", organization=org_a)
 
         # Create Contact linked to Account
-        resp = client_a.post("/api/v1/contacts/", {
-            "first_name": "Tony",
-            "last_name": "Stark",
-            "email": "tony@stark.com",
-            "account": account_a.id,
-            "lifecycle_stage": "customer",
-            "score": 95
-        }, format="json")
+        resp = client_a.post(
+            "/api/v1/contacts/",
+            {
+                "first_name": "Tony",
+                "last_name": "Stark",
+                "email": "tony@stark.com",
+                "account": account_a.id,
+                "lifecycle_stage": "customer",
+                "score": 95,
+            },
+            format="json",
+        )
         assert resp.status_code == status.HTTP_201_CREATED
         contact_id = resp.data["id"]
         assert resp.data["account"] == account_a.id
@@ -150,16 +182,22 @@ class TestCrossTenantReassignmentProtection:
         client_a = setup["client_a"]
 
         # Attempt to create contact in Org A assigned to User from Org B
-        resp = client_a.post("/api/v1/contacts/", {
-            "first_name": "Infiltrator",
-            "last_name": "Spy",
-            "email": "spy@alpha.com",
-            "owner": admin_b.id
-        }, format="json")
+        resp = client_a.post(
+            "/api/v1/contacts/",
+            {
+                "first_name": "Infiltrator",
+                "last_name": "Spy",
+                "email": "spy@alpha.com",
+                "owner": admin_b.id,
+            },
+            format="json",
+        )
 
         # Serializer / model validation should fail closed
         assert resp.status_code == status.HTTP_400_BAD_REQUEST
-        assert "owner" in resp.data or "assigned_to" in resp.data or "error" in resp.data
+        assert (
+            "owner" in resp.data or "assigned_to" in resp.data or "error" in resp.data
+        )
 
     def test_prevent_cross_org_account_linking(self, multi_tenant_setup):
         setup = multi_tenant_setup
@@ -170,12 +208,16 @@ class TestCrossTenantReassignmentProtection:
         account_b = Account.objects.create(name="Target Corp", organization=org_b)
 
         # Attempt to link Org A contact to Org B account
-        resp = client_a.post("/api/v1/contacts/", {
-            "first_name": "Peter",
-            "last_name": "Parker",
-            "email": "peter@bugle.com",
-            "account": account_b.id
-        }, format="json")
+        resp = client_a.post(
+            "/api/v1/contacts/",
+            {
+                "first_name": "Peter",
+                "last_name": "Parker",
+                "email": "peter@bugle.com",
+                "account": account_b.id,
+            },
+            format="json",
+        )
         assert resp.status_code == status.HTTP_400_BAD_REQUEST
 
 
@@ -194,7 +236,7 @@ class TestMergeAndUnmergePolicy:
             first_name="Bruce",
             last_name="Wayne",
             email="bruce@wayne.com",
-            phone="111-222"
+            phone="111-222",
         )
         c_secondary = Contact.objects.create(
             organization=org_a,
@@ -202,7 +244,7 @@ class TestMergeAndUnmergePolicy:
             last_name="Wayne",
             email="batman@wayne.com",
             phone="333-444",
-            job_title="Vigilante"
+            job_title="Vigilante",
         )
 
         # Attach activity to secondary contact
@@ -211,15 +253,21 @@ class TestMergeAndUnmergePolicy:
             activity_type="call",
             subject="Patrol Call",
             content="Patrol discussion",
-            created_by=setup["admin_a"]
+            created_by=setup["admin_a"],
         )
 
         # 1. Merge secondary into primary via API
-        merge_resp = client_a.post("/api/v1/contacts/merge/", {
-            "primary_id": c_primary.id,
-            "secondary_id": c_secondary.id,
-            "field_choices": {"job_title": "secondary"}  # take job_title from secondary
-        }, format="json")
+        merge_resp = client_a.post(
+            "/api/v1/contacts/merge/",
+            {
+                "primary_id": c_primary.id,
+                "secondary_id": c_secondary.id,
+                "field_choices": {
+                    "job_title": "secondary"
+                },  # take job_title from secondary
+            },
+            format="json",
+        )
         assert merge_resp.status_code == status.HTTP_200_OK
         audit_log_id = merge_resp.data["audit_log_id"]
 
@@ -241,9 +289,9 @@ class TestMergeAndUnmergePolicy:
         assert audit.repointed_relations["activities"] == [act.id]
 
         # 2. Unmerge via API
-        unmerge_resp = client_a.post("/api/v1/contacts/unmerge/", {
-            "audit_log_id": audit_log_id
-        }, format="json")
+        unmerge_resp = client_a.post(
+            "/api/v1/contacts/unmerge/", {"audit_log_id": audit_log_id}, format="json"
+        )
         assert unmerge_resp.status_code == status.HTTP_200_OK
 
         # Check Invariants after unmerge
@@ -258,26 +306,46 @@ class TestMergeAndUnmergePolicy:
     def test_cross_tenant_merge_strictly_rejected(self, multi_tenant_setup):
         setup = multi_tenant_setup
         client_a = setup["client_a"]
-        c_a = Contact.objects.create(organization=setup["org_a"], first_name="A", last_name="Alpha", email="a@alpha.com")
-        c_b = Contact.objects.create(organization=setup["org_b"], first_name="B", last_name="Beta", email="b@beta.com")
+        c_a = Contact.objects.create(
+            organization=setup["org_a"],
+            first_name="A",
+            last_name="Alpha",
+            email="a@alpha.com",
+        )
+        c_b = Contact.objects.create(
+            organization=setup["org_b"],
+            first_name="B",
+            last_name="Beta",
+            email="b@beta.com",
+        )
 
         # Tenant A attempts to merge c_b into c_a
-        resp = client_a.post("/api/v1/contacts/merge/", {
-            "primary_id": c_a.id,
-            "secondary_id": c_b.id
-        }, format="json")
-        assert resp.status_code in [status.HTTP_400_BAD_REQUEST, status.HTTP_404_NOT_FOUND]
+        resp = client_a.post(
+            "/api/v1/contacts/merge/",
+            {"primary_id": c_a.id, "secondary_id": c_b.id},
+            format="json",
+        )
+        assert resp.status_code in [
+            status.HTTP_400_BAD_REQUEST,
+            status.HTTP_404_NOT_FOUND,
+        ]
 
     def test_self_merge_and_already_merged_rejected(self, multi_tenant_setup):
         setup = multi_tenant_setup
         client_a = setup["client_a"]
-        c_a = Contact.objects.create(organization=setup["org_a"], first_name="Self", last_name="Merge", email="self@test.com")
+        c_a = Contact.objects.create(
+            organization=setup["org_a"],
+            first_name="Self",
+            last_name="Merge",
+            email="self@test.com",
+        )
 
         # Self-merge
-        resp = client_a.post("/api/v1/contacts/merge/", {
-            "primary_id": c_a.id,
-            "secondary_id": c_a.id
-        }, format="json")
+        resp = client_a.post(
+            "/api/v1/contacts/merge/",
+            {"primary_id": c_a.id, "secondary_id": c_a.id},
+            format="json",
+        )
         assert resp.status_code == status.HTTP_400_BAD_REQUEST
 
 
@@ -290,8 +358,18 @@ class TestDuplicateDetectionAndScoping:
         client_a = setup["client_a"]
         org_a = setup["org_a"]
 
-        Contact.objects.create(organization=org_a, first_name="Clark", last_name="Kent", email="clark@dailyplanet.com")
-        Contact.objects.create(organization=org_a, first_name="Super", last_name="Man", email="clark@dailyplanet.com")
+        Contact.objects.create(
+            organization=org_a,
+            first_name="Clark",
+            last_name="Kent",
+            email="clark@dailyplanet.com",
+        )
+        Contact.objects.create(
+            organization=org_a,
+            first_name="Super",
+            last_name="Man",
+            email="clark@dailyplanet.com",
+        )
 
         resp = client_a.get("/api/v1/contacts/duplicates/?email=clark@dailyplanet.com")
         assert resp.status_code == status.HTTP_200_OK
@@ -303,14 +381,18 @@ class TestDuplicateDetectionAndScoping:
         client_b = setup["client_b"]
 
         # Both tenants create a contact with ceo@common.com
-        resp_a = client_a.post("/api/v1/contacts/", {
-            "first_name": "CEO", "last_name": "A", "email": "ceo@common.com"
-        }, format="json")
+        resp_a = client_a.post(
+            "/api/v1/contacts/",
+            {"first_name": "CEO", "last_name": "A", "email": "ceo@common.com"},
+            format="json",
+        )
         assert resp_a.status_code == status.HTTP_201_CREATED
 
-        resp_b = client_b.post("/api/v1/contacts/", {
-            "first_name": "CEO", "last_name": "B", "email": "ceo@common.com"
-        }, format="json")
+        resp_b = client_b.post(
+            "/api/v1/contacts/",
+            {"first_name": "CEO", "last_name": "B", "email": "ceo@common.com"},
+            format="json",
+        )
         assert resp_b.status_code == status.HTTP_201_CREATED
 
 
@@ -330,7 +412,7 @@ class TestBoundedMemory10kImport:
                     "last_name": f"Last_{i}",
                     "email": f"fixture_contact_{i}@benchmark-test.com",
                     "phone": f"555-000-{i:04d}",
-                    "job_title": "Load Tester"
+                    "job_title": "Load Tester",
                 }
 
         tracemalloc.start()
@@ -338,8 +420,7 @@ class TestBoundedMemory10kImport:
 
         service = ContactService(user=setup["admin_a"], organization=org_a)
         results = service.import_contacts_stream(
-            stream_or_path=generate_10k_records(),
-            batch_size=1000
+            stream_or_path=generate_10k_records(), batch_size=1000
         )
 
         current_memory, peak_memory = tracemalloc.get_traced_memory()
@@ -350,8 +431,15 @@ class TestBoundedMemory10kImport:
         assert results["created"] == 10000
         assert len(results["errors"]) == 0
         # Assert strictly bounded memory: peak memory increase must be under 50MB
-        assert peak_increase_mb < 50.0, f"Memory peak exceeded: {peak_increase_mb:.2f} MB"
-        assert Contact.objects.filter(organization=org_a, email__contains="benchmark-test.com").count() == 10000
+        assert (
+            peak_increase_mb < 50.0
+        ), f"Memory peak exceeded: {peak_increase_mb:.2f} MB"
+        assert (
+            Contact.objects.filter(
+                organization=org_a, email__contains="benchmark-test.com"
+            ).count()
+            == 10000
+        )
 
 
 @pytest.mark.django_db
@@ -370,11 +458,19 @@ class TestAdversarialAndOperationalGates:
         client_viewer = setup["client_viewer_a"]
         org_a = setup["org_a"]
 
-        contact = Contact.objects.create(organization=org_a, first_name="Doomed", last_name="Contact", email="doomed@test.com")
+        contact = Contact.objects.create(
+            organization=org_a,
+            first_name="Doomed",
+            last_name="Contact",
+            email="doomed@test.com",
+        )
 
         # Viewer attempts delete
         resp_delete = client_viewer.delete(f"/api/v1/contacts/{contact.id}/")
-        assert resp_delete.status_code in [status.HTTP_403_FORBIDDEN, status.HTTP_404_NOT_FOUND]
+        assert resp_delete.status_code in [
+            status.HTTP_403_FORBIDDEN,
+            status.HTTP_404_NOT_FOUND,
+        ]
 
     def test_malformed_payload_rejected(self, multi_tenant_setup):
         client_a = multi_tenant_setup["client_a"]
@@ -388,13 +484,23 @@ class TestAdversarialAndOperationalGates:
         client_a = setup["client_a"]
         org_a = setup["org_a"]
 
-        c1 = Contact.objects.create(organization=org_a, first_name="C1", last_name="L1", email="c1@test.com")
-        c2 = Contact.objects.create(organization=org_a, first_name="C2", last_name="L2", email="c2@test.com")
+        c1 = Contact.objects.create(
+            organization=org_a, first_name="C1", last_name="L1", email="c1@test.com"
+        )
+        c2 = Contact.objects.create(
+            organization=org_a, first_name="C2", last_name="L2", email="c2@test.com"
+        )
 
-        resp = client_a.post("/api/v1/contacts/merge/", {
-            "primary_id": c1.id,
-            "secondary_id": c2.id
-        }, format="json")
+        resp = client_a.post(
+            "/api/v1/contacts/merge/",
+            {"primary_id": c1.id, "secondary_id": c2.id},
+            format="json",
+        )
 
-        assert resp.status_code in [status.HTTP_400_BAD_REQUEST, status.HTTP_403_FORBIDDEN]
-        assert "feature" in str(resp.data).lower() or "disabled" in str(resp.data).lower()
+        assert resp.status_code in [
+            status.HTTP_400_BAD_REQUEST,
+            status.HTTP_403_FORBIDDEN,
+        ]
+        assert (
+            "feature" in str(resp.data).lower() or "disabled" in str(resp.data).lower()
+        )

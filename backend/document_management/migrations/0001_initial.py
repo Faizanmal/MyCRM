@@ -346,9 +346,7 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "thumbnail",
-                    models.ImageField(
-                        blank=True, upload_to="template_thumbnails/"
-                    ),
+                    models.ImageField(blank=True, upload_to="template_thumbnails/"),
                 ),
                 ("is_active", models.BooleanField(default=True)),
                 ("created_at", models.DateTimeField(auto_now_add=True)),

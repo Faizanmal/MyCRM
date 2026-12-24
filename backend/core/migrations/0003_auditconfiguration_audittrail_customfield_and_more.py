@@ -206,15 +206,11 @@ class Migration(migrations.Migration):
                 ("max_length", models.IntegerField(blank=True)),
                 (
                     "min_value",
-                    models.DecimalField(
-                        blank=True, decimal_places=2, max_digits=20
-                    ),
+                    models.DecimalField(blank=True, decimal_places=2, max_digits=20),
                 ),
                 (
                     "max_value",
-                    models.DecimalField(
-                        blank=True, decimal_places=2, max_digits=20
-                    ),
+                    models.DecimalField(blank=True, decimal_places=2, max_digits=20),
                 ),
                 ("regex_pattern", models.CharField(blank=True, max_length=500)),
                 ("regex_error_message", models.CharField(blank=True, max_length=200)),
@@ -337,9 +333,7 @@ class Migration(migrations.Migration):
                 ("value_text", models.TextField(blank=True)),
                 (
                     "value_number",
-                    models.DecimalField(
-                        blank=True, decimal_places=2, max_digits=20
-                    ),
+                    models.DecimalField(blank=True, decimal_places=2, max_digits=20),
                 ),
                 ("value_boolean", models.BooleanField(blank=True)),
                 ("value_date", models.DateField(blank=True)),

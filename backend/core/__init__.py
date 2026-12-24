@@ -30,4 +30,4 @@ Usage:
 """
 
 # Models are imported in apps.py ready() method to avoid AppRegistryNotReady errors
-default_app_config = 'core.apps.CoreConfig'
+default_app_config = "core.apps.CoreConfig"

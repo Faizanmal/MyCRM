@@ -22,13 +22,13 @@ from django.dispatch import receiver
 
 logger = logging.getLogger(__name__)
 
-T = TypeVar('T')
+T = TypeVar("T")
 
 
 class CacheKey:
     """Generate consistent cache keys."""
 
-    PREFIX = 'mycrm'
+    PREFIX = "mycrm"
 
     @classmethod
     def make(cls, *parts: str) -> str:
@@ -39,7 +39,7 @@ class CacheKey:
     def hash_query(cls, query_string: str, params: dict = None) -> str:
         """Generate a hash for a query string and parameters."""
         content = query_string + json.dumps(params or {}, sort_keys=True)
-        return hashlib.md5(content.encode()).hexdigest()[:16]
+        return hashlib.md5(content.encode(), usedforsecurity=False).hexdigest()[:16]
 
     @classmethod
     def for_model(cls, model: type[Model], pk: Any = None) -> str:
@@ -49,12 +49,12 @@ class CacheKey:
 
         if pk is not None:
             return cls.make(app, name, str(pk))
-        return cls.make(app, name, 'all')
+        return cls.make(app, name, "all")
 
     @classmethod
     def for_user(cls, user_id: int, *parts: str) -> str:
         """Generate a cache key scoped to a user."""
-        return cls.make('user', str(user_id), *parts)
+        return cls.make("user", str(user_id), *parts)
 
 
 class CacheManager:
@@ -63,8 +63,8 @@ class CacheManager:
     """
 
     DEFAULT_TIMEOUT = 300  # 5 minutes
-    LONG_TIMEOUT = 3600    # 1 hour
-    SHORT_TIMEOUT = 60     # 1 minute
+    LONG_TIMEOUT = 3600  # 1 hour
+    SHORT_TIMEOUT = 60  # 1 minute
 
     @classmethod
     def get_or_set(
@@ -72,7 +72,7 @@ class CacheManager:
         key: str,
         factory: Callable[[], T],
         timeout: int = DEFAULT_TIMEOUT,
-        version: int | None = None
+        version: int | None = None,
     ) -> T:
         """Get value from cache or compute and store it."""
         value = cache.get(key, version=version)
@@ -91,7 +91,7 @@ class CacheManager:
         cls,
         keys: list[str],
         factory: Callable[[list[str]], dict],
-        timeout: int = DEFAULT_TIMEOUT
+        timeout: int = DEFAULT_TIMEOUT,
     ) -> dict:
         """Get multiple values, computing missing ones."""
         cached = cache.get_many(keys)
@@ -109,8 +109,8 @@ class CacheManager:
         """Delete all keys matching a pattern."""
         # Note: This works with Redis backend
         try:
-            redis_cache = caches['default']
-            if hasattr(redis_cache, 'delete_pattern'):
+            redis_cache = caches["default"]
+            if hasattr(redis_cache, "delete_pattern"):
                 return redis_cache.delete_pattern(f"*{pattern}*")
         except Exception as e:
             logger.warning(f"Failed to delete pattern {pattern}: {e}")
@@ -129,7 +129,7 @@ class CacheManager:
             cache.delete(key)
 
         # Also invalidate list cache
-        list_key = CacheKey.for_model(model) + ':list*'
+        list_key = CacheKey.for_model(model) + ":list*"
         cls.delete_pattern(list_key)
 
         logger.debug(f"Invalidated cache for {model.__name__}")
@@ -155,7 +155,7 @@ class CacheManager:
 def cached_query(
     key_prefix: str,
     timeout: int = CacheManager.DEFAULT_TIMEOUT,
-    key_builder: Callable[..., str] = None
+    key_builder: Callable[..., str] = None,
 ):
     """
     Decorator to cache query results.
@@ -165,6 +165,7 @@ def cached_query(
         def get_leads_by_status(status):
             return Lead.objects.filter(status=status)
     """
+
     def decorator(func: Callable[..., T]) -> Callable[..., T]:
         @wraps(func)
         def wrapper(*args, **kwargs) -> T:
@@ -191,6 +192,7 @@ def cached_query(
         wrapper.invalidate = lambda: CacheManager.delete_pattern(key_prefix)
 
         return wrapper
+
     return decorator
 
 
@@ -204,16 +206,13 @@ def cached_property_with_ttl(ttl: int = CacheManager.DEFAULT_TIMEOUT):
             def expensive_computation(self):
                 return self.related_objects.aggregate(...)
     """
+
     def decorator(method: Callable[[Any], T]) -> property:
 
         @property
         @wraps(method)
         def wrapper(self) -> T:
-            key = CacheKey.make(
-                self.__class__.__name__,
-                str(self.pk),
-                method.__name__
-            )
+            key = CacheKey.make(self.__class__.__name__, str(self.pk), method.__name__)
 
             def factory():
                 return method(self)
@@ -221,6 +220,7 @@ def cached_property_with_ttl(ttl: int = CacheManager.DEFAULT_TIMEOUT):
             return CacheManager.get_or_set(key, factory, ttl)
 
         return wrapper
+
     return decorator
 
 
@@ -229,17 +229,14 @@ class QueryResultCache:
     Cache queryset results with automatic invalidation.
     """
 
-    def __init__(
-        self,
-        model: type[Model],
-        timeout: int = CacheManager.DEFAULT_TIMEOUT
-    ):
+    def __init__(self, model: type[Model], timeout: int = CacheManager.DEFAULT_TIMEOUT):
         self.model = model
         self.timeout = timeout
         self._register_signals()
 
     def _register_signals(self):
         """Register signal handlers for automatic invalidation."""
+
         @receiver(post_save, sender=self.model)
         def on_save(sender, instance, **kwargs):
             self.invalidate(instance.pk)
@@ -261,21 +258,18 @@ class QueryResultCache:
         return CacheManager.get_or_set(key, factory, self.timeout)
 
     def get_list(
-        self,
-        filters: dict = None,
-        order_by: str = None,
-        limit: int = None
+        self, filters: dict = None, order_by: str = None, limit: int = None
     ) -> list[Model]:
         """Get a cached list of model instances."""
-        key_parts = [CacheKey.for_model(self.model), 'list']
+        key_parts = [CacheKey.for_model(self.model), "list"]
         if filters:
-            key_parts.append(CacheKey.hash_query('', filters))
+            key_parts.append(CacheKey.hash_query("", filters))
         if order_by:
-            key_parts.append(f'order_{order_by}')
+            key_parts.append(f"order_{order_by}")
         if limit:
-            key_parts.append(f'limit_{limit}')
+            key_parts.append(f"limit_{limit}")
 
-        key = ':'.join(key_parts)
+        key = ":".join(key_parts)
 
         def factory():
             qs = self.model.objects.all()
@@ -314,7 +308,7 @@ class RateLimitCache:
         Check if request is allowed.
         Returns (is_allowed, remaining_requests).
         """
-        key = CacheKey.make(self.key_prefix, 'ratelimit', identifier)
+        key = CacheKey.make(self.key_prefix, "ratelimit", identifier)
         current = cache.get(key, 0)
 
         if current >= self.limit:
@@ -328,7 +322,7 @@ class RateLimitCache:
 
     def reset(self, identifier: str) -> None:
         """Reset rate limit for an identifier."""
-        key = CacheKey.make(self.key_prefix, 'ratelimit', identifier)
+        key = CacheKey.make(self.key_prefix, "ratelimit", identifier)
         cache.delete(key)
 
 

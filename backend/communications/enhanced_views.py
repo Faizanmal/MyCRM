@@ -55,18 +55,18 @@ class UnifiedInboxViewSet(viewsets.ModelViewSet):
         return UnifiedInboxMessage.objects.filter(user=self.request.user)
 
     def get_serializer_class(self):
-        if self.action == 'list':
+        if self.action == "list":
             return UnifiedInboxMessageListSerializer
         return UnifiedInboxMessageSerializer
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def summary(self, request):
         """Get inbox summary"""
         service = UnifiedInboxService(request.user)
         summary = service.get_inbox_summary()
         return Response(summary)
 
-    @action(detail=False, methods=['post'])
+    @action(detail=False, methods=["post"])
     def search(self, request):
         """Search inbox with filters"""
         serializer = InboxSearchSerializer(data=request.data)
@@ -75,12 +75,9 @@ class UnifiedInboxViewSet(viewsets.ModelViewSet):
         service = UnifiedInboxService(request.user)
         results = service.search_inbox(**serializer.validated_data)
 
-        return Response({
-            'count': len(results),
-            'results': results
-        })
+        return Response({"count": len(results), "results": results})
 
-    @action(detail=False, methods=['post'])
+    @action(detail=False, methods=["post"])
     def bulk_update_status(self, request):
         """Bulk update message status"""
         serializer = BulkUpdateStatusSerializer(data=request.data)
@@ -88,13 +85,13 @@ class UnifiedInboxViewSet(viewsets.ModelViewSet):
 
         service = UnifiedInboxService(request.user)
         result = service.bulk_update_status(
-            message_ids=[str(m) for m in serializer.validated_data['message_ids']],
-            status=serializer.validated_data['status']
+            message_ids=[str(m) for m in serializer.validated_data["message_ids"]],
+            status=serializer.validated_data["status"],
         )
 
         return Response(result)
 
-    @action(detail=False, methods=['post'])
+    @action(detail=False, methods=["post"])
     def apply_label(self, request):
         """Apply or remove label from messages"""
         serializer = ApplyLabelSerializer(data=request.data)
@@ -102,14 +99,14 @@ class UnifiedInboxViewSet(viewsets.ModelViewSet):
 
         service = UnifiedInboxService(request.user)
         result = service.apply_label(
-            message_ids=[str(m) for m in serializer.validated_data['message_ids']],
-            label=serializer.validated_data['label'],
-            remove=serializer.validated_data.get('remove', False)
+            message_ids=[str(m) for m in serializer.validated_data["message_ids"]],
+            label=serializer.validated_data["label"],
+            remove=serializer.validated_data.get("remove", False),
         )
 
         return Response(result)
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def snooze(self, request, pk=None):
         """Snooze a message"""
         serializer = SnoozeMessageSerializer(data=request.data)
@@ -117,13 +114,12 @@ class UnifiedInboxViewSet(viewsets.ModelViewSet):
 
         service = UnifiedInboxService(request.user)
         result = service.snooze_message(
-            message_id=pk,
-            snooze_until=serializer.validated_data['snooze_until']
+            message_id=pk, snooze_until=serializer.validated_data["snooze_until"]
         )
 
         return Response(result)
 
-    @action(detail=True, methods=['get'])
+    @action(detail=True, methods=["get"])
     def thread(self, request, pk=None):
         """Get all messages in a thread"""
         message = self.get_object()
@@ -136,20 +132,20 @@ class UnifiedInboxViewSet(viewsets.ModelViewSet):
 
         return Response(thread)
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def link_crm(self, request, pk=None):
         """Link message to CRM objects"""
         service = UnifiedInboxService(request.user)
         result = service.link_to_crm(
             message_id=pk,
-            contact_id=request.data.get('contact_id'),
-            lead_id=request.data.get('lead_id'),
-            opportunity_id=request.data.get('opportunity_id')
+            contact_id=request.data.get("contact_id"),
+            lead_id=request.data.get("lead_id"),
+            opportunity_id=request.data.get("opportunity_id"),
         )
 
         return Response(result)
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def generate_reply(self, request, pk=None):
         """Generate AI-suggested reply"""
         service = UnifiedInboxService(request.user)
@@ -157,14 +153,14 @@ class UnifiedInboxViewSet(viewsets.ModelViewSet):
 
         return Response(result)
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def star(self, request, pk=None):
         """Toggle star status"""
         message = self.get_object()
         message.is_starred = not message.is_starred
-        message.save(update_fields=['is_starred'])
+        message.save(update_fields=["is_starred"])
 
-        return Response({'is_starred': message.is_starred})
+        return Response({"is_starred": message.is_starred})
 
 
 class InboxLabelViewSet(viewsets.ModelViewSet):
@@ -189,14 +185,14 @@ class MultiChannelCampaignViewSet(viewsets.ModelViewSet):
         return MultiChannelCampaign.objects.filter(user=self.request.user)
 
     def get_serializer_class(self):
-        if self.action == 'list':
+        if self.action == "list":
             return MultiChannelCampaignListSerializer
         return MultiChannelCampaignSerializer
 
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)
 
-    @action(detail=False, methods=['post'])
+    @action(detail=False, methods=["post"])
     def create_campaign(self, request):
         """Create a new campaign with initial setup"""
         serializer = CreateCampaignSerializer(data=request.data)
@@ -207,53 +203,50 @@ class MultiChannelCampaignViewSet(viewsets.ModelViewSet):
 
         return Response(result, status=status.HTTP_201_CREATED)
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def add_step(self, request, pk=None):
         """Add a step to the campaign"""
         serializer = AddCampaignStepSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
         service = MultiChannelCampaignService(request.user)
-        result = service.add_campaign_step(
-            campaign_id=pk,
-            **serializer.validated_data
-        )
+        result = service.add_campaign_step(campaign_id=pk, **serializer.validated_data)
 
         return Response(result, status=status.HTTP_201_CREATED)
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def reorder_steps(self, request, pk=None):
         """Reorder campaign steps"""
-        step_orders = request.data.get('step_orders', {})
+        step_orders = request.data.get("step_orders", {})
 
         service = MultiChannelCampaignService(request.user)
         result = service.update_step_order(pk, step_orders)
 
         return Response(result)
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def start(self, request, pk=None):
         """Start the campaign"""
         service = MultiChannelCampaignService(request.user)
         result = service.start_campaign(pk)
 
-        if 'error' in result:
+        if "error" in result:
             return Response(result, status=status.HTTP_400_BAD_REQUEST)
 
         return Response(result)
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def pause(self, request, pk=None):
         """Pause the campaign"""
         service = MultiChannelCampaignService(request.user)
         result = service.pause_campaign(pk)
 
-        if 'error' in result:
+        if "error" in result:
             return Response(result, status=status.HTTP_400_BAD_REQUEST)
 
         return Response(result)
 
-    @action(detail=True, methods=['get'])
+    @action(detail=True, methods=["get"])
     def analytics(self, request, pk=None):
         """Get campaign analytics"""
         service = MultiChannelCampaignService(request.user)
@@ -261,7 +254,7 @@ class MultiChannelCampaignViewSet(viewsets.ModelViewSet):
 
         return Response(analytics)
 
-    @action(detail=True, methods=['post'], url_path='steps/(?P<step_id>[^/.]+)/ab-test')
+    @action(detail=True, methods=["post"], url_path="steps/(?P<step_id>[^/.]+)/ab-test")
     def setup_ab_test(self, request, pk=None, step_id=None):
         """Set up A/B test for a step"""
         serializer = ABTestSerializer(data=request.data)
@@ -271,7 +264,7 @@ class MultiChannelCampaignViewSet(viewsets.ModelViewSet):
         result = service.ab_test_step(
             campaign_id=pk,
             step_id=step_id,
-            variants=serializer.validated_data['variants']
+            variants=serializer.validated_data["variants"],
         )
 
         return Response(result)
@@ -294,18 +287,13 @@ class CampaignRecipientViewSet(viewsets.ModelViewSet):
     serializer_class = CampaignRecipientSerializer
 
     def get_queryset(self):
-        return CampaignRecipient.objects.filter(campaign__user=self.request.user)
+        queryset = CampaignRecipient.objects.filter(campaign__user=self.request.user)
 
-    def get_queryset(self):
-        queryset = CampaignRecipient.objects.filter(
-            campaign__user=self.request.user
-        )
-
-        campaign_id = self.request.query_params.get('campaign_id')
+        campaign_id = self.request.query_params.get("campaign_id")
         if campaign_id:
             queryset = queryset.filter(campaign_id=campaign_id)
 
-        status_filter = self.request.query_params.get('status')
+        status_filter = self.request.query_params.get("status")
         if status_filter:
             queryset = queryset.filter(status=status_filter)
 
@@ -321,11 +309,11 @@ class EmailTrackingViewSet(viewsets.ModelViewSet):
         return AdvancedEmailTracking.objects.filter(user=self.request.user)
 
     def get_serializer_class(self):
-        if self.action == 'list':
+        if self.action == "list":
             return AdvancedEmailTrackingListSerializer
         return AdvancedEmailTrackingSerializer
 
-    @action(detail=False, methods=['post'])
+    @action(detail=False, methods=["post"])
     def create_tracking(self, request):
         """Create tracking for an email"""
         serializer = CreateTrackingSerializer(data=request.data)
@@ -336,7 +324,7 @@ class EmailTrackingViewSet(viewsets.ModelViewSet):
 
         return Response(result, status=status.HTTP_201_CREATED)
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def record_event(self, request, pk=None):
         """Record a tracking event"""
         tracking = self.get_object()
@@ -346,17 +334,16 @@ class EmailTrackingViewSet(viewsets.ModelViewSet):
 
         service = EmailTrackingService(request.user)
         result = service.record_event(
-            tracking_id=tracking.tracking_id,
-            **serializer.validated_data
+            tracking_id=tracking.tracking_id, **serializer.validated_data
         )
 
         return Response(result)
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def analytics(self, request):
         """Get email engagement analytics"""
-        from_date = request.query_params.get('from_date')
-        to_date = request.query_params.get('to_date')
+        from_date = request.query_params.get("from_date")
+        to_date = request.query_params.get("to_date")
 
         from datetime import datetime
 
@@ -370,15 +357,14 @@ class EmailTrackingViewSet(viewsets.ModelViewSet):
 
         return Response(analytics)
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def unsubscribe_risk(self, request):
         """Get unsubscribe risk for a contact"""
-        contact_id = request.query_params.get('contact_id')
+        contact_id = request.query_params.get("contact_id")
 
         if not contact_id:
             return Response(
-                {'error': 'contact_id required'},
-                status=status.HTTP_400_BAD_REQUEST
+                {"error": "contact_id required"}, status=status.HTTP_400_BAD_REQUEST
             )
 
         service = EmailTrackingService(request.user)
@@ -386,10 +372,10 @@ class EmailTrackingViewSet(viewsets.ModelViewSet):
 
         return Response(result)
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def best_send_time(self, request):
         """Get best send time analysis"""
-        contact_id = request.query_params.get('contact_id')
+        contact_id = request.query_params.get("contact_id")
 
         service = EmailTrackingService(request.user)
         result = service.get_best_send_time(contact_id)
@@ -402,7 +388,7 @@ class TrackingPixelView(viewsets.ViewSet):
 
     permission_classes = []  # No auth required for tracking
 
-    @action(detail=True, methods=['get'], url_path='open')
+    @action(detail=True, methods=["get"], url_path="open")
     def track_open(self, request, pk=None):
         """Track email open via pixel"""
         import base64
@@ -414,7 +400,7 @@ class TrackingPixelView(viewsets.ViewSet):
 
         # 1x1 transparent GIF
         PIXEL = base64.b64decode(
-            'R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
+            "R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
         )
 
         try:
@@ -422,29 +408,27 @@ class TrackingPixelView(viewsets.ViewSet):
 
             # Record event
             device_info = {
-                'user_agent': request.META.get('HTTP_USER_AGENT', ''),
-                'device_type': 'unknown',
-                'browser': 'unknown',
-                'os': 'unknown'
+                "user_agent": request.META.get("HTTP_USER_AGENT", ""),
+                "device_type": "unknown",
+                "browser": "unknown",
+                "os": "unknown",
             }
 
-            location_info = {
-                'ip': request.META.get('REMOTE_ADDR')
-            }
+            location_info = {"ip": request.META.get("REMOTE_ADDR")}
 
             service = EmailTrackingService(tracking.user)
             service.record_event(
                 tracking_id=pk,
-                event_type='opened',
+                event_type="opened",
                 device_info=device_info,
-                location_info=location_info
+                location_info=location_info,
             )
         except AdvancedEmailTracking.DoesNotExist:
             pass
 
-        return HttpResponse(PIXEL, content_type='image/gif')
+        return HttpResponse(PIXEL, content_type="image/gif")
 
-    @action(detail=True, methods=['get'], url_path='click')
+    @action(detail=True, methods=["get"], url_path="click")
     def track_click(self, request, pk=None):
         """Track email click"""
         from django.http import HttpResponseRedirect
@@ -452,26 +436,24 @@ class TrackingPixelView(viewsets.ViewSet):
         from .enhanced_models import AdvancedEmailTracking
         from .enhanced_services import EmailTrackingService
 
-        url = request.query_params.get('url', '/')
+        url = request.query_params.get("url", "/")
 
         try:
             tracking = AdvancedEmailTracking.objects.get(tracking_id=pk)
 
             device_info = {
-                'user_agent': request.META.get('HTTP_USER_AGENT', ''),
+                "user_agent": request.META.get("HTTP_USER_AGENT", ""),
             }
 
-            location_info = {
-                'ip': request.META.get('REMOTE_ADDR')
-            }
+            location_info = {"ip": request.META.get("REMOTE_ADDR")}
 
             service = EmailTrackingService(tracking.user)
             service.record_event(
                 tracking_id=pk,
-                event_type='clicked',
+                event_type="clicked",
                 url=url,
                 device_info=device_info,
-                location_info=location_info
+                location_info=location_info,
             )
         except AdvancedEmailTracking.DoesNotExist:
             pass
@@ -488,15 +470,14 @@ class CommunicationPreferenceViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         return CommunicationPreference.objects.all()
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def for_contact(self, request):
         """Get preferences for a contact"""
-        contact_id = request.query_params.get('contact_id')
+        contact_id = request.query_params.get("contact_id")
 
         if not contact_id:
             return Response(
-                {'error': 'contact_id required'},
-                status=status.HTTP_400_BAD_REQUEST
+                {"error": "contact_id required"}, status=status.HTTP_400_BAD_REQUEST
             )
 
         service = CommunicationPreferenceService()
@@ -504,7 +485,7 @@ class CommunicationPreferenceViewSet(viewsets.ModelViewSet):
 
         return Response(result)
 
-    @action(detail=False, methods=['post'])
+    @action(detail=False, methods=["post"])
     def unsubscribe(self, request):
         """Handle unsubscribe request"""
         serializer = UnsubscribeSerializer(data=request.data)
@@ -515,15 +496,14 @@ class CommunicationPreferenceViewSet(viewsets.ModelViewSet):
 
         return Response(result)
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def engagement_patterns(self, request):
         """Get engagement patterns for a contact"""
-        contact_id = request.query_params.get('contact_id')
+        contact_id = request.query_params.get("contact_id")
 
         if not contact_id:
             return Response(
-                {'error': 'contact_id required'},
-                status=status.HTTP_400_BAD_REQUEST
+                {"error": "contact_id required"}, status=status.HTTP_400_BAD_REQUEST
             )
 
         service = CommunicationPreferenceService()

@@ -13,15 +13,17 @@ from .views import (
     UnifiedInboxDashboardView,
 )
 
-app_name = 'social_inbox'
+app_name = "social_inbox"
 
 router = DefaultRouter()
-router.register(r'accounts', SocialAccountViewSet, basename='accounts')
-router.register(r'conversations', SocialConversationViewSet, basename='conversations')
-router.register(r'monitoring-rules', SocialMonitoringRuleViewSet, basename='monitoring-rules')
-router.register(r'posts', SocialPostViewSet, basename='posts')
+router.register(r"accounts", SocialAccountViewSet, basename="accounts")
+router.register(r"conversations", SocialConversationViewSet, basename="conversations")
+router.register(
+    r"monitoring-rules", SocialMonitoringRuleViewSet, basename="monitoring-rules"
+)
+router.register(r"posts", SocialPostViewSet, basename="posts")
 
 urlpatterns = [
-    path('dashboard/', UnifiedInboxDashboardView.as_view(), name='dashboard'),
-    path('', include(router.urls)),
+    path("dashboard/", UnifiedInboxDashboardView.as_view(), name="dashboard"),
+    path("", include(router.urls)),
 ]

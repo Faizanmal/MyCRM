@@ -11,11 +11,11 @@ class ZapierClient(BaseIntegrationClient):
 
     def __init__(self):
         super().__init__()
-        self.base_url = 'https://hooks.zapier.com'
+        self.base_url = "https://hooks.zapier.com"
 
     def get_authorization_url(self, redirect_uri: str, state: str = None) -> str:
         """Zapier uses webhook URLs, not OAuth"""
-        return ''
+        return ""
 
     def exchange_code(self, code: str, redirect_uri: str) -> dict[str, Any]:
         """Not applicable for Zapier"""
@@ -33,8 +33,8 @@ class ZapierClient(BaseIntegrationClient):
         try:
             response = requests.post(
                 self.access_token,
-                json={'test': True, 'event': 'connection_test'},
-                timeout=5
+                json={"test": True, "event": "connection_test"},
+                timeout=5,
             )
             return response.status_code == 200
         except Exception:
@@ -48,17 +48,14 @@ class ZapierClient(BaseIntegrationClient):
 
         try:
             import requests
+
             payload = {
-                'event_type': event_type,
-                'data': data,
-                'timestamp': str(timezone.now())
+                "event_type": event_type,
+                "data": data,
+                "timestamp": str(timezone.now()),
             }
 
-            response = requests.post(
-                self.access_token,
-                json=payload,
-                timeout=10
-            )
+            response = requests.post(self.access_token, json=payload, timeout=10)
             return response.status_code == 200
         except Exception:
             return False
@@ -67,9 +64,9 @@ class ZapierClient(BaseIntegrationClient):
         """Send contacts via webhook"""
         synced = 0
         for contact in crm_contacts:
-            if self.send_webhook('contact_created', contact):
+            if self.send_webhook("contact_created", contact):
                 synced += 1
-        return {'synced': synced}
+        return {"synced": synced}
 
     def fetch_contacts(self) -> list[dict]:
         """Zapier is one-way, can't fetch"""
@@ -77,24 +74,23 @@ class ZapierClient(BaseIntegrationClient):
 
     def create_task(self, task_data: dict) -> dict:
         """Send task creation event"""
-        success = self.send_webhook('task_created', task_data)
-        return {'success': success}
+        success = self.send_webhook("task_created", task_data)
+        return {"success": success}
 
     def send_notification(self, message: str, channel: str = None) -> bool:
         """Send notification event"""
-        return self.send_webhook('notification', {
-            'message': message,
-            'channel': channel
-        })
+        return self.send_webhook(
+            "notification", {"message": message, "channel": channel}
+        )
 
     def trigger_lead_created(self, lead_data: dict) -> bool:
         """Trigger lead created zap"""
-        return self.send_webhook('lead_created', lead_data)
+        return self.send_webhook("lead_created", lead_data)
 
     def trigger_deal_won(self, opportunity_data: dict) -> bool:
         """Trigger deal won zap"""
-        return self.send_webhook('deal_won', opportunity_data)
+        return self.send_webhook("deal_won", opportunity_data)
 
     def trigger_task_completed(self, task_data: dict) -> bool:
         """Trigger task completed zap"""
-        return self.send_webhook('task_completed', task_data)
+        return self.send_webhook("task_completed", task_data)

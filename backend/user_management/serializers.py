@@ -10,28 +10,42 @@ User = get_user_model()
 class UserProfileSerializer(serializers.ModelSerializer):
     class Meta:
         model = UserProfile
-        fields = ['bio', 'timezone', 'language', 'notification_preferences', 'dashboard_preferences']
+        fields = [
+            "bio",
+            "timezone",
+            "language",
+            "notification_preferences",
+            "dashboard_preferences",
+        ]
 
 
 class UserSerializer(serializers.ModelSerializer):
     profile = UserProfileSerializer(read_only=True)
-    full_name = serializers.ReadOnlyField(source='get_full_name')
+    full_name = serializers.ReadOnlyField(source="get_full_name")
     role = serializers.SerializerMethodField()
 
     class Meta:
         model = User
         fields = [
-            'id', 'username', 'email', 'first_name', 'last_name', 'full_name',
-            'role', 'is_active', 'profile',
-            'last_login', 'date_joined'
+            "id",
+            "username",
+            "email",
+            "first_name",
+            "last_name",
+            "full_name",
+            "role",
+            "is_active",
+            "profile",
+            "last_login",
+            "date_joined",
         ]
-        read_only_fields = ['id', 'last_login', 'date_joined']
+        read_only_fields = ["id", "last_login", "date_joined"]
 
     def get_role(self, obj):
         if obj.is_superuser:
-            return 'admin'
+            return "admin"
         # Fallback or check groups/profile if we implemented that
-        return getattr(obj, 'role', 'user')
+        return getattr(obj, "role", "user")
 
 
 class UserCreateSerializer(serializers.ModelSerializer):
@@ -41,18 +55,22 @@ class UserCreateSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = [
-            'username', 'email', 'first_name', 'last_name', 'password',
-            'password_confirm'
+            "username",
+            "email",
+            "first_name",
+            "last_name",
+            "password",
+            "password_confirm",
         ]
 
     def validate(self, attrs):
-        if attrs['password'] != attrs['password_confirm']:
+        if attrs["password"] != attrs["password_confirm"]:
             raise serializers.ValidationError("Passwords don't match.")
         return attrs
 
     def create(self, validated_data):
-        validated_data.pop('password_confirm')
-        password = validated_data.pop('password')
+        validated_data.pop("password_confirm")
+        password = validated_data.pop("password")
         user = User.objects.create_user(**validated_data)
         user.set_password(password)
         user.save()
@@ -62,9 +80,7 @@ class UserCreateSerializer(serializers.ModelSerializer):
 class UserUpdateSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields = [
-            'first_name', 'last_name', 'email', 'is_active'
-        ]
+        fields = ["first_name", "last_name", "email", "is_active"]
 
 
 class LoginSerializer(serializers.Serializer):
@@ -72,19 +88,19 @@ class LoginSerializer(serializers.Serializer):
     password = serializers.CharField()
 
     def validate(self, attrs):
-        username = attrs.get('username')
-        password = attrs.get('password')
+        username = attrs.get("username")
+        password = attrs.get("password")
 
         if username and password:
             user = authenticate(username=username, password=password)
             if not user:
-                raise serializers.ValidationError('Invalid credentials.')
+                raise serializers.ValidationError("Invalid credentials.")
             if not user.is_active:
-                raise serializers.ValidationError('User account is disabled.')
-            attrs['user'] = user
+                raise serializers.ValidationError("User account is disabled.")
+            attrs["user"] = user
             return attrs
         else:
-            raise serializers.ValidationError('Must include username and password.')
+            raise serializers.ValidationError("Must include username and password.")
 
 
 class PasswordChangeSerializer(serializers.Serializer):
@@ -93,7 +109,7 @@ class PasswordChangeSerializer(serializers.Serializer):
     new_password_confirm = serializers.CharField()
 
     def validate(self, attrs):
-        if attrs['new_password'] != attrs['new_password_confirm']:
+        if attrs["new_password"] != attrs["new_password_confirm"]:
             raise serializers.ValidationError("New passwords don't match.")
         return attrs
 
@@ -108,14 +124,14 @@ class TwoFactorVerifySerializer(serializers.Serializer):
 
     def validate_token(self, value):
         if not value.isdigit() or len(value) != 6:
-            raise serializers.ValidationError('Token must be a 6-digit number.')
+            raise serializers.ValidationError("Token must be a 6-digit number.")
         return value
 
 
 class PermissionSerializer(serializers.ModelSerializer):
     class Meta:
         model = Permission
-        fields = ['id', 'name', 'codename', 'description', 'module']
+        fields = ["id", "name", "codename", "description", "module"]
 
 
 class RolePermissionSerializer(serializers.ModelSerializer):
@@ -123,16 +139,23 @@ class RolePermissionSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = RolePermission
-        fields = ['role', 'permission']
+        fields = ["role", "permission"]
 
 
 class AuditLogSerializer(serializers.ModelSerializer):
-    user_name = serializers.CharField(source='user.get_full_name', read_only=True)
+    user_name = serializers.CharField(source="user.get_full_name", read_only=True)
 
     class Meta:
         model = AuditLog
         fields = [
-            'id', 'user', 'user_name', 'action', 'model_name', 'object_id',
-            'details', 'ip_address', 'timestamp'
+            "id",
+            "user",
+            "user_name",
+            "action",
+            "model_name",
+            "object_id",
+            "details",
+            "ip_address",
+            "timestamp",
         ]
-        read_only_fields = ['id', 'timestamp']
+        read_only_fields = ["id", "timestamp"]

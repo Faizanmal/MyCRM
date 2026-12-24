@@ -11,13 +11,13 @@ from .views import (
 )
 
 router = DefaultRouter()
-router.register(r'dashboards', DashboardViewSet)
-router.register(r'reports', ReportViewSet)
-router.register(r'report-schedules', ReportScheduleViewSet)
-router.register(r'analytics', AnalyticsViewSet)
-router.register(r'kpi-metrics', KPIMetricViewSet)
-router.register(r'data-exports', DataExportViewSet)
+router.register(r"dashboards", DashboardViewSet)
+router.register(r"reports", ReportViewSet)
+router.register(r"report-schedules", ReportScheduleViewSet)
+router.register(r"analytics", AnalyticsViewSet)
+router.register(r"kpi-metrics", KPIMetricViewSet)
+router.register(r"data-exports", DataExportViewSet)
 
 urlpatterns = [
-    path('', include(router.urls)),
+    path("", include(router.urls)),
 ]

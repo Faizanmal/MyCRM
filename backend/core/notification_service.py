@@ -41,7 +41,7 @@ class NotificationService:
         message: str,
         context: dict[str, Any] = None,
         action_url: str = None,
-        priority: str = 'medium',
+        priority: str = "medium",
     ) -> dict[str, bool]:
         """
         Send a notification through all enabled channels
@@ -59,33 +59,43 @@ class NotificationService:
             Dict with success status for each channel
         """
         context = context or {}
-        results = {'email': False, 'push': False, 'in_app': False, 'sms': False}
+        results = {"email": False, "push": False, "in_app": False, "sms": False}
 
         # Get user preferences
         prefs = self._get_preferences(user)
         type_settings = self._get_type_settings(prefs, notification_type)
 
         # Check quiet hours
-        if self._is_quiet_hours(prefs) and priority != 'high':
-            logger.info(f"Quiet hours active for {user.username}, skipping non-urgent notification")
+        if self._is_quiet_hours(prefs) and priority != "high":
+            logger.info(
+                f"Quiet hours active for {user.username}, skipping non-urgent notification"
+            )
             return results
 
         # Send to each enabled channel
-        if type_settings.get('in_app', True) and prefs.in_app_enabled:
-            results['in_app'] = self._send_in_app(user, notification_type, title, message, action_url, priority)
+        if type_settings.get("in_app", True) and prefs.in_app_enabled:
+            results["in_app"] = self._send_in_app(
+                user, notification_type, title, message, action_url, priority
+            )
 
-        if type_settings.get('email', True) and prefs.email_enabled:
-            results['email'] = self._send_email(user, notification_type, title, message, context, action_url)
+        if type_settings.get("email", True) and prefs.email_enabled:
+            results["email"] = self._send_email(
+                user, notification_type, title, message, context, action_url
+            )
 
-        if type_settings.get('push', True) and prefs.push_enabled:
-            results['push'] = self._send_push(user, notification_type, title, message, action_url)
+        if type_settings.get("push", True) and prefs.push_enabled:
+            results["push"] = self._send_push(
+                user, notification_type, title, message, action_url
+            )
 
-        if type_settings.get('sms', False) and prefs.sms_enabled:
-            results['sms'] = self._send_sms(user, notification_type, title, message)
+        if type_settings.get("sms", False) and prefs.sms_enabled:
+            results["sms"] = self._send_sms(user, notification_type, title, message)
 
         # Send real-time WebSocket notification
-        if results['in_app']:
-            self._send_websocket(user, notification_type, title, message, action_url, priority)
+        if results["in_app"]:
+            self._send_websocket(
+                user, notification_type, title, message, action_url, priority
+            )
 
         return results
 
@@ -97,7 +107,7 @@ class NotificationService:
         message: str,
         context: dict[str, Any] = None,
         action_url: str = None,
-        priority: str = 'medium',
+        priority: str = "medium",
     ) -> dict[int, dict[str, bool]]:
         """Send notification to multiple users"""
         results = {}
@@ -127,42 +137,46 @@ class NotificationService:
         from .models import TeamMember
 
         exclude_users = exclude_users or []
-        members = TeamMember.objects.filter(
-            team_id=team_id,
-            is_active=True
-        ).exclude(user_id__in=exclude_users).select_related('user')
+        members = (
+            TeamMember.objects.filter(team_id=team_id, is_active=True)
+            .exclude(user_id__in=exclude_users)
+            .select_related("user")
+        )
 
         users = [m.user for m in members]
-        return self.send_to_many(users, notification_type, title, message, context, action_url)
+        return self.send_to_many(
+            users, notification_type, title, message, context, action_url
+        )
 
     def _get_preferences(self, user: User) -> NotificationPreference:
         """Get or create notification preferences for user"""
         prefs, _ = NotificationPreference.objects.get_or_create(user=user)
         return prefs
 
-    def _get_type_settings(self, prefs: NotificationPreference, notification_type: str) -> dict[str, Any]:
+    def _get_type_settings(
+        self, prefs: NotificationPreference, notification_type: str
+    ) -> dict[str, Any]:
         """Get settings for a specific notification type"""
         try:
             setting = NotificationTypeSetting.objects.get(
-                notification_preference=prefs,
-                notification_type=notification_type
+                notification_preference=prefs, notification_type=notification_type
             )
             return {
-                'email': setting.email_enabled,
-                'push': setting.push_enabled,
-                'in_app': setting.in_app_enabled,
-                'sms': setting.sms_enabled,
-                'frequency': setting.frequency,
-                'priority': setting.priority,
+                "email": setting.email_enabled,
+                "push": setting.push_enabled,
+                "in_app": setting.in_app_enabled,
+                "sms": setting.sms_enabled,
+                "frequency": setting.frequency,
+                "priority": setting.priority,
             }
         except NotificationTypeSetting.DoesNotExist:
             return {
-                'email': True,
-                'push': True,
-                'in_app': True,
-                'sms': False,
-                'frequency': 'instant',
-                'priority': 'medium',
+                "email": True,
+                "push": True,
+                "in_app": True,
+                "sms": False,
+                "frequency": "instant",
+                "priority": "medium",
             }
 
     def _is_quiet_hours(self, prefs: NotificationPreference) -> bool:
@@ -171,7 +185,7 @@ class NotificationService:
             return False
 
         now = timezone.localtime().time()
-        current_day = timezone.localtime().strftime('%a')
+        current_day = timezone.localtime().strftime("%a")
 
         # Check if current day is in quiet hours days
         if prefs.quiet_hours_days and current_day not in prefs.quiet_hours_days:
@@ -199,20 +213,20 @@ class NotificationService:
         try:
             # Map notification type to model notification type
             type_mapping = {
-                'deal_won': 'success',
-                'deal_lost': 'warning',
-                'task_overdue': 'error',
-                'security_alert': 'error',
-                'mention': 'mention',
-                'task_assigned': 'task',
+                "deal_won": "success",
+                "deal_lost": "warning",
+                "task_overdue": "error",
+                "security_alert": "error",
+                "mention": "mention",
+                "task_assigned": "task",
             }
 
             Notification.objects.create(
                 user=user,
                 title=title,
                 message=message,
-                notification_type=type_mapping.get(notification_type, 'info'),
-                link=action_url or '',
+                notification_type=type_mapping.get(notification_type, "info"),
+                link=action_url or "",
             )
             return True
         except Exception as e:
@@ -231,9 +245,9 @@ class NotificationService:
         """Send email notification"""
         try:
             # Add common context
-            context['user'] = user
-            context['action_url'] = action_url
-            context['title'] = title
+            context["user"] = user
+            context["action_url"] = action_url
+            context["title"] = title
 
             # Render HTML template
             try:
@@ -296,7 +310,9 @@ class NotificationService:
             # if not phone:
             #     return False
 
-            logger.info(f"SMS notification would be sent to {user.username}: {message[:50]}")
+            logger.info(
+                f"SMS notification would be sent to {user.username}: {message[:50]}"
+            )
             return True
         except Exception as e:
             logger.error(f"Failed to send SMS notification: {e}")
@@ -319,16 +335,16 @@ class NotificationService:
             async_to_sync(self.channel_layer.group_send)(
                 f"user_{user.id}",
                 {
-                    'type': 'notification',
-                    'data': {
-                        'notification_type': notification_type,
-                        'title': title,
-                        'message': message,
-                        'action_url': action_url,
-                        'priority': priority,
-                        'timestamp': timezone.now().isoformat(),
-                    }
-                }
+                    "type": "notification",
+                    "data": {
+                        "notification_type": notification_type,
+                        "title": title,
+                        "message": message,
+                        "action_url": action_url,
+                        "priority": priority,
+                        "timestamp": timezone.now().isoformat(),
+                    },
+                },
             )
         except Exception as e:
             logger.warning(f"Failed to send WebSocket notification: {e}")
@@ -349,25 +365,25 @@ class DigestService:
         if not prefs or not prefs.digest_enabled:
             return False
 
-        if prefs.digest_frequency != 'daily':
+        if prefs.digest_frequency != "daily":
             return False
 
         # Gather metrics
 
         context = {
-            'user': user,
-            'date': timezone.now(),
-            'metrics': self._get_daily_metrics(user),
-            'tasks_due': self._get_tasks_due_today(user),
-            'upcoming_meetings': self._get_upcoming_meetings(user),
-            'dashboard_url': f"{settings.FRONTEND_URL}/dashboard",
+            "user": user,
+            "date": timezone.now(),
+            "metrics": self._get_daily_metrics(user),
+            "tasks_due": self._get_tasks_due_today(user),
+            "upcoming_meetings": self._get_upcoming_meetings(user),
+            "dashboard_url": f"{settings.FRONTEND_URL}/dashboard",
         }
 
         if prefs.digest_include_ai:
-            context['ai_insights'] = self._get_ai_insights(user)
+            context["ai_insights"] = self._get_ai_insights(user)
 
         try:
-            html_content = EmailTemplates.render('daily_digest', context)
+            html_content = EmailTemplates.render("daily_digest", context)
 
             email = EmailMultiAlternatives(
                 subject=f"Your Daily CRM Digest - {timezone.now().strftime('%B %d, %Y')}",
@@ -390,7 +406,7 @@ class DigestService:
         if not prefs or not prefs.digest_enabled:
             return False
 
-        if prefs.digest_frequency != 'weekly':
+        if prefs.digest_frequency != "weekly":
             return False
 
         now = timezone.now()
@@ -398,16 +414,16 @@ class DigestService:
         week_end = week_start + timezone.timedelta(days=6)
 
         context = {
-            'user': user,
-            'week_start': week_start,
-            'week_end': week_end,
-            'metrics': self._get_weekly_metrics(user, week_start, week_end),
-            'top_deals': self._get_top_deals(user, week_start, week_end),
-            'dashboard_url': f"{settings.FRONTEND_URL}/dashboard",
+            "user": user,
+            "week_start": week_start,
+            "week_end": week_end,
+            "metrics": self._get_weekly_metrics(user, week_start, week_end),
+            "top_deals": self._get_top_deals(user, week_start, week_end),
+            "dashboard_url": f"{settings.FRONTEND_URL}/dashboard",
         }
 
         try:
-            html_content = EmailTemplates.render('weekly_digest', context)
+            html_content = EmailTemplates.render("weekly_digest", context)
 
             email = EmailMultiAlternatives(
                 subject=f"Your Weekly CRM Report - Week of {week_start.strftime('%B %d')}",
@@ -427,26 +443,26 @@ class DigestService:
         """Get daily metrics for user"""
         # Mock data - replace with actual queries
         return {
-            'deals_closed': 3,
-            'revenue': 45000,
-            'tasks_completed': 8,
-            'activities': 15,
+            "deals_closed": 3,
+            "revenue": 45000,
+            "tasks_completed": 8,
+            "activities": 15,
         }
 
     def _get_weekly_metrics(self, user: User, week_start, week_end) -> dict[str, Any]:
         """Get weekly metrics for user"""
         # Mock data - replace with actual queries
         return {
-            'deals_won': 5,
-            'total_revenue': 125000,
-            'conversion_rate': 28,
-            'prev_deals_won': 4,
-            'prev_revenue': 98000,
-            'deals_change': 25,
-            'revenue_change': 27,
-            'activities': 45,
-            'prev_activities': 38,
-            'activity_change': 18,
+            "deals_won": 5,
+            "total_revenue": 125000,
+            "conversion_rate": 28,
+            "prev_deals_won": 4,
+            "prev_revenue": 98000,
+            "deals_change": 25,
+            "revenue_change": 27,
+            "activities": 45,
+            "prev_activities": 38,
+            "activity_change": 18,
         }
 
     def _get_tasks_due_today(self, user: User) -> list[dict]:

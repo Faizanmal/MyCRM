@@ -425,9 +425,7 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "preferred_deal_size",
-                    models.DecimalField(
-                        blank=True, decimal_places=2, max_digits=12
-                    ),
+                    models.DecimalField(blank=True, decimal_places=2, max_digits=12),
                 ),
                 ("total_leads_assigned", models.IntegerField(default=0)),
                 ("total_leads_converted", models.IntegerField(default=0)),

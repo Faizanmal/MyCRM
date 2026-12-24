@@ -6,7 +6,6 @@ Provides advanced security features for enterprise-grade CRM
 import logging
 from datetime import timedelta
 
-from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.http import JsonResponse
@@ -20,8 +19,15 @@ class SecurityAuditLog:
     """Enhanced audit logging for enterprise security compliance"""
 
     @staticmethod
-    def log_event(user, action, resource=None, ip_address=None, user_agent=None,
-                  metadata=None, risk_level='low'):
+    def log_event(
+        user,
+        action,
+        resource=None,
+        ip_address=None,
+        user_agent=None,
+        metadata=None,
+        risk_level="low",
+    ):
         """
         Log security events for audit trail
 
@@ -39,12 +45,12 @@ class SecurityAuditLog:
         AuditLog.objects.create(
             user=user,
             action=action,
-            resource=resource or '',
+            resource=resource or "",
             ip_address=ip_address,
-            user_agent=user_agent or '',
+            user_agent=user_agent or "",
             metadata=metadata or {},
             risk_level=risk_level,
-            timestamp=timezone.now()
+            timestamp=timezone.now(),
         )
 
         # Log to system logger for external SIEM integration
@@ -94,19 +100,24 @@ class RateLimitManager:
     @staticmethod
     def apply_rate_limit(view_func):
         """Decorator for applying rate limits to views"""
+
         def wrapper(request, *args, **kwargs):
             # Get identifier (user ID or IP)
-            identifier = str(request.user.id) if request.user.is_authenticated else request.META.get('REMOTE_ADDR')
+            identifier = (
+                str(request.user.id)
+                if request.user.is_authenticated
+                else request.META.get("REMOTE_ADDR")
+            )
             action = f"{request.method}_{view_func.__name__}"
 
             # Different limits for different user types
             if request.user.is_authenticated:
-                if request.user.role == 'admin':
+                if request.user.role == "admin":
                     limit = 1000  # Higher limit for admins
                 else:
-                    limit = 500   # Standard limit for authenticated users
+                    limit = 500  # Standard limit for authenticated users
             else:
-                limit = 100   # Lower limit for anonymous users
+                limit = 100  # Lower limit for anonymous users
 
             is_allowed, remaining, reset_time = RateLimitManager.check_rate_limit(
                 identifier, action, limit
@@ -115,21 +126,22 @@ class RateLimitManager:
             if not is_allowed:
                 return JsonResponse(
                     {
-                        'error': 'Rate limit exceeded',
-                        'detail': f'Request limit of {limit} per hour exceeded',
-                        'reset_time': reset_time.isoformat()
+                        "error": "Rate limit exceeded",
+                        "detail": f"Request limit of {limit} per hour exceeded",
+                        "reset_time": reset_time.isoformat(),
                     },
-                    status=429
+                    status=429,
                 )
 
             # Add rate limit headers
             response = view_func(request, *args, **kwargs)
-            if hasattr(response, 'headers'):
-                response.headers['X-RateLimit-Limit'] = str(limit)
-                response.headers['X-RateLimit-Remaining'] = str(remaining)
-                response.headers['X-RateLimit-Reset'] = reset_time.isoformat()
+            if hasattr(response, "headers"):
+                response.headers["X-RateLimit-Limit"] = str(limit)
+                response.headers["X-RateLimit-Remaining"] = str(remaining)
+                response.headers["X-RateLimit-Reset"] = reset_time.isoformat()
 
             return response
+
         return wrapper
 
 
@@ -140,12 +152,14 @@ class DataEncryption:
     def encrypt_sensitive_data(data):
         """Encrypt sensitive data using enterprise AES/MultiFernet encryption"""
         from core.encryption import encrypt_value
+
         return encrypt_value(data)
 
     @staticmethod
     def decrypt_sensitive_data(encrypted_data):
         """Decrypt sensitive data using enterprise AES/MultiFernet decryption"""
         from core.encryption import decrypt_value
+
         return decrypt_value(encrypted_data)
 
     @staticmethod
@@ -177,11 +191,11 @@ class ThreatDetection:
         if user.is_authenticated:
             # Different IP address
             last_ip = cache.get(f"user_last_ip:{user.id}")
-            current_ip = request.META.get('REMOTE_ADDR')
+            current_ip = request.META.get("REMOTE_ADDR")
 
             if last_ip and last_ip != current_ip:
                 risk_score += 20
-                risk_factors.append('Different IP address')
+                risk_factors.append("Different IP address")
 
             cache.set(f"user_last_ip:{user.id}", current_ip, 86400)  # 24 hours
 
@@ -189,33 +203,35 @@ class ThreatDetection:
             current_hour = timezone.now().hour
             if current_hour < 6 or current_hour > 22:  # Outside business hours
                 risk_score += 10
-                risk_factors.append('Outside business hours')
+                risk_factors.append("Outside business hours")
 
             # Multiple rapid requests
-            request_count = cache.get(f"user_requests:{user.id}:{timezone.now().minute}", 0)
+            request_count = cache.get(
+                f"user_requests:{user.id}:{timezone.now().minute}", 0
+            )
             if request_count > 50:  # More than 50 requests per minute
                 risk_score += 30
-                risk_factors.append('High request rate')
+                risk_factors.append("High request rate")
 
         # Check user agent
-        user_agent = request.META.get('HTTP_USER_AGENT', '')
-        if 'bot' in user_agent.lower() or not user_agent:
+        user_agent = request.META.get("HTTP_USER_AGENT", "")
+        if "bot" in user_agent.lower() or not user_agent:
             risk_score += 25
-            risk_factors.append('Suspicious user agent')
+            risk_factors.append("Suspicious user agent")
 
         # Determine risk level
         if risk_score >= 50:
-            risk_level = 'high'
+            risk_level = "high"
         elif risk_score >= 30:
-            risk_level = 'medium'
+            risk_level = "medium"
         else:
-            risk_level = 'low'
+            risk_level = "low"
 
         return {
-            'risk_score': risk_score,
-            'risk_level': risk_level,
-            'risk_factors': risk_factors,
-            'requires_additional_auth': risk_score >= 40
+            "risk_score": risk_score,
+            "risk_level": risk_level,
+            "risk_factors": risk_factors,
+            "requires_additional_auth": risk_score >= 40,
         }
 
 
@@ -236,43 +252,43 @@ class AdvancedPermissions:
             bool: True if permission granted
         """
         # Super admin has all permissions
-        if user.role == 'admin':
+        if user.role == "admin":
             return True
 
         # Define permission matrix
         permission_matrix = {
-            'sales_rep': {
-                'contact': ['view', 'create', 'update'],
-                'lead': ['view', 'create', 'update'],
-                'opportunity': ['view', 'create', 'update'],
-                'task': ['view', 'create', 'update'],
-                'communication': ['view', 'create', 'update'],
-                'report': ['view']
+            "sales_rep": {
+                "contact": ["view", "create", "update"],
+                "lead": ["view", "create", "update"],
+                "opportunity": ["view", "create", "update"],
+                "task": ["view", "create", "update"],
+                "communication": ["view", "create", "update"],
+                "report": ["view"],
             },
-            'marketing': {
-                'contact': ['view', 'create', 'update'],
-                'lead': ['view', 'create', 'update'],
-                'opportunity': ['view'],
-                'task': ['view', 'create', 'update'],
-                'communication': ['view', 'create', 'update'],
-                'report': ['view']
+            "marketing": {
+                "contact": ["view", "create", "update"],
+                "lead": ["view", "create", "update"],
+                "opportunity": ["view"],
+                "task": ["view", "create", "update"],
+                "communication": ["view", "create", "update"],
+                "report": ["view"],
             },
-            'customer_support': {
-                'contact': ['view', 'update'],
-                'lead': ['view'],
-                'opportunity': ['view'],
-                'task': ['view', 'create', 'update'],
-                'communication': ['view', 'create', 'update'],
-                'report': ['view']
+            "customer_support": {
+                "contact": ["view", "update"],
+                "lead": ["view"],
+                "opportunity": ["view"],
+                "task": ["view", "create", "update"],
+                "communication": ["view", "create", "update"],
+                "report": ["view"],
             },
-            'manager': {
-                'contact': ['view', 'create', 'update', 'delete'],
-                'lead': ['view', 'create', 'update', 'delete'],
-                'opportunity': ['view', 'create', 'update', 'delete'],
-                'task': ['view', 'create', 'update', 'delete'],
-                'communication': ['view', 'create', 'update'],
-                'report': ['view', 'create', 'update']
-            }
+            "manager": {
+                "contact": ["view", "create", "update", "delete"],
+                "lead": ["view", "create", "update", "delete"],
+                "opportunity": ["view", "create", "update", "delete"],
+                "task": ["view", "create", "update", "delete"],
+                "communication": ["view", "create", "update"],
+                "report": ["view", "create", "update"],
+            },
         }
 
         user_permissions = permission_matrix.get(user.role, {})
@@ -283,10 +299,12 @@ class AdvancedPermissions:
     @staticmethod
     def get_user_permissions(user):
         """Get all permissions for a user"""
-        if user.role == 'admin':
-            return {'all': True}
+        if user.role == "admin":
+            return {"all": True}
 
-        return AdvancedPermissions.check_resource_permission.__defaults__[0].get(user.role, {})
+        return AdvancedPermissions.check_resource_permission.__defaults__[0].get(
+            user.role, {}
+        )
 
 
 class SecurityMiddleware:
@@ -315,25 +333,27 @@ class SecurityMiddleware:
     def threat_detection(self, request):
         """Perform threat detection on request"""
         # Check if user attribute exists (authentication middleware may not have run yet)
-        if hasattr(request, 'user') and request.user.is_authenticated:
-            threat_assessment = ThreatDetection.detect_suspicious_activity(request.user, request)
-            if threat_assessment['risk_level'] == 'high':
+        if hasattr(request, "user") and request.user.is_authenticated:
+            threat_assessment = ThreatDetection.detect_suspicious_activity(
+                request.user, request
+            )
+            if threat_assessment["risk_level"] == "high":
                 SecurityAuditLog.log_event(
                     request.user,
-                    'high_risk_activity',
-                    ip_address=request.META.get('REMOTE_ADDR'),
-                    user_agent=request.META.get('HTTP_USER_AGENT'),
+                    "high_risk_activity",
+                    ip_address=request.META.get("REMOTE_ADDR"),
+                    user_agent=request.META.get("HTTP_USER_AGENT"),
                     metadata=threat_assessment,
-                    risk_level='high'
+                    risk_level="high",
                 )
 
     def add_security_headers(self, response):
         """Add security headers to response"""
-        response['X-Content-Type-Options'] = 'nosniff'
-        response['X-Frame-Options'] = 'DENY'
-        response['X-XSS-Protection'] = '1; mode=block'
-        response['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains'
-        response['Content-Security-Policy'] = "default-src 'self'"
+        response["X-Content-Type-Options"] = "nosniff"
+        response["X-Frame-Options"] = "DENY"
+        response["X-XSS-Protection"] = "1; mode=block"
+        response["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+        response["Content-Security-Policy"] = "default-src 'self'"
 
         return response
 
@@ -342,14 +362,14 @@ class SecurityMiddleware:
         if response.status_code >= 400:
             # Check if user attribute exists before accessing it
             user = None
-            if hasattr(request, 'user') and request.user.is_authenticated:
+            if hasattr(request, "user") and request.user.is_authenticated:
                 user = request.user
 
             SecurityAuditLog.log_event(
                 user,
-                f'http_{response.status_code}',
+                f"http_{response.status_code}",
                 resource=request.path,
-                ip_address=request.META.get('REMOTE_ADDR'),
-                user_agent=request.META.get('HTTP_USER_AGENT'),
-                risk_level='medium' if response.status_code >= 500 else 'low'
+                ip_address=request.META.get("REMOTE_ADDR"),
+                user_agent=request.META.get("HTTP_USER_AGENT"),
+                risk_level="medium" if response.status_code >= 500 else "low",
             )
