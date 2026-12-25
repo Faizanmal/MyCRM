@@ -1,6 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
 
 import { authAPI } from '@/lib/api';
 
@@ -28,6 +29,13 @@ interface AuthContextType {
   isLoading: boolean;
   isAuthenticated: boolean;
   login: (credentials: { username: string; password: string }) => Promise<void>;
+  register: (details: {
+    first_name: string;
+    last_name: string;
+    email: string;
+    organization_name: string;
+    password: string;
+  }) => Promise<void>;
   logout: () => void;
   refreshUser: () => Promise<void>;
 }
@@ -47,6 +55,7 @@ interface AuthProviderProps {
 }
 
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
+  const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -72,11 +81,34 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   };
 
+  const register = async (details: {
+    first_name: string;
+    last_name: string;
+    email: string;
+    organization_name: string;
+    password: string;
+  }) => {
+    try {
+      setIsLoading(true);
+      const response = await authAPI.register(details);
+      localStorage.setItem('access_token', response.access);
+      localStorage.setItem('refresh_token', response.refresh);
+
+      const userProfile = await authAPI.getCurrentUser();
+      setUser(userProfile);
+    } catch (error) {
+      console.error('Registration failed:', error);
+      throw error;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const logout = useCallback(async () => {
     await authAPI.logout();
     setUser(null);
-    window.location.href = '/login';
-  }, []);
+    router.replace('/login');
+  }, [router]);
 
   const refreshUser = useCallback(async () => {
     try {
@@ -95,12 +127,12 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     const handleStorageChange = (e: StorageEvent) => {
       if (e.key === 'auth_logout_event') {
         setUser(null);
-        window.location.href = '/login';
+        router.replace('/login');
       }
     };
     window.addEventListener('storage', handleStorageChange);
     return () => window.removeEventListener('storage', handleStorageChange);
-  }, []);
+  }, [router]);
 
   // Initialize auth on mount
   useEffect(() => {
@@ -108,7 +140,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       try {
         const userProfile = await authAPI.getCurrentUser();
         setUser(userProfile);
-      } catch (error) {
+      } catch {
         localStorage.removeItem('access_token');
         localStorage.removeItem('refresh_token');
       } finally {
@@ -124,6 +156,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     isLoading,
     isAuthenticated,
     login,
+    register,
     logout,
     refreshUser,
   };

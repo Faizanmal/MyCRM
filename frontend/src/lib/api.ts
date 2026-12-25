@@ -119,7 +119,8 @@ apiClient.interceptors.response.use(
           // Auth initialization also runs on the login page. Redirecting to
           // the same URL there causes another full load and another failed
           // refresh attempt, creating a reload loop.
-          if (window.location.pathname !== '/login' && window.location.pathname !== '/login/') {
+          const publicEntryPages = ['/', '/login', '/login/', '/register', '/register/'];
+          if (!publicEntryPages.includes(window.location.pathname)) {
             window.location.replace('/login');
           }
         }
@@ -135,6 +136,17 @@ apiClient.interceptors.response.use(
 
 // Auth API
 export const authAPI = {
+  register: async (details: {
+    first_name: string;
+    last_name: string;
+    email: string;
+    organization_name: string;
+    password: string;
+  }) => {
+    const response = await apiClient.post('/auth/register/', details);
+    return response.data;
+  },
+
   login: async (credentials: { username: string; password: string }) => {
     const response = await apiClient.post('/auth/login/', credentials);
     return response.data;

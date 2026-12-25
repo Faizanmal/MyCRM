@@ -4,18 +4,25 @@ JWT authentication, registration, and account management
 """
 
 import logging
+import uuid
 
 from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model
 from django.contrib.auth.tokens import default_token_generator
+from django.db import transaction
 from django.utils import timezone
 from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
+from django.utils.text import slugify
 from rest_framework import status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
+
+from multi_tenant.models import Organization, OrganizationMember
+
+from .auth_serializers import RegisterSerializer
 
 logger = logging.getLogger(__name__)
 User = get_user_model()
@@ -29,60 +36,56 @@ class RegisterView(APIView):
     permission_classes = [AllowAny]
 
     def post(self, request):
-        data = request.data
-
-        # Validate required fields
-        required_fields = ["email", "password", "first_name", "last_name"]
-        for field in required_fields:
-            if not data.get(field):
-                return Response(
-                    {"error": f"{field} is required"},
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
-
-        # Check if email already exists
-        if User.objects.filter(email=data["email"]).exists():
-            return Response(
-                {"error": "Email already registered"},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        # Check if username exists
-        username = data.get("username", data["email"])
-        if User.objects.filter(username=username).exists():
-            username = f"{data['email'].split('@')[0]}_{timezone.now().timestamp()}"
+        serializer = RegisterSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
 
         try:
-            # Create user
-            user = User.objects.create_user(
-                username=username,
-                email=data["email"],
-                password=data["password"],
-                first_name=data["first_name"],
-                last_name=data["last_name"],
-            )
+            with transaction.atomic():
+                user = User.objects.create_user(
+                    username=data["email"],
+                    email=data["email"],
+                    password=data["password"],
+                    first_name=data["first_name"],
+                    last_name=data["last_name"],
+                )
 
-            # Generate tokens
-            refresh = RefreshToken.for_user(user)
+                slug = f"{slugify(data['organization_name'])[:90].strip('-') or 'workspace'}-{uuid.uuid4().hex[:8]}"
+                organization = Organization.objects.create(
+                    name=data["organization_name"],
+                    slug=slug,
+                    email=user.email,
+                    billing_email=user.email,
+                    created_by=user,
+                    status="trial",
+                    plan="free",
+                )
+                OrganizationMember.objects.create(
+                    organization=organization,
+                    user=user,
+                    role="owner",
+                    can_invite_users=True,
+                    can_manage_billing=True,
+                    can_manage_settings=True,
+                )
 
-            # Create default preferences (signals should handle this)
-            from .settings_models import NotificationPreference, UserPreference
+                from .models import AuditLog
+                from .settings_models import NotificationPreference, UserPreference
 
-            UserPreference.objects.get_or_create(user=user)
-            NotificationPreference.objects.get_or_create(user=user)
-
-            # Log registration
-            from .models import AuditLog
-
-            AuditLog.objects.create(
-                user=user,
-                action="user_registered",
-                resource=f"user:{user.id}",
-                ip_address=self._get_client_ip(request),
-                metadata={"email": user.email},
-            )
+                UserPreference.objects.get_or_create(user=user)
+                NotificationPreference.objects.get_or_create(user=user)
+                AuditLog.objects.create(
+                    user=user,
+                    action="user_registered",
+                    resource=f"user:{user.id}",
+                    ip_address=self._get_client_ip(request),
+                    metadata={"email": user.email, "organization_id": str(organization.id)},
+                )
 
             logger.info(f"New user registered: {user.email}")
+            refresh = RefreshToken.for_user(user)
+            access_token = str(refresh.access_token)
+            refresh_token = str(refresh)
 
             return Response(
                 {
@@ -94,8 +97,15 @@ class RegisterView(APIView):
                         "username": user.username,
                     },
                     "tokens": {
-                        "access": str(refresh.access_token),
-                        "refresh": str(refresh),
+                        "access": access_token,
+                        "refresh": refresh_token,
+                    },
+                    "access": access_token,
+                    "refresh": refresh_token,
+                    "organization": {
+                        "id": str(organization.id),
+                        "name": organization.name,
+                        "slug": organization.slug,
                     },
                 },
                 status=status.HTTP_201_CREATED,

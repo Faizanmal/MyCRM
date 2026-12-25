@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { Eye, EyeOff, Loader2, Sparkles, ArrowRight, Shield, Zap, Users } from 'lucide-react';
@@ -274,12 +275,12 @@ export default function LoginPage() {
           <div className="mt-6 text-center space-y-2">
             <p className="text-sm text-gray-500">
               Don&apos;t have an account?{' '}
-              <a
-                href="mailto:contact@faizanmalik.me"
+              <Link
+                href="/register"
                 className="text-blue-400 hover:text-blue-300 font-medium transition-colors inline-block"
               >
-                Contact Sales
-              </a>
+                Create an account
+              </Link>
             </p>
           </div>
         </motion.div>
