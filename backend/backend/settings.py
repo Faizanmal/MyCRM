@@ -216,6 +216,7 @@ def _resolve_env_host(env_name: str, default: str = "localhost") -> str:
 
 
 # Channels Configuration
+REDIS_URL = os.getenv("REDIS_URL")
 REDIS_HOST = _resolve_env_host("REDIS_HOST", "localhost")
 REDIS_PORT = int(os.getenv("REDIS_PORT", "6379"))
 REDIS_DB = int(os.getenv("REDIS_DB", "0"))
@@ -235,7 +236,7 @@ else:
         "default": {
             "BACKEND": "channels_redis.core.RedisChannelLayer",
             "CONFIG": {
-                "hosts": [(REDIS_HOST, REDIS_PORT)],
+                "hosts": [REDIS_URL] if REDIS_URL else [(REDIS_HOST, REDIS_PORT)],
             },
         },
     }
@@ -544,7 +545,7 @@ CELERY_BROKER_URL = os.getenv(
     "CELERY_BROKER_URL", f"redis://{REDIS_HOST}:{REDIS_PORT}/{REDIS_DB}"
 )
 CELERY_RESULT_BACKEND = os.getenv(
-    "CELERY_RESULT_BACKEND", f"redis://{REDIS_HOST}:{REDIS_PORT}/{REDIS_DB}"
+    "CELERY_RESULT_BACKEND", CELERY_BROKER_URL
 )
 CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_TASK_SERIALIZER = "json"

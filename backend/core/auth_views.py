@@ -60,13 +60,15 @@ class RegisterView(APIView):
                     status="trial",
                     plan="free",
                 )
-                OrganizationMember.objects.create(
+                OrganizationMember.objects.get_or_create(
                     organization=organization,
                     user=user,
-                    role="owner",
-                    can_invite_users=True,
-                    can_manage_billing=True,
-                    can_manage_settings=True,
+                    defaults={
+                        "role": "owner",
+                        "can_invite_users": True,
+                        "can_manage_billing": True,
+                        "can_manage_settings": True,
+                    },
                 )
 
                 from .models import AuditLog
